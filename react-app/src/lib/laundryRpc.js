@@ -129,6 +129,14 @@ export function saveLaundryTrolleys(sessionToken, ids, trolleyNos, finish, appen
   });
 }
 
+export function repackLooseLaundry(sessionToken, looseCycleIds, trolleyNos) {
+  return callLaundryRpc('admin_repack_loose_laundry', {
+    p_session_token: sessionToken,
+    p_loose_cycle_ids: looseCycleIds,
+    p_trolley_nos: trolleyNos,
+  });
+}
+
 export function finishLaundryPacking(sessionToken, ids, by) {
   return callLaundryRpc('admin_finish_laundry_packing', {
     p_session_token: sessionToken,

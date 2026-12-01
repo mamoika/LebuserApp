@@ -21,6 +21,7 @@ export default function PackingModal({
   group,
   onClose,
   addingEmptyTrolleys = false,
+  repackingLoose = false,
   onPackMulti,
   onFinishPacking,
   workflowAvailable = true,
@@ -38,6 +39,8 @@ export default function PackingModal({
   const [isPacking, setIsPacking] = useState(false);
   const [packMode, setPackMode] = useState('trolley'); // 'trolley' | 'none'
   const [trolleyPickerOpen, setTrolleyPickerOpen] = useState(false);
+  const trolleySelectionOnly = addingEmptyTrolleys || repackingLoose;
+  const actionKey = repackingLoose ? 'wash.actions.repackLoose' : 'wash.actions.addEmptyTrolleys';
 
   // Barcode scanner — dodaje zeskanowany wózek do bieżącej partii
   useBarcodeScanner({
@@ -80,7 +83,7 @@ export default function PackingModal({
   };
 
   const hasExistingCycles = group.cycles.length > 0;
-  const canFinishOnly = !addingEmptyTrolleys && packMode === 'trolley' && scannedTrolleys.length === 0
+  const canFinishOnly = !trolleySelectionOnly && packMode === 'trolley' && scannedTrolleys.length === 0
     && group.washedIds.length > 0 && group.washedIds.every(id => group.cycles.some(cycle => cycle.entry_ids?.includes(id)));
 
   const handleConfirm = async (finish) => {
@@ -126,7 +129,7 @@ export default function PackingModal({
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '14px' }}>
             <div>
               <div id={titleId} className="ap-title" style={{ textAlign: 'left', fontSize: '20px', fontWeight: 700, letterSpacing: '-0.015em' }}>
-                {t(addingEmptyTrolleys ? 'wash.actions.addEmptyTrolleys' : 'wash.packing.title')}
+                {t(trolleySelectionOnly ? actionKey : 'wash.packing.title')}
               </div>
               <div style={{ fontSize: '13px', color: 'var(--text-secondary)', marginTop: '2px', fontWeight: 500 }}>
                 <strong>{group.clientName}</strong>
@@ -155,7 +158,7 @@ export default function PackingModal({
           </div>
 
           {/* Baner wagowy / stanowy */}
-          <div style={{
+          {!repackingLoose && <div style={{
             background: 'var(--bg-secondary)',
             border: '1px solid var(--border)',
             borderRadius: '12px',
@@ -190,7 +193,7 @@ export default function PackingModal({
                 )}
               </div>
             </div>
-          </div>
+          </div>}
 
           {workflowError && (
             <div className="ap-error" role="alert">
@@ -228,7 +231,7 @@ export default function PackingModal({
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', fontWeight: 700, color: '#248A3D' }}>
                   <Archive size={15} />
-                  <span>{t('wash.packing.alreadyPackedTitle')}</span>
+                  <span>{t(repackingLoose ? 'wash.packing.currentPacking' : 'wash.packing.alreadyPackedTitle')}</span>
                 </div>
               </div>
 
@@ -257,7 +260,7 @@ export default function PackingModal({
                 ))}
               </div>
 
-              {!addingEmptyTrolleys && (
+              {!trolleySelectionOnly && (
                 <p style={{ margin: '8px 0 0', fontSize: '11px', color: 'var(--text-secondary)', lineHeight: 1.35 }}>
                   {t('wash.packing.multiPersonNote')}
                 </p>
@@ -266,7 +269,7 @@ export default function PackingModal({
           )}
 
           {/* Segmented Control / Tryb pakowania */}
-          {!addingEmptyTrolleys && (
+          {!trolleySelectionOnly && (
           <div style={{ display: 'flex', background: 'var(--bg-tertiary)', padding: '4px', borderRadius: '10px', marginBottom: '16px' }}>
             <button
               type="button"
@@ -489,10 +492,10 @@ export default function PackingModal({
           {/* PRZYCISKI AKCJI: Kontynuuj pakowanie vs Zakończ pakowanie */}
           <div style={{ marginTop: '24px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
             {/* Opcja A: Zakończenie pakowania (jeśli wcześniejsze wózki pokrywają hotel, a w tej partii nic nowego nie wybrano) */}
-            {addingEmptyTrolleys ? (
+            {trolleySelectionOnly ? (
               <button type="button" className="ap-btn ap-btn-primary" onClick={() => handleConfirm(false)}
                 disabled={isPacking || !workflowAvailable || scannedTrolleys.length === 0}>
-                {t(isPacking ? 'common.saving' : 'wash.actions.addEmptyTrolleys')}
+                {t(isPacking ? 'common.saving' : actionKey)}
               </button>
             ) : canFinishOnly ? (
               <button

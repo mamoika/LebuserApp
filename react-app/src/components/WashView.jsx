@@ -29,6 +29,7 @@ import {
   cancelLaundryTrolley,
   finishLaundryPacking,
   markLaundryWashed,
+  repackLooseLaundry,
   saveLaundryTrolleys,
   undoReturnLaundryTrolley,
   unmarkLaundryWashed,
@@ -306,7 +307,8 @@ export default function WashView() {
   const trolleyInventory = workflow?.trolley_inventory;
   const [busyKey, setBusyKey] = useState('');
   const [packingGroup, setPackingGroup] = useState(null);
-  const [addingEmptyTrolleys, setAddingEmptyTrolleys] = useState(false);
+  const addingEmptyTrolleys = packingGroup?.packingMode === 'empty';
+  const repackingLoose = packingGroup?.packingMode === 'repack';
   const [trolleysModalOpen, setTrolleysModalOpen] = useState(false);
   const [historyTrolley, setHistoryTrolley] = useState(null);
   const [workFilter, setWorkFilter] = useState('all');
@@ -415,6 +417,12 @@ export default function WashView() {
         && (cycle.entry_ids || []).some(id => entryIdSet.has(id))
       ));
       const activeCycles = groupCycles.filter(cycle => cycle.status !== 'canceled' && (!cycle.returned_at || cycle.trolley_no === 'brak'));
+      const looseCycles = activeCycles.filter(cycle => cycle.trolley_no === 'brak');
+      const canRepackLoose = looseCycles.length > 0 && looseCycles.every(cycle => (
+        ['packed', 'returned'].includes(cycle.status) && cycle.load_kind !== 'empty_transfer'
+        && !cycle.is_issued_to_driver && !cycle.is_delivered && !cycle.released_at && !cycle.delivered_at
+        && cycle.entry_ids.every(id => entryIdSet.has(id))
+      ));
       const packedKg = ready.reduce((sum, entry) => sum + (parseFloat(entry.weight) || 0), 0);
       const hasKnownWeight = totalKg > 0;
       // O gotowości decydują flagi gotowości/spakowania na wpisach (laundry_ready_at / laundry_packed_at)
@@ -458,6 +466,7 @@ export default function WashView() {
         readyIds: groupReady ? entryIds : ready.map(entry => entry.id),
         cycles: activeCycles,
         allCycles: groupCycles,
+        looseCycleIds: canRepackLoose ? looseCycles.map(cycle => cycle.id) : [],
         issuedToDriver: group.entries.some(isEntryCollectedByDriver),
         trolleyCount: packedTrolleySet.size + arrivalOnlyTrolleyNos.length,
         arrivalOnlyTrolleyNos,
@@ -613,13 +622,15 @@ export default function WashView() {
 
     try {
       setBusyKey(`pack:${group.key}`);
-      await saveLaundryTrolleys(sessionToken, addingEmptyTrolleys ? group.readyIds : group.washedIds, trolleyNos, finish, addingEmptyTrolleys);
-      if (addingEmptyTrolleys) {
-        toastSuccess(t('wash.messages.emptyTrolleysAdded', { client: group.clientName }));
-      } else if (finish) {
-        toastSuccess(t('wash.messages.packingFinished', { client: group.clientName }));
+      if (repackingLoose) {
+        await repackLooseLaundry(sessionToken, packingGroup.looseCycleIds, trolleyNos);
+        toastSuccess(t('wash.messages.looseLaundryRepacked', { client: group.clientName }));
       } else {
-        toastSuccess(t('wash.messages.packingSavedInProgress', { client: group.clientName, count: trolleyNos.length }));
+        await saveLaundryTrolleys(sessionToken, addingEmptyTrolleys ? group.readyIds : group.washedIds, trolleyNos, finish, addingEmptyTrolleys);
+        const messageKey = addingEmptyTrolleys
+          ? 'wash.messages.emptyTrolleysAdded'
+          : finish ? 'wash.messages.packingFinished' : 'wash.messages.packingSavedInProgress';
+        toastSuccess(t(messageKey, { client: group.clientName, count: trolleyNos.length }));
       }
       await Promise.all([refetch(), fetchWorkflow()]);
       setPackingGroup(null);
@@ -851,6 +862,7 @@ export default function WashView() {
             const canUnmarkWashed = hasWashRole && !groupIssuedToDriver && group.readyIds.length === 0 && group.entries.some(entry => entry.washed);
             const canPack = hasPackRole && !group.hasInTransitLaundry && isPackCandidate(group);
             const canAddEmptyTrolleys = hasPackRole && group.stage === 'ready' && !groupIssuedToDriver && !group.hasInTransitLaundry;
+            const canRepackLoose = canAddEmptyTrolleys && group.looseCycleIds.length > 0;
             const busyWashed = busyKey === `washed:${group.key}`;
             const busyUnwashed = busyKey === `unwashed:${group.key}`;
             const busyPack = busyKey === `pack:${group.key}`;
@@ -869,10 +881,18 @@ export default function WashView() {
                   className: 'is-pack',
                   Icon: Package,
                   label: busyPack ? t('wash.actions.opening') : t(group.cycles.length > 0 ? 'wash.actions.packMore' : 'wash.actions.pack'),
-                  onClick: () => { setAddingEmptyTrolleys(false); setPackingGroup(group); },
+                  onClick: () => setPackingGroup(group),
                   disabled: busyPack,
                 }
-                : null;
+                : canRepackLoose
+                  ? {
+                    className: 'is-pack',
+                    Icon: Package,
+                    label: t('wash.actions.repackLoose'),
+                    onClick: () => setPackingGroup({ ...group, packingMode: 'repack' }),
+                    disabled: busyPack,
+                  }
+                  : null;
             return (
               <article key={group.key} className={`laundry-work-row stage-${group.stage}`}>
                 <div className="laundry-work-main">
@@ -994,7 +1014,7 @@ export default function WashView() {
                           <button
                             type="button"
                             className="laundry-correction-btn"
-                            onClick={() => { setAddingEmptyTrolleys(true); setPackingGroup(group); }}
+                            onClick={() => setPackingGroup({ ...group, packingMode: 'empty' })}
                             disabled={busyPack}
                           >
                             <Plus size={15} aria-hidden="true" />
@@ -1103,6 +1123,7 @@ export default function WashView() {
           group={laundryGroups.find(g => g.key === packingGroup.key) || packingGroup}
           onClose={() => setPackingGroup(null)}
           addingEmptyTrolleys={addingEmptyTrolleys}
+          repackingLoose={repackingLoose}
           onPackMulti={handlePackMulti}
           onFinishPacking={handleFinishPacking}
           workflowAvailable={Boolean(workflow) && !workflowError}
@@ -1150,6 +1171,11 @@ export default function WashView() {
           source="wash"
           permissionModule="wash"
           allowDeleteInEditor
+          packingTrolleyNos={trolleys.filter(cycle => (
+            cycle.client_name === editingEntry.client_name && cycle.entry_ids?.includes(editingEntry.id)
+            && cycle.status !== 'canceled' && cycle.load_kind !== 'empty_transfer'
+            && (!cycle.returned_at || cycle.trolley_no === 'brak')
+          )).map(cycle => cycle.trolley_no)}
           onClose={() => setEditingEntry(null)}
           onUpdated={refreshAll}
           onDeleted={refreshAll}

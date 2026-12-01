@@ -9,6 +9,7 @@ import { toastError, toastSuccess } from '../../lib/toast';
 import { logAction } from '../../lib/logger';
 import { lockPageScroll } from '../../lib/modalScrollLock';
 import { effectiveServiceRules, nextServiceSlot } from '../../lib/serviceSchedule';
+import { formatTrolleyCode } from '../../lib/trolleyCodes';
 import {
   LAUNDRY_CATEGORIES,
   firstAllowedLaundryType,
@@ -597,7 +598,7 @@ function EntryFormSheet({ formId, title, subtitle, onDismiss, dismissLabel, disa
   );
 }
 
-function EntryLaundryFields({ formId, client, routes, type, onTypeChange, includeCurrent, weight, onWeightChange, trolleyPicker }) {
+function EntryLaundryFields({ formId, client, routes, type, onTypeChange, includeCurrent, weight, onWeightChange, trolleyPicker, trolleyLabelKey = 'entry.trolleys' }) {
   const { t } = useTranslation();
   return (
     <>
@@ -632,7 +633,7 @@ function EntryLaundryFields({ formId, client, routes, type, onTypeChange, includ
       </div>
 
       <div className="add-entry-trolleys">
-        <div className="add-entry-label" id={`${formId}-trolleys`}>{t('entry.trolleys')}</div>
+        <div className="add-entry-label" id={`${formId}-trolleys`}>{t(trolleyLabelKey)}</div>
         <ArrivalTrolleyPicker
           {...trolleyPicker}
           modeLabelId={`${formId}-trolleys`}
@@ -1002,7 +1003,7 @@ export function AddEntryModal({
   );
 }
 
-export function ViewEditEntryModal({ isOpen, onClose, entry, relatedEntries = [], onUpdated, onDeleted, routes, clients = [], receipts = [], contextMode = 'view', initiallyEditing = false, source = null, permissionModule = 'schedule', allowDeleteInEditor = false, entryAssignmentLabel = null, entryAssignmentCaption = 'Przywiezie' }) {
+export function ViewEditEntryModal({ isOpen, onClose, entry, relatedEntries = [], onUpdated, onDeleted, routes, clients = [], receipts = [], contextMode = 'view', initiallyEditing = false, source = null, permissionModule = 'schedule', allowDeleteInEditor = false, entryAssignmentLabel = null, entryAssignmentCaption = 'Przywiezie', packingTrolleyNos = [] }) {
   const { t } = useTranslation();
   const { isAdmin, isDriver, canEditModule, isViewer, user, sessionToken } = useAuth();
   const formId = useId();
@@ -1584,12 +1585,21 @@ export function ViewEditEntryModal({ isOpen, onClose, entry, relatedEntries = []
             includeCurrent
             weight={weight}
             onWeightChange={setWeight}
+            trolleyLabelKey={isLaundryEditor ? 'entry.arrivalTrolleys' : undefined}
             trolleyPicker={{
               sessionToken, clientName: clientName || targetEntry.client_name, entryId: targetEntry.id,
               mode: trolleyMode, onModeChange: setTrolleyMode,
               selected: selectedTrolleys, onSelectedChange: setSelectedTrolleys, disabled: loading,
             }}
           />
+          {isLaundryEditor && packingTrolleyNos.length > 0 && (
+            <div className="add-entry-trolleys">
+              <div className="add-entry-label">{t('wash.packing.currentPacking')}</div>
+              <div className="tabular-nums">
+                {[...new Set(packingTrolleyNos)].map(no => no === 'brak' ? t('wash.packing.loose') : formatTrolleyCode(no)).join(', ')}
+              </div>
+            </div>
+          )}
         </div>
         <EntryDatesCard
           formId={formId}
