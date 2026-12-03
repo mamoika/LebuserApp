@@ -820,7 +820,8 @@ export default function CostsView() {
                 cursor: atMin ? 'not-allowed' : 'pointer', opacity: atMin ? 0.3 : 1,
                 color: IOS_THEME.textPrimary, transition: 'all 0.15s ease'
               }}
-              title="Poprzedni miesiąc"
+              title={t('costs.previousMonth')}
+              aria-label={t('costs.previousMonth')}
             >
               <ChevronLeft size={18} />
             </button>
@@ -836,7 +837,8 @@ export default function CostsView() {
               border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center',
               cursor: 'pointer', color: IOS_THEME.textPrimary, transition: 'all 0.15s ease'
             }}
-            title="Następny miesiąc"
+            title={t('costs.nextMonth')}
+            aria-label={t('costs.nextMonth')}
           >
             <ChevronRight size={18} />
           </button>
@@ -1073,9 +1075,9 @@ function OverviewTab({
   const sAvg = H.map(p => p.total / dIM(p));
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '22px' }}>
-      {/* KPI GRID — 6 zbalansowanych kart w stylu Apple */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: '16px' }}>
+    <div className="costs-overview" style={{ display: 'flex', flexDirection: 'column', gap: '22px' }}>
+      {/* KPI GRID — 6 kart; liczba kolumn zależy od szerokości obszaru (menu rozwinięte / zwinięte) */}
+      <div className="costs-kpi-grid">
         <KpiCard
           label={t('costs.kpiCostsToDate')}
           value={FMT(totals.total)}
@@ -1154,7 +1156,7 @@ function OverviewTab({
       )}
 
       {/* zł/kg ROZBITE NA DRIVERY + MOST MoM */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(350px, 1fr))', gap: '20px', alignItems: 'stretch' }}>
+      <div className="costs-analysis-grid">
         <DriversCard cur={cur} perfTotals={perfTotals} settings={settings} />
         <WaterfallCard cur={cur} prev={prev} />
       </div>
@@ -1190,7 +1192,7 @@ function OverviewTab({
         <MultiMonthTrend months={H} targetCostPerKg={settings?.target_cost_per_kg} />
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '20px' }}>
+      <div className="costs-detail-grid">
         {/* STRUKTURA KOSZTÓW */}
         <div style={cardStyle}>
           <div style={cardTitleStyle}>
@@ -1297,10 +1299,11 @@ function KpiCard({ label, value, unit, icon, color, hero, delta, deltaLabel, del
   const deltaBg = !hasDelta ? 'rgba(0,0,0,0.04)' : good ? IOS_THEME.successBg : IOS_THEME.dangerBg;
 
   return (
-    <div style={{
+    <div className="costs-kpi-card" style={{
       background: IOS_THEME.cardBg,
-      padding: '20px',
+      padding: '18px 18px 16px',
       borderRadius: IOS_THEME.radius,
+      minWidth: 0,
       boxShadow: hero ? '0 2px 8px rgba(0, 113, 227, 0.06), 0 12px 28px rgba(0, 113, 227, 0.08)' : IOS_THEME.shadow,
       border: hero ? '1px solid rgba(0, 113, 227, 0.28)' : `1px solid ${IOS_THEME.border}`,
       display: 'flex',
@@ -1317,35 +1320,38 @@ function KpiCard({ label, value, unit, icon, color, hero, delta, deltaLabel, del
           background: 'linear-gradient(90deg, #0071E3 0%, #34C759 100%)'
         }} />
       )}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '9px', minWidth: 0 }}>
-          <span style={{
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            width: '34px', height: '34px', borderRadius: '10px',
-            background: tint(color, 0.10), color: color, flexShrink: 0
-          }}>
-            {icon}
-          </span>
-          <span style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', color: IOS_THEME.textSecondary, whiteSpace: 'nowrap' }}>
-            {label}
-          </span>
-        </div>
+      {/* Nagłówek: ikona + etykieta (może się zawinąć) + plakietka — nic na siebie nie najeżdża */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minHeight: '34px', minWidth: 0 }}>
+        <span style={{
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          width: '34px', height: '34px', borderRadius: '10px',
+          background: tint(color, 0.10), color: color, flexShrink: 0
+        }}>
+          {icon}
+        </span>
+        <span title={label} style={{
+          flex: '1 1 auto', minWidth: 0,
+          fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', lineHeight: 1.25,
+          color: IOS_THEME.textSecondary, overflowWrap: 'break-word',
+        }}>
+          {label}
+        </span>
         {badge && (
           <span style={{
-            fontSize: '10px', fontWeight: 700, padding: '2px 7px', borderRadius: '999px',
-            background: 'rgba(0, 113, 227, 0.08)', color: IOS_THEME.accent, letterSpacing: '0.02em',
-            whiteSpace: 'nowrap', flexShrink: 0
+            fontSize: '10.5px', fontWeight: 700, padding: '3px 8px', borderRadius: '999px', lineHeight: 1.2,
+            background: 'rgba(0, 113, 227, 0.08)', color: IOS_THEME.accent, letterSpacing: '0.01em',
+            fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', flexShrink: 0
           }}>
             {badge}
           </span>
         )}
       </div>
 
-      <div style={{ fontSize: '27px', fontWeight: 700, color: IOS_THEME.textPrimary, fontVariantNumeric: 'tabular-nums', lineHeight: 1.1, letterSpacing: '-0.02em' }}>
+      <div className="costs-kpi-value" style={{ fontWeight: 700, color: IOS_THEME.textPrimary, fontVariantNumeric: 'tabular-nums', lineHeight: 1.1, letterSpacing: '-0.02em', whiteSpace: 'nowrap', minWidth: 0 }}>
         {value} <span style={{ fontSize: '13px', fontWeight: 500, color: IOS_THEME.textTertiary, letterSpacing: 'normal' }}>{unit}</span>
       </div>
 
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', minHeight: '24px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '6px 8px', minHeight: '24px', minWidth: 0 }}>
         {hasDelta ? (
           <span
             title={deltaTitle || undefined}
@@ -1358,13 +1364,13 @@ function KpiCard({ label, value, unit, icon, color, hero, delta, deltaLabel, del
             {up ? '▲' : '▼'} {Math.abs(delta).toFixed(1)}% <span style={{ fontWeight: 600, opacity: 0.85 }}>{deltaLabel || t('costs.monthOverMonthShort')}</span>
           </span>
         ) : subtitle ? (
-          <span style={{ fontSize: '11.5px', fontWeight: 600, color: IOS_THEME.textSecondary, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+          <span title={subtitle} style={{ flex: '1 1 0', minWidth: 0, fontSize: '11.5px', fontWeight: 600, color: IOS_THEME.textSecondary, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
             {subtitle}
           </span>
         ) : (
           <span style={{ fontSize: '11px', fontWeight: 500, color: IOS_THEME.textTertiary, whiteSpace: 'nowrap' }}>{t('costs.noComparison')}</span>
         )}
-        {spark && spark.some(v => v > 0) && <Sparkline data={spark} color={color} />}
+        {spark && spark.some(v => v > 0) && <span style={{ marginLeft: 'auto', display: 'flex' }}><Sparkline data={spark} color={color} /></span>}
       </div>
     </div>
   );
@@ -1419,10 +1425,10 @@ function DriversCard({ cur, perfTotals, settings }) {
   ].map(d => ({ ...d, perKg: kg > 0 ? d.v / kg : 0 })).sort((a, b) => b.perKg - a.perKg);
 
   return (
-    <div style={{ ...cardStyle, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+    <div className="costs-drivers-card" style={{ ...cardStyle, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', minWidth: 0 }}>
       <div>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '14px', flexWrap: 'wrap', gap: '8px' }}>
-          <div style={cardTitleStyle}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px', flexWrap: 'wrap', gap: '8px' }}>
+          <div style={{ ...cardTitleStyle, marginBottom: 0 }}>
             <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '28px', height: '28px', borderRadius: '8px', background: tint(CAT.workers, 0.12), color: CAT.workers }}>
               <Scale size={16}/>
             </span>
@@ -1453,7 +1459,7 @@ function DriversCard({ cur, perfTotals, settings }) {
               {drivers.map(d => {
                 const pct = totalPerKg > 0 ? (d.perKg / totalPerKg) * 100 : 0;
                 return (
-                  <div key={d.name} style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                  <div key={d.name} className="costs-driver-row">
                     <span style={{
                       display: 'flex', alignItems: 'center', justifyContent: 'center',
                       width: '24px', height: '24px', borderRadius: '7px',
@@ -1461,16 +1467,16 @@ function DriversCard({ cur, perfTotals, settings }) {
                     }}>
                       {d.icon}
                     </span>
-                    <div style={{ width: '90px', fontSize: '13px', fontWeight: 600, color: IOS_THEME.textPrimary }}>
+                    <div className="costs-driver-name" title={d.name}>
                       {d.name}
                     </div>
-                    <div style={{ flex: 1, height: '7px', borderRadius: '4px', background: 'rgba(0,0,0,0.04)', overflow: 'hidden' }}>
+                    <div className="costs-driver-bar" style={{ height: '7px', borderRadius: '4px', background: 'rgba(0,0,0,0.04)', overflow: 'hidden' }}>
                       <div style={{ width: `${pct}%`, height: '100%', background: d.color, borderRadius: '4px', transition: 'width 0.4s ease' }} />
                     </div>
-                    <span style={{ width: '90px', textAlign: 'right', fontSize: '13px', fontWeight: 700, fontVariantNumeric: 'tabular-nums', color: IOS_THEME.textPrimary }}>
+                    <span style={{ textAlign: 'right', fontSize: '13px', fontWeight: 700, fontVariantNumeric: 'tabular-nums', color: IOS_THEME.textPrimary, whiteSpace: 'nowrap' }}>
                       {FMT3(d.perKg)} <span style={{ fontSize: '10px', fontWeight: 500, color: IOS_THEME.textSecondary }}>{t('costs.currencyPerKg')}</span>
                     </span>
-                    <span style={{ width: '38px', textAlign: 'right', fontSize: '12px', fontWeight: 600, color: IOS_THEME.textSecondary, fontVariantNumeric: 'tabular-nums' }}>
+                    <span style={{ textAlign: 'right', fontSize: '12px', fontWeight: 600, color: IOS_THEME.textSecondary, fontVariantNumeric: 'tabular-nums' }}>
                       {pct.toFixed(0)}%
                     </span>
                   </div>
@@ -1481,47 +1487,52 @@ function DriversCard({ cur, perfTotals, settings }) {
         )}
       </div>
 
-      {/* Operational Insight: 4 zrównoważone kolumny wiążące koszt pracownika z wydajnością operacyjną */}
-      <div style={{
-        marginTop: '16px', padding: '12px 8px', borderRadius: '12px',
-        background: 'rgba(0, 0, 0, 0.025)', border: `1px solid ${IOS_THEME.border}`,
-        display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 0, alignItems: 'center'
-      }}>
-        <div style={{ minWidth: 0, textAlign: 'center', padding: '0 6px' }}>
-          <div style={{ fontSize: '10px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', color: IOS_THEME.textTertiary, whiteSpace: 'nowrap' }}>
-            {t('costs.productivity')}
+      {/* Operational Insight: 4 kolumny (2×2 w wąskiej karcie) wiążące koszt pracownika z wydajnością */}
+      <div className="costs-insight-strip">
+        {[
+          [t('costs.productivity'), overallKgPerH > 0 ? `${FMT1(overallKgPerH)} kg/rbh` : '—'],
+          [t('costs.driverLaborHours'), `${FMT0(perfTotals?.h || 0)} rbh`],
+          [t('costs.driverHourlyRate'), `${FMT(settings?.worker_hourly_rate || 45.82)} ${t('costs.currency')}/h`],
+          [t('costs.employees'), cur?.workers > 0 ? `${FMT0(cur.workers)} ${t('costs.currency')}` : '—'],
+        ].map(([lbl, val]) => (
+          <div key={lbl} className="costs-insight-cell">
+            <div title={lbl} style={{ fontSize: '10px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', color: IOS_THEME.textTertiary, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+              {lbl}
+            </div>
+            <div style={{ fontSize: '13.5px', fontWeight: 700, color: IOS_THEME.textPrimary, fontVariantNumeric: 'tabular-nums', marginTop: '2px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+              {val}
+            </div>
           </div>
-          <div style={{ fontSize: '13.5px', fontWeight: 700, color: IOS_THEME.textPrimary, fontVariantNumeric: 'tabular-nums', marginTop: '2px', whiteSpace: 'nowrap' }}>
-            {overallKgPerH > 0 ? `${FMT1(overallKgPerH)} kg/rbh` : '—'}
-          </div>
-        </div>
-        <div style={{ minWidth: 0, textAlign: 'center', borderLeft: `1px solid ${IOS_THEME.border}`, padding: '0 6px' }}>
-          <div style={{ fontSize: '10px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', color: IOS_THEME.textTertiary, whiteSpace: 'nowrap' }}>
-            {t('costs.driverLaborHours')}
-          </div>
-          <div style={{ fontSize: '13.5px', fontWeight: 700, color: IOS_THEME.textPrimary, fontVariantNumeric: 'tabular-nums', marginTop: '2px', whiteSpace: 'nowrap' }}>
-            {FMT0(perfTotals?.h || 0)} rbh
-          </div>
-        </div>
-        <div style={{ minWidth: 0, textAlign: 'center', borderLeft: `1px solid ${IOS_THEME.border}`, padding: '0 6px' }}>
-          <div style={{ fontSize: '10px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', color: IOS_THEME.textTertiary, whiteSpace: 'nowrap' }}>
-            {t('costs.driverHourlyRate')}
-          </div>
-          <div style={{ fontSize: '13.5px', fontWeight: 700, color: IOS_THEME.textPrimary, fontVariantNumeric: 'tabular-nums', marginTop: '2px', whiteSpace: 'nowrap' }}>
-            {FMT(settings?.worker_hourly_rate || 45.82)} zł/h
-          </div>
-        </div>
-        <div style={{ minWidth: 0, textAlign: 'center', borderLeft: `1px solid ${IOS_THEME.border}`, padding: '0 6px' }}>
-          <div style={{ fontSize: '10px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', color: IOS_THEME.textTertiary, whiteSpace: 'nowrap' }}>
-            {t('costs.employees')}
-          </div>
-          <div style={{ fontSize: '13.5px', fontWeight: 700, color: IOS_THEME.textPrimary, fontVariantNumeric: 'tabular-nums', marginTop: '2px', whiteSpace: 'nowrap' }}>
-            {cur?.workers > 0 ? `${FMT0(cur.workers)} zł` : '—'}
-          </div>
-        </div>
+        ))}
       </div>
     </div>
   );
+}
+
+// Mierzy rzeczywisty rozmiar kontenera — wykresy SVG rysujemy w pikselach 1:1,
+// dzięki czemu tekst ma stały rozmiar niezależnie od szerokości ekranu i stanu menu.
+function useElementSize() {
+  const [node, setNode] = useState(null);
+  const [size, setSize] = useState({ width: 0, height: 0 });
+  useEffect(() => {
+    if (!node) return undefined;
+    const measure = (width, height) => setSize(prev => (
+      Math.abs(prev.width - width) < 0.5 && Math.abs(prev.height - height) < 0.5 ? prev : { width, height }
+    ));
+    const rect = node.getBoundingClientRect();
+    measure(rect.width, rect.height);
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(([entry]) => measure(entry.contentRect.width, entry.contentRect.height));
+    ro.observe(node);
+    return () => ro.disconnect();
+  }, [node]);
+  return [setNode, size];
+}
+
+// Skraca etykietę osi tak, by mieściła się w szerokości słupka (pełna nazwa w podpowiedzi)
+function fitAxisLabel(label, maxWidth, charWidth = 6.3) {
+  const maxChars = Math.max(3, Math.floor(maxWidth / charWidth));
+  return label.length > maxChars ? `${label.slice(0, maxChars - 1)}.` : label;
 }
 
 // Most MoM (waterfall): koszt poprzedniego miesiąca → wkłady kategorii → koszt bieżącego (brak uciętych liczb!)
@@ -1529,14 +1540,19 @@ function WaterfallCard({ cur, prev }) {
   const { t } = useTranslation();
   const months = monthNames();
   const [hoveredIdx, setHoveredIdx] = useState(null);
+  const [chartRef, { width: W, height: Hh }] = useElementSize();
+
+  const titleIcon = (
+    <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '28px', height: '28px', borderRadius: '8px', background: tint(IOS_THEME.accent, 0.12), color: IOS_THEME.accent }}>
+      <BarChart3 size={16}/>
+    </span>
+  );
 
   if (!prev || prev.total <= 0 || !cur) {
     return (
-      <div style={cardStyle}>
+      <div style={{ ...cardStyle, minWidth: 0 }}>
         <div style={cardTitleStyle}>
-          <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '28px', height: '28px', borderRadius: '8px', background: tint(IOS_THEME.accent, 0.12), color: IOS_THEME.accent }}>
-            <BarChart3 size={16}/>
-          </span>
+          {titleIcon}
           <span>{t('costs.whatChangedMom')}</span>
         </div>
         <div style={{ padding: '36px 0', textAlign: 'center', fontSize: '13px', color: IOS_THEME.textSecondary }}>{t('costs.needPreviousMonth')}</div>
@@ -1557,21 +1573,24 @@ function WaterfallCard({ cur, prev }) {
   catDefs.forEach(c => { cols.push({ label: c.name, type: 'delta', from: run, to: run + c.d, d: c.d, name: c.name }); run += c.d; });
   cols.push({ label: months[cur.month - 1].slice(0, 3), type: 'edge', val: cur.total, name: `${months[cur.month - 1]} ${cur.year}` });
 
-  const W = 620, Hh = 220, P = 40, axisB = 36;
-  const maxV = Math.max(prev.total, cur.total, ...cols.map(c => c.type === 'delta' ? Math.max(c.from, c.to) : c.val)) * 1.08;
-  const slot = (W - 2 * P) / cols.length;
-  const bw = Math.min(slot * 0.58, 44);
+  const P = 4, axisB = 28, topPad = 24;
+  const maxV = Math.max(prev.total, cur.total, ...cols.map(c => c.type === 'delta' ? Math.max(c.from, c.to) : c.val)) * 1.04;
+  const slot = W > 0 ? (W - 2 * P) / cols.length : 0;
+  const bw = Math.min(slot * 0.56, 52);
+  const compact = slot < 62;
+  const valueFont = compact ? 10 : 11.5;
+  const axisFont = compact ? 10 : 11.5;
   const cx = (i) => P + slot * (i + 0.5);
-  const y = (v) => (Hh - axisB) - (v / maxV) * (Hh - axisB - 12);
+  const plotH = Math.max(Hh - axisB - topPad, 40);
+  const y = (v) => topPad + plotH - (v / maxV) * plotH;
+  const baseY = topPad + plotH;
   const net = cur.total - prev.total;
 
   return (
-    <div style={{ ...cardStyle, position: 'relative' }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '14px', flexWrap: 'wrap', gap: '8px' }}>
-        <div style={cardTitleStyle}>
-          <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '28px', height: '28px', borderRadius: '8px', background: tint(IOS_THEME.accent, 0.12), color: IOS_THEME.accent }}>
-            <BarChart3 size={16}/>
-          </span>
+    <div className="costs-waterfall-card" style={{ ...cardStyle, position: 'relative', display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px', flexWrap: 'wrap', gap: '8px' }}>
+        <div style={{ ...cardTitleStyle, marginBottom: 0 }}>
+          {titleIcon}
           <span>{t('costs.whatChangedMom')}</span>
         </div>
         <div style={{
@@ -1581,67 +1600,79 @@ function WaterfallCard({ cur, prev }) {
           background: net <= 0 ? IOS_THEME.successBg : IOS_THEME.dangerBg,
           color: net <= 0 ? IOS_THEME.successText : IOS_THEME.dangerText,
         }}>
-          <span style={{ fontSize: '11px', fontWeight: 600, opacity: 0.85 }}>Zmiana:</span>
+          <span style={{ fontSize: '11px', fontWeight: 600, opacity: 0.85 }}>{t('costs.changeLabel')}:</span>
           <span>{net >= 0 ? '+' : '−'}{FMT(Math.abs(net))} {t('costs.currency')}</span>
         </div>
       </div>
 
-      <svg viewBox={`0 0 ${W} ${Hh}`} style={{ width: '100%', height: 'auto', display: 'block' }}>
-        {cols.map((c, i) => {
-          const isEdge = c.type === 'edge';
-          const top = isEdge ? y(c.val) : y(Math.max(c.from, c.to));
-          const h = isEdge ? (Hh - axisB) - y(c.val) : Math.abs(y(c.from) - y(c.to));
-          const isGood = c.d <= 0;
-          const fill = isEdge ? IOS_THEME.accent : isGood ? IOS_THEME.success : IOS_THEME.danger;
-          const lbl = isEdge ? FMT0(c.val) : `${c.d >= 0 ? '+' : '−'}${FMT0(Math.abs(c.d))}`;
-          const isHovered = hoveredIdx === i;
+      <div ref={chartRef} style={{ position: 'relative', flex: '1 1 auto', minHeight: '240px', minWidth: 0 }}>
+        {W > 0 && Hh > 0 && (
+          <svg width={W} height={Hh} viewBox={`0 0 ${W} ${Hh}`} role="img" aria-label={t('costs.whatChangedMom')} style={{ position: 'absolute', inset: 0, display: 'block', overflow: 'visible' }}>
+            {[0.25, 0.5, 0.75].map(f => (
+              <line key={f} x1={P} x2={W - P} y1={topPad + plotH * (1 - f)} y2={topPad + plotH * (1 - f)} stroke="rgba(0,0,0,0.045)" strokeWidth="1" />
+            ))}
+            {cols.map((c, i) => {
+              const isEdge = c.type === 'edge';
+              const top = isEdge ? y(c.val) : y(Math.max(c.from, c.to));
+              const h = isEdge ? baseY - y(c.val) : Math.abs(y(c.from) - y(c.to));
+              const isGood = c.d <= 0;
+              const fill = isEdge ? IOS_THEME.accent : isGood ? IOS_THEME.success : IOS_THEME.danger;
+              const lbl = isEdge ? FMT0(c.val) : `${c.d >= 0 ? '+' : '−'}${FMT0(Math.abs(c.d))}`;
+              const fullLbl = isEdge ? `${FMT(c.val)} ${t('costs.currency')}` : `${c.d >= 0 ? '+' : '−'}${FMT(Math.abs(c.d))} ${t('costs.currency')}`;
+              const isHovered = hoveredIdx === i;
 
-          return (
-            <g
-              key={i}
-              onMouseEnter={() => setHoveredIdx(i)}
-              onMouseLeave={() => setHoveredIdx(null)}
-              style={{ cursor: 'pointer' }}
-            >
-              {!isEdge && i > 0 && (
-                <line x1={cx(i - 1)} x2={cx(i) - bw / 2} y1={y(c.from)} y2={y(c.from)} stroke="rgba(0,0,0,0.12)" strokeWidth="1" strokeDasharray="3 3" />
-              )}
-              <rect
-                x={cx(i) - bw / 2}
-                y={top}
-                width={bw}
-                height={Math.max(h, 2)}
-                rx="4"
-                fill={fill}
-                opacity={isHovered ? 1 : 0.9}
-                style={{ transition: 'opacity 0.15s ease' }}
-              />
-              <text
-                x={cx(i)}
-                y={Math.max(top - 6, 12)}
-                textAnchor="middle"
-                fontSize="10"
-                fontWeight="700"
-                fontVariantNumeric="tabular-nums"
-                fill={isEdge ? IOS_THEME.textPrimary : fill}
-              >
-                {lbl}
-              </text>
-              <text
-                x={cx(i)}
-                y={Hh - axisB + 16}
-                textAnchor="middle"
-                fontSize="10"
-                fontWeight="600"
-                fill={IOS_THEME.textSecondary}
-              >
-                {c.label}
-              </text>
-            </g>
-          );
-        })}
-        <line x1={P} x2={W - P} y1={Hh - axisB} y2={Hh - axisB} stroke="rgba(0,0,0,0.08)" strokeWidth="1" />
-      </svg>
+              return (
+                <g
+                  key={i}
+                  onMouseEnter={() => setHoveredIdx(i)}
+                  onMouseLeave={() => setHoveredIdx(null)}
+                  style={{ cursor: 'default' }}
+                >
+                  <title>{`${c.name}: ${fullLbl}`}</title>
+                  {!isEdge && i > 0 && (
+                    <line x1={cx(i - 1) + bw / 2} x2={cx(i) - bw / 2} y1={y(c.from)} y2={y(c.from)} stroke="rgba(0,0,0,0.18)" strokeWidth="1" strokeDasharray="3 3" />
+                  )}
+                  {isEdge && i === cols.length - 1 && (
+                    <line x1={cx(i - 1) + bw / 2} x2={cx(i) - bw / 2} y1={y(c.val)} y2={y(c.val)} stroke="rgba(0,0,0,0.18)" strokeWidth="1" strokeDasharray="3 3" />
+                  )}
+                  <rect
+                    x={cx(i) - bw / 2}
+                    y={top}
+                    width={bw}
+                    height={Math.max(h, 2)}
+                    rx="5"
+                    fill={fill}
+                    opacity={hoveredIdx == null || isHovered ? 0.92 : 0.55}
+                    style={{ transition: 'opacity 0.15s ease' }}
+                  />
+                  <text
+                    x={cx(i)}
+                    y={Math.max(top - 7, valueFont)}
+                    textAnchor="middle"
+                    fontSize={valueFont}
+                    fontWeight="700"
+                    fontVariantNumeric="tabular-nums"
+                    fill={isEdge ? IOS_THEME.textPrimary : (isGood ? IOS_THEME.successText : IOS_THEME.dangerText)}
+                  >
+                    {lbl}
+                  </text>
+                  <text
+                    x={cx(i)}
+                    y={baseY + 18}
+                    textAnchor="middle"
+                    fontSize={axisFont}
+                    fontWeight={isEdge ? '700' : '600'}
+                    fill={isEdge ? IOS_THEME.textPrimary : IOS_THEME.textSecondary}
+                  >
+                    {fitAxisLabel(c.label, slot - 4, axisFont * 0.56)}
+                  </text>
+                </g>
+              );
+            })}
+            <line x1={P} x2={W - P} y1={baseY} y2={baseY} stroke="rgba(0,0,0,0.1)" strokeWidth="1" />
+          </svg>
+        )}
+      </div>
     </div>
   );
 }
@@ -1661,31 +1692,40 @@ function MultiMonthTrend({ months, targetCostPerKg = null }) {
 
   const target = numericTarget != null ? numericTarget : autoTarget;
   const [hoveredMonth, setHoveredMonth] = useState(null);
+  const [chartRef, { width: W }] = useElementSize();
 
   if (!withData.length) {
     return <div style={{ padding: '36px 0', textAlign: 'center', fontSize: '13px', color: IOS_THEME.textSecondary }}>{t('costs.noMonthsWithTonnage')}</div>;
   }
 
-  const W = 740, Hh = 220, P = 42, axisB = 40;
-  const maxV = Math.max(...vals, target) * 1.18;
-  const slot = (W - 2 * P) / pts.length;
-  const bw = Math.min(slot * 0.52, 44);
+  // Stała wysokość w pikselach + szerokość z kontenera → czcionki się nie skalują
+  const Hh = 250, P = 48, axisB = 42, topPad = 26;
+  const maxV = Math.max(...vals, target) * 1.06;
+  const slot = W > 0 ? (W - P - 12) / pts.length : 0;
+  const bw = Math.min(slot * 0.5, 56);
+  const compact = slot < 58;
+  const valueFont = compact ? 10.5 : 12.5;
+  const axisFont = compact ? 10.5 : 12;
+  const kgFont = compact ? 9.5 : 10.5;
   const cx = (i) => P + slot * (i + 0.5);
-  const y = (v) => (Hh - axisB) - (v / maxV) * (Hh - axisB - 18);
+  const plotH = Hh - axisB - topPad;
+  const baseY = topPad + plotH;
+  const y = (v) => baseY - (v / maxV) * plotH;
   const currentIdx = pts.length - 1;
 
   return (
-    <div style={{ position: 'relative' }}>
-      <svg viewBox={`0 0 ${W} ${Hh}`} style={{ width: '100%', height: 'auto', display: 'block' }}>
+    <div ref={chartRef} style={{ position: 'relative', width: '100%', height: `${Hh}px`, minWidth: 0 }}>
+      {W > 0 && (
+      <svg width={W} height={Hh} viewBox={`0 0 ${W} ${Hh}`} role="img" aria-label={t('costs.plnPerKgOverTime', { year: pts[currentIdx]?.year || '' })} style={{ display: 'block', overflow: 'visible' }}>
         {/* linia celu */}
-        <line x1={P} x2={W - P} y1={y(target)} y2={y(target)} stroke="#F59E0B" strokeWidth="1.5" strokeDasharray="4 3" opacity="0.9" />
+        <line x1={P} x2={W - 4} y1={y(target)} y2={y(target)} stroke="#F59E0B" strokeWidth="1.5" strokeDasharray="4 3" opacity="0.9" />
 
         {/* Etykieta celu na osi pionowej po LEWEJ stronie — poza zakresem słupków, bez zakrywania danych */}
         <text
-          x={P - 6}
-          y={y(target) + 3.5}
+          x={P - 8}
+          y={y(target) + 4}
           textAnchor="end"
-          fontSize="9.5"
+          fontSize="11"
           fontWeight="700"
           fontVariantNumeric="tabular-nums"
           fill="#D97706"
@@ -1707,8 +1747,9 @@ function MultiMonthTrend({ months, targetCostPerKg = null }) {
               key={p.mk}
               onMouseEnter={() => setHoveredMonth(i)}
               onMouseLeave={() => setHoveredMonth(null)}
-              style={{ cursor: 'pointer' }}
+              style={{ cursor: 'default' }}
             >
+              <title>{`${monthList[p.month - 1]} ${p.year}: ${has ? `${FMT3(v)} ${t('costs.currencyPerKg')}` : '—'}${p.kg > 0 ? ` · ${FMT0(p.kg)} kg` : ''}`}</title>
               <rect
                 x={cx(i) - bw / 2}
                 y={top}
@@ -1716,15 +1757,15 @@ function MultiMonthTrend({ months, targetCostPerKg = null }) {
                 height={Math.max(h, 2)}
                 rx="5"
                 fill={fill}
-                opacity={isHovered ? 1 : 0.9}
+                opacity={hoveredMonth == null || isHovered ? 0.92 : 0.6}
                 style={{ transition: 'opacity 0.15s ease' }}
               />
               {has && (
                 <text
                   x={cx(i)}
-                  y={top - 6}
+                  y={top - 7}
                   textAnchor="middle"
-                  fontSize="11"
+                  fontSize={valueFont}
                   fontWeight="800"
                   fontVariantNumeric="tabular-nums"
                   fill={isCurrent ? IOS_THEME.accent : IOS_THEME.textPrimary}
@@ -1740,9 +1781,9 @@ function MultiMonthTrend({ months, targetCostPerKg = null }) {
               )}
               <text
                 x={cx(i)}
-                y={Hh - axisB + 16}
+                y={baseY + 18}
                 textAnchor="middle"
-                fontSize="11"
+                fontSize={axisFont}
                 fontWeight={isCurrent ? '800' : '600'}
                 fill={isCurrent ? IOS_THEME.accent : IOS_THEME.textPrimary}
               >
@@ -1750,27 +1791,30 @@ function MultiMonthTrend({ months, targetCostPerKg = null }) {
               </text>
               <text
                 x={cx(i)}
-                y={Hh - axisB + 30}
+                y={baseY + 34}
                 textAnchor="middle"
-                fontSize="9.5"
+                fontSize={kgFont}
                 fontWeight="500"
                 fontVariantNumeric="tabular-nums"
                 fill={IOS_THEME.textTertiary}
               >
-                {p.kg > 0 ? `${FMT0(p.kg)} kg` : '—'}
+                {p.kg > 0 ? (compact && p.kg >= 10000 ? `${FMT1(p.kg / 1000)} t` : `${FMT0(p.kg)} kg`) : '—'}
               </text>
             </g>
           );
         })}
-        <line x1={P} x2={W - P} y1={Hh - axisB} y2={Hh - axisB} stroke="rgba(0,0,0,0.08)" strokeWidth="1" />
+        <line x1={P} x2={W - 4} y1={baseY} y2={baseY} stroke="rgba(0,0,0,0.1)" strokeWidth="1" />
       </svg>
+      )}
     </div>
   );
 }
 
 function TrendChart({ data, days, avg, offFlags = [] }) {
   const { t } = useTranslation();
-  const W = 600, H = 175, P = 12;
+  const [chartRef, { width: measuredW }] = useElementSize();
+  // Stała wysokość w pikselach — wykres nie „puchnie”, gdy karta zajmuje całą szerokość
+  const W = measuredW || 600, H = 180, P = 12;
   const n = data.length;
   const workIdx = data.map((_, i) => i).filter(i => !offFlags[i]);
   const max = Math.max(...workIdx.map(i => data[i]), 1);
@@ -1787,7 +1831,9 @@ function TrendChart({ data, days, avg, offFlags = [] }) {
 
   return (
     <div>
-      <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', height: 'auto', display: 'block' }} preserveAspectRatio="none">
+      <div ref={chartRef} style={{ width: '100%', height: `${H}px`, minWidth: 0 }}>
+      {measuredW > 0 && (
+      <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={t('costs.dailyCost')} style={{ display: 'block', overflow: 'visible' }}>
         <defs>
           <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor={IOS_THEME.accent} stopOpacity="0.18" />
@@ -1804,7 +1850,9 @@ function TrendChart({ data, days, avg, offFlags = [] }) {
           </>
         )}
       </svg>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '10px', fontSize: '11px', color: IOS_THEME.textSecondary, fontVariantNumeric: 'tabular-nums' }}>
+      )}
+      </div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '6px 10px', marginTop: '10px', fontSize: '11px', color: IOS_THEME.textSecondary, fontVariantNumeric: 'tabular-nums' }}>
         <span>{days.length ? new Date(days[0]).getDate() + '.' + String(new Date(days[0]).getMonth() + 1).padStart(2, '0') : ''}</span>
         <span style={{ color: IOS_THEME.warningText, fontWeight: 700, background: IOS_THEME.warningBg, padding: '2px 8px', borderRadius: '6px' }}>
           {t('costs.peak')}: {FMT(data[maxIdx] || 0)} {t('costs.currency')}
@@ -3071,6 +3119,88 @@ const COSTS_CSS = `
 .costs-view {
   width: 100%;
   min-width: 0;
+}
+/* --- Przegląd: siatki reagują na szerokość obszaru treści (menu rozwinięte / zwinięte), nie okna --- */
+.costs-overview {
+  container-type: inline-size;
+  container-name: costs-overview;
+  min-width: 0;
+}
+.costs-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 16px;
+}
+.costs-kpi-card { container-type: inline-size; }
+.costs-kpi-value { font-size: clamp(20px, 12cqi, 27px); }
+.costs-analysis-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: stretch;
+}
+.costs-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+  align-items: stretch;
+}
+.costs-drivers-card { container-type: inline-size; }
+.costs-driver-row {
+  display: grid;
+  grid-template-columns: 24px minmax(64px, 100px) minmax(32px, 1fr) 92px 36px;
+  align-items: center;
+  gap: 10px;
+}
+.costs-driver-name {
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: #1D1D1F;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.costs-insight-strip {
+  margin-top: 18px;
+  padding: 12px 6px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.025);
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  row-gap: 12px;
+}
+.costs-insight-cell {
+  min-width: 0;
+  padding: 0 8px;
+  text-align: center;
+}
+.costs-insight-cell + .costs-insight-cell { border-left: 1px solid rgba(0, 0, 0, 0.06); }
+@container costs-overview (max-width: 1480px) {
+  .costs-kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@container costs-overview (max-width: 1180px) {
+  .costs-detail-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .costs-detail-grid > :last-child { grid-column: 1 / -1; }
+}
+@container costs-overview (max-width: 940px) {
+  .costs-analysis-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@container costs-overview (max-width: 720px) {
+  .costs-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .costs-detail-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@container costs-overview (max-width: 440px) {
+  .costs-kpi-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@container (max-width: 500px) {
+  .costs-insight-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .costs-insight-cell:nth-child(3) { border-left: 0; }
+}
+@container (max-width: 380px) {
+  .costs-driver-row { grid-template-columns: 24px minmax(0, 1fr) 88px 34px; }
+  .costs-driver-bar { display: none; }
 }
 .costs-entry-card {
   display: flex;
