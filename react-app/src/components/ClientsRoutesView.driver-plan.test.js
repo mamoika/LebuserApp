@@ -86,12 +86,10 @@ test('the weekly plan lists multiple shifts and prevents a matching start for di
   assert.match(sharedVehicleMigrationSource, /assignment\.driver_id is distinct from new\.driver_id/);
 });
 
-test('assignment sheet hides drivers already assigned to another route that day', () => {
-  assert.match(weeklyPlanSource, /assignedDriverIdsForSelection/);
-  assert.match(weeklyPlanSource, /trip\.trip_date === selection\.date/);
-  assert.match(weeklyPlanSource, /!parseRouteIds\(trip\.routes\)\.includes\(selection\.route\.id\)/);
-  assert.match(weeklyPlanSource, /!assignedDriverIds\.has\(driver\.id\) \|\| driver\.id === currentDriverId/);
-  assert.match(weeklyPlanSource, /assignedDriverIds=\{assignedDriverIdsForSelection\}/);
+test('assignment sheet lists working drivers even when they have another route that day', () => {
+  assert.match(weeklyPlanSource, /driver\.id === currentDriverId \|\| \(!driver\.is_archived && availableDriverIds\.has\(driver\.id\)\)/);
+  assert.match(weeklyPlanSource, /availableDriverIds=\{availableDriversByDate\.get\(selection\.date\)/);
+  assert.doesNotMatch(weeklyPlanSource, /assignedDriverIds|isFreeForRoute/);
 });
 
 test('changing the driver on an existing route keeps its vehicle assignment', () => {
