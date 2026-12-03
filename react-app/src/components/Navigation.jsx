@@ -62,18 +62,17 @@ export default function Navigation() {
   if (canViewModule('route')) navItems.push({ to: '/route', icon: Truck, label: t('nav.myRoute'), group: 'transport' });
 
   if (canViewModule('clients')) navItems.push({ to: '/clients', icon: ContactRound, label: t('nav.clientsRoutes'), group: 'transport' });
+  if (canViewModule('schedule')) navItems.push({ to: '/schedule', icon: CalendarDays, label: t('nav.schedule'), group: 'transport' });
+  if (canViewModule('map') || user?.role === 'driver') navItems.push({ to: '/map', icon: Map, label: t('nav.map'), group: 'transport' });
 
   if (canViewModule('route_plan')) {
     navItems.push({ to: '/route-plan', icon: CalendarRange, label: t('nav.weeklyRoutePlan'), group: 'transport' });
   }
-
-  if (canViewModule('map') || user?.role === 'driver') navItems.push({ to: '/map', icon: Map, label: t('nav.map'), group: 'transport' });
-  if (canViewModule('schedule')) navItems.push({ to: '/schedule', icon: CalendarDays, label: t('nav.schedule'), group: 'transport' });
+  if (canViewModule('live_routes')) navItems.push({ to: '/routes', icon: RadioTower, label: t('nav.liveRoutes'), group: 'transport' });
 
   if (canViewModule('wash')) navItems.push({ to: '/wash', icon: WashingMachine, label: t('nav.wash'), group: 'laundry' });
   if (canViewModule('warehouse')) navItems.push({ to: '/warehouse', icon: PackageOpen, label: t('nav.warehouse'), group: 'laundry' });
 
-  if (canViewModule('live_routes')) navItems.push({ to: '/routes', icon: RadioTower, label: t('nav.liveRoutes'), group: 'transport' });
   if (canViewControlPanel) navItems.push({ to: '/panel', icon: Gauge, label: t('nav.controlPanel'), group: 'management' });
   if (canViewModule('work_schedule')) navItems.push({ to: '/grafik', icon: WalletCards, label: t('nav.workSchedule'), group: 'management' });
   if (canViewModule('costs')) navItems.push({ to: '/costs', icon: ChartNoAxesCombined, label: t('nav.costs'), group: 'management' });

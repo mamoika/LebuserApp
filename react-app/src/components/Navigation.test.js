@@ -5,15 +5,11 @@ import test from 'node:test';
 const source = await readFile(new URL('./Navigation.jsx', import.meta.url), 'utf8');
 const styles = await readFile(new URL('../index.css', import.meta.url), 'utf8');
 
-test('admin route plan appears directly after clients in navigation', () => {
-  const clientsIndex = source.indexOf("navItems.push({ to: '/clients'");
-  const routePlanIndex = source.indexOf("navItems.push({ to: '/route-plan'");
-  const mapIndex = source.indexOf("{ to: '/map'");
+test('transport navigation places the schedule after clients and the route plan before dispatch', () => {
+  const paths = Array.from(source.matchAll(/navItems\.push\(\{ to: '([^']+)'[^\n]*group: 'transport'/g), match => match[1]);
 
-  assert.ok(clientsIndex >= 0);
-  assert.ok(routePlanIndex > clientsIndex);
-  assert.ok(mapIndex > routePlanIndex);
-  assert.match(source.slice(clientsIndex, routePlanIndex), /if \(canViewModule\('route_plan'\)\)/);
+  assert.deepEqual(paths, ['/route', '/clients', '/schedule', '/map', '/route-plan', '/routes']);
+  assert.match(source, /if \(canViewModule\('route_plan'\)\) \{\s*navItems\.push\(\{ to: '\/route-plan'/);
 });
 
 test('navigation uses grouped CRM sidebar semantics and lucide icons', () => {
