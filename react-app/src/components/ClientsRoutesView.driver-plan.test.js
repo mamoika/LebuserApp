@@ -107,6 +107,7 @@ test('the weekly plan edits the second driver within the same assignment and sho
   assert.match(weeklyPlanSource, /coDriverId: coDriverId \|\| null/);
   assert.match(weeklyPlanSource, /onClick=\{\(\) => setCoDriverId\(null\)\}/);
   assert.match(weeklyPlanSource, /crewNames = \[trip\?\.driver_name, trip\?\.co_driver_name\]/);
+  assert.match(weeklyPlanSource, /<strong>\{crewNames\.length > 1 \? name\.trim\(\)\.split\(\/\\s\+\/, 1\)\[0\] : name\}<\/strong>/);
   assert.match(weeklyPlanSource, /trip\.driver_id, trip\.co_driver_id/);
 });
 

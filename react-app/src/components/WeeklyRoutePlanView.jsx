@@ -621,7 +621,7 @@ export default function WeeklyRoutePlanView({ showBackLink = true, onRouteSelect
                               crewNames.map((name, index) => (
                                 <span className="weekly-plan-card-head" key={index === 0 ? trip.driver_id : trip.co_driver_id}>
                                   <span className="weekly-plan-avatar" aria-hidden="true">{initialsOf(name)}</span>
-                                  <strong>{name}</strong>
+                                  <strong>{crewNames.length > 1 ? name.trim().split(/\s+/, 1)[0] : name}</strong>
                                 </span>
                               ))
                             ) : <strong className="weekly-plan-driver-time">{formatTime(trip.planned_start) || '—'}</strong>}
