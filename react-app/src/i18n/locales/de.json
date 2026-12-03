@@ -220,6 +220,7 @@
     "vehicleAssignment": "{{time}} · {{driver}}",
     "vehicleStartUnknown": "ohne Startzeit",
     "vehicleStartConflict": "Das Fahrzeug ist um diese Uhrzeit bereits {{driver}} zugeteilt.",
+    "vehicleResolveStartConflict": "Ändern Sie die Startzeit oder wählen Sie ein anderes Fahrzeug, um die Zuweisung zu speichern.",
     "vehicleToConfirm": "Fahrzeug noch offen",
     "startTime": "Startzeit",
     "assign": "Zuweisen",

@@ -220,6 +220,7 @@
     "vehicleAssignment": "{{time}} · {{driver}}",
     "vehicleStartUnknown": "bez godziny",
     "vehicleStartConflict": "O tej godzinie auto jest przypisane do kierowcy {{driver}}.",
+    "vehicleResolveStartConflict": "Zmień godzinę startu lub wybierz inne auto, aby zapisać przypisanie.",
     "vehicleToConfirm": "Auto do ustalenia",
     "startTime": "Godzina startu",
     "assign": "Przypisz",

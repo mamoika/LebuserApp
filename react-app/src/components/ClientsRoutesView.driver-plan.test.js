@@ -74,12 +74,20 @@ test('assignment sheet uses a compact responsive form and action hierarchy', () 
   assert.match(stylesSource, /\.weekly-plan-sheet-actions\{display:flex;flex-direction:column/);
 });
 
-test('the weekly plan lists multiple shifts and prevents a matching start for different drivers', () => {
+test('the weekly plan lets users select reserved vehicles and explains start-time conflicts', () => {
   assert.match(weeklyPlanSource, /vehicleReservations\.get\(vehicle\.key\)/);
   assert.match(weeklyPlanSource, /reservations\.map\(/);
+  assert.match(weeklyPlanSource, /isReserved = reservations\.some\(reservation => reservation\.driverId !== driverId\)/);
+  assert.match(weeklyPlanSource, /isReserved \? ' is-reserved'/);
+  assert.match(weeklyPlanSource, /onClick=\{\(\) => setCar\(vehicle\.key\)\}\s+aria-pressed=\{isSelected\}/);
   assert.match(weeklyPlanSource, /reservation\.startTime === startTime && reservation\.driverId !== driverId/);
-  assert.match(weeklyPlanSource, /disabled=\{Boolean\(startConflict\)\}/);
+  assert.match(weeklyPlanSource, /const canSave = Boolean\(driverId && \(!car \|\| plannedStart\) && !selectedConflict\)/);
+  assert.match(weeklyPlanSource, /weeklyPlan\.vehicleResolveStartConflict/);
+  assert.match(stylesSource, /\.weekly-plan-vehicle-options button\.is-reserved:not\(\.active\)\{[^}]*--accent-orange-light/);
   assert.match(weeklyPlanSource, /onClick=\{\(\) => setCar\(''\)\}/);
+});
+
+test('the database prevents different drivers from booking the same vehicle and start time', () => {
   assert.match(sharedVehicleMigrationSource, /pg_advisory_xact_lock/);
   assert.match(sharedVehicleMigrationSource, /update of plan_date, route_id, car, driver_id, planned_start/);
   assert.match(sharedVehicleMigrationSource, /date_trunc\('minute', assignment\.planned_start\) = date_trunc\('minute', new\.planned_start\)/);

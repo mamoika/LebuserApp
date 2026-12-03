@@ -759,13 +759,19 @@ body{
 .weekly-plan-field select:focus,.weekly-plan-field input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(0,122,255,.12)}
 .weekly-plan-vehicle-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .weekly-plan-vehicle-options button{min-width:0;min-height:58px;padding:8px;border-radius:12px;background:var(--bg-card-solid);font-size:13px;box-shadow:0 1px 2px rgba(15,23,42,.025)}
-.weekly-plan-vehicle-options button:hover:not(:disabled){border-color:var(--accent-border);background:#f8fbff}
+.weekly-plan-vehicle-options button:hover:not(:disabled,.active,.is-reserved){border-color:var(--accent-border);background:#f8fbff}
 .weekly-plan-vehicle-options button.active{border-color:var(--accent);background:var(--accent-light);box-shadow:inset 0 0 0 1px var(--accent)}
+.weekly-plan-vehicle-options button.is-reserved:not(.active){border-color:var(--accent-orange-border);background:var(--accent-orange-light)}
+.weekly-plan-vehicle-options button.is-reserved:not(.active):hover{border-color:var(--accent-orange)}
+.weekly-plan-vehicle-name{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.weekly-plan-vehicle-name svg{flex:none}
+.weekly-plan-vehicle-name svg,.weekly-plan-vehicle-options small.is-other-driver{color:var(--accent-orange-text)}
 .weekly-plan-vehicle-options button:focus-visible{outline:3px solid rgba(0,122,255,.18);outline-offset:1px}
-.weekly-plan-vehicle-options button:disabled{background:transparent;box-shadow:none;opacity:.62}
-.weekly-plan-vehicle-options button small{margin-top:3px;overflow:visible;font-size:10px;line-height:1.2;text-overflow:clip;text-wrap:pretty;white-space:normal}
+.weekly-plan-vehicle-options button small{margin-top:3px;overflow:visible;font-size:10px;font-variant-numeric:tabular-nums;line-height:1.2;text-overflow:clip;text-wrap:pretty;white-space:normal}
 .weekly-plan-vehicle-options .weekly-plan-no-vehicle{grid-column:1/-1;min-height:44px}
-.weekly-plan-vehicle-conflict{margin:2px 0 0;color:var(--accent-red);font-size:12px;font-weight:650;letter-spacing:0;text-transform:none}
+.weekly-plan-vehicle-conflict{display:flex;align-items:flex-start;gap:8px;margin:2px 0 0;padding:9px 10px;border:1px solid var(--accent-orange-border);border-radius:12px;background:var(--accent-orange-light);color:var(--accent-orange-text);font-size:12px;font-weight:650;line-height:1.4;letter-spacing:0;text-transform:none}
+.weekly-plan-vehicle-conflict svg{flex:none}
+.weekly-plan-vehicle-conflict p{margin:0}
 .weekly-plan-sheet-actions{display:flex;flex-direction:column;align-items:stretch;gap:10px;margin-top:20px;padding-top:16px;border-top:1px solid var(--border)}
 .weekly-plan-primary-actions{display:grid;grid-template-columns:1fr 1.35fr;gap:8px}
 .weekly-plan-sheet-actions .ap-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:46px;width:100%;padding:0 16px;border-radius:12px;font-size:15px}

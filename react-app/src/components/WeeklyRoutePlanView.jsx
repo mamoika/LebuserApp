@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { CalendarDays, ChevronLeft, ChevronRight, ClipboardCopy, Eye, EyeOff, Plus, Search, Settings2, Trash2, Truck, Users, X } from 'lucide-react';
+import { CalendarDays, ChevronLeft, ChevronRight, ClipboardCopy, Clock3, Eye, EyeOff, Plus, Search, Settings2, Trash2, TriangleAlert, Truck, Users, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { effectiveRouteServiceRules, isRuleScheduledOnDate } from '../lib/serviceSchedule';
 import { VEHICLES, VEHICLE_LABELS, weeklyVehicleErrorMessage } from '../lib/vehicles';
@@ -102,10 +102,9 @@ function AssignmentSheet({ selection, drivers, availableDriverIds, vehicleReserv
   ));
 
   const plannedStart = plannedStartIso(selection.date, startTime);
-  const conflictFor = vehicle => vehicleReservations.get(vehicle)?.find(reservation => (
-    Boolean(startTime) && reservation.startTime === startTime && reservation.driverId !== driverId
-  ));
-  const selectedConflict = conflictFor(car);
+  const selectedConflict = driverId && startTime
+    ? vehicleReservations.get(car)?.find(reservation => reservation.startTime === startTime && reservation.driverId !== driverId)
+    : undefined;
   const canSave = Boolean(driverId && (!car || plannedStart) && !selectedConflict);
 
   const submit = () => {
@@ -159,7 +158,9 @@ function AssignmentSheet({ selection, drivers, availableDriverIds, vehicleReserv
 
             <label className="weekly-plan-field" htmlFor="weekly-plan-start">
               <span>{t('weeklyPlan.startTime')}</span>
-              <input id="weekly-plan-start" type="time" required={Boolean(car)} value={startTime} onChange={event => setStartTime(event.target.value)} />
+              <input id="weekly-plan-start" type="time" required={Boolean(car)} value={startTime}
+                aria-describedby={selectedConflict ? 'weekly-plan-vehicle-conflict' : undefined}
+                onChange={event => setStartTime(event.target.value)} />
             </label>
           </div>
 
@@ -168,21 +169,26 @@ function AssignmentSheet({ selection, drivers, availableDriverIds, vehicleReserv
             <div className="weekly-plan-vehicle-options">
               {VEHICLES.map(vehicle => {
                 const reservations = vehicleReservations.get(vehicle.key) || [];
-                const startConflict = conflictFor(vehicle.key);
+                const isReserved = reservations.some(reservation => reservation.driverId !== driverId);
+                const isSelected = car === vehicle.key;
                 return (
                   <button
                     key={vehicle.key}
                     type="button"
-                    className={car === vehicle.key ? 'active' : ''}
+                    className={`${isSelected ? 'active' : ''}${isReserved ? ' is-reserved' : ''}`}
                     onClick={() => setCar(vehicle.key)}
-                    disabled={Boolean(startConflict)}
-                    aria-pressed={car === vehicle.key}
+                    aria-pressed={isSelected}
                   >
-                    <span>{vehicle.label}</span>
+                    <span className="weekly-plan-vehicle-name">
+                      {isReserved && <Clock3 size={13} aria-hidden="true" />}
+                      {vehicle.label}
+                    </span>
                     {reservations.map(({ driverId: reservedDriverId, driverName, startTime: time }) => (
-                      <small key={`${reservedDriverId}|${time}`}>{t('weeklyPlan.vehicleAssignment', {
-                        driver: driverName || t('course.start.otherDriver'), time: time || t('weeklyPlan.vehicleStartUnknown'),
-                      })}</small>
+                      <small key={`${reservedDriverId}|${time}`} className={reservedDriverId !== driverId ? 'is-other-driver' : undefined}>
+                        {t('weeklyPlan.vehicleAssignment', {
+                          driver: driverName || t('course.start.otherDriver'), time: time || t('weeklyPlan.vehicleStartUnknown'),
+                        })}
+                      </small>
                     ))}
                   </button>
                 );
@@ -191,9 +197,13 @@ function AssignmentSheet({ selection, drivers, availableDriverIds, vehicleReserv
                 aria-pressed={!car} onClick={() => setCar('')}>{t('weeklyPlan.vehicleToConfirm')}</button>
             </div>
             {selectedConflict && (
-              <p className="weekly-plan-vehicle-conflict" role="status">
-                {t('weeklyPlan.vehicleStartConflict', { driver: selectedConflict.driverName || t('course.start.otherDriver') })}
-              </p>
+              <div id="weekly-plan-vehicle-conflict" className="weekly-plan-vehicle-conflict" role="status">
+                <TriangleAlert size={16} aria-hidden="true" />
+                <p>
+                  {t('weeklyPlan.vehicleStartConflict', { driver: selectedConflict.driverName || t('course.start.otherDriver') })}{' '}
+                  {t('weeklyPlan.vehicleResolveStartConflict')}
+                </p>
+              </div>
             )}
           </div>
 
