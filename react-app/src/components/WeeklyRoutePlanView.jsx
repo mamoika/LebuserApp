@@ -596,6 +596,10 @@ export default function WeeklyRoutePlanView({ showBackLink = true, onRouteSelect
                     const trip = assignmentFor(date, route.id);
                     const scheduledForDate = isRouteScheduledOnDate(route, ymd(date));
                     const crewNames = [trip?.driver_name, trip?.co_driver_name].filter(Boolean);
+                    const hasCoDriver = crewNames.length > 1;
+                    const crewLabel = hasCoDriver
+                      ? crewNames.map(name => name.trim().split(/\s+/, 1)[0]).join(', ')
+                      : crewNames[0];
                     const partnerName = !isAdminPlanView && trip?.co_driver_id
                       ? (user?.id === trip.co_driver_id ? trip.driver_name : trip.co_driver_name)
                       : null;
@@ -618,12 +622,12 @@ export default function WeeklyRoutePlanView({ showBackLink = true, onRouteSelect
                         >
                           {trip ? <>
                             {isAdminPlanView ? (
-                              crewNames.map((name, index) => (
-                                <span className="weekly-plan-card-head" key={index === 0 ? trip.driver_id : trip.co_driver_id}>
-                                  <span className="weekly-plan-avatar" aria-hidden="true">{initialsOf(name)}</span>
-                                  <strong>{crewNames.length > 1 ? name.trim().split(/\s+/, 1)[0] : name}</strong>
+                              <span className="weekly-plan-card-head">
+                                <span className="weekly-plan-avatar" aria-hidden="true">
+                                  {hasCoDriver ? <Users size={12} /> : initialsOf(crewLabel)}
                                 </span>
-                              ))
+                                <strong>{crewLabel}</strong>
+                              </span>
                             ) : <strong className="weekly-plan-driver-time">{formatTime(trip.planned_start) || '—'}</strong>}
                             <span className="weekly-plan-card-meta">
                               {trip.car ? VEHICLE_LABELS[trip.car] || trip.car : t('weeklyPlan.vehicleToConfirm')}
