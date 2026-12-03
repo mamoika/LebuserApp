@@ -29,10 +29,11 @@ export const saveWeeklyRoutePlanVisibility = (
 });
 
 export const saveWeeklyRouteAssignment = (sessionToken, assignment) => call(
-  'admin_upsert_weekly_route_assignment', sessionToken, {
+  'admin_upsert_weekly_route_crew', sessionToken, {
     p_route_id: assignment.routeId,
     p_trip_date: assignment.tripDate,
     p_driver_id: assignment.driverId,
+    p_co_driver_id: assignment.coDriverId ?? null,
     p_car: assignment.car || null,
     p_planned_start: assignment.plannedStart || null,
   },

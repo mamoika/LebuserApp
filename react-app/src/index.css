@@ -753,6 +753,13 @@ body{
 .weekly-plan-close:active{transform:scale(.94)}
 .weekly-plan-close:focus-visible{outline:3px solid rgba(0,122,255,.2);outline-offset:1px}
 .weekly-plan-form-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.weekly-plan-driver-fields{display:grid;align-content:start;gap:8px;min-width:0}
+.weekly-plan-add-driver{display:inline-flex;align-items:center;justify-self:start;gap:6px;min-height:44px;padding:0 10px;border:1px solid var(--border);border-radius:12px;background:var(--bg-card-solid);color:var(--accent);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.weekly-plan-add-driver:hover{background:var(--accent-light);border-color:var(--accent-border)}
+.weekly-plan-add-driver svg{flex:none}
+.weekly-plan-co-driver{display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:end;gap:8px}
+.weekly-plan-co-driver .weekly-plan-close{height:48px}
+.weekly-plan-cell .weekly-plan-partner{overflow:hidden;max-width:100%;text-overflow:ellipsis;white-space:nowrap}
 .weekly-plan-field{gap:7px;margin:0;color:var(--text-secondary);font-size:10px;letter-spacing:.55px}
 .weekly-plan-form-grid+.weekly-plan-field{margin-top:16px}
 .weekly-plan-field select,.weekly-plan-field input{height:48px;padding:0 14px;border-radius:12px;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums;box-shadow:0 1px 2px rgba(15,23,42,.025);transition:border-color .16s ease,box-shadow .16s ease}

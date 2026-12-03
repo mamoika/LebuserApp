@@ -100,6 +100,16 @@ test('assignment sheet lists working drivers even when they have another route t
   assert.doesNotMatch(weeklyPlanSource, /assignedDriverIds|isFreeForRoute/);
 });
 
+test('the weekly plan edits the second driver within the same assignment and shows both crew members', () => {
+  assert.match(weeklyPlanSource, /onClick=\{\(\) => setCoDriverId\(''\)\}/);
+  assert.match(weeklyPlanSource, /driver\.id !== driverId && \(driver\.id === currentCoDriverId/);
+  assert.match(weeklyPlanSource, /if \(nextDriverId === coDriverId\) setCoDriverId\(''\)/);
+  assert.match(weeklyPlanSource, /coDriverId: coDriverId \|\| null/);
+  assert.match(weeklyPlanSource, /onClick=\{\(\) => setCoDriverId\(null\)\}/);
+  assert.match(weeklyPlanSource, /crewNames = \[trip\?\.driver_name, trip\?\.co_driver_name\]/);
+  assert.match(weeklyPlanSource, /trip\.driver_id, trip\.co_driver_id/);
+});
+
 test('changing the driver on an existing route keeps its vehicle assignment', () => {
   // INSERT ... ON CONFLICT runs BEFORE INSERT triggers before it resolves the
   // existing (plan_date, route_id) row, so the guard must ignore that route.

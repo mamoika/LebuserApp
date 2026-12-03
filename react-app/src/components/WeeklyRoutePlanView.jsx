@@ -17,6 +17,10 @@ import {
 } from '../lib/weeklyRoutePlanRpc';
 
 const DAYS = 7; // poniedziałek–niedziela (niedziela na wypadek wyjątkowego kursu)
+const CO_DRIVER_ERROR_KEYS = new Map([
+  ['weekly_plan_duplicate_driver', 'weeklyPlan.duplicateDriver'],
+  ['weekly_plan_invalid_co_driver', 'weeklyPlan.invalidCoDriver'],
+]);
 
 function mondayOf(date = new Date()) {
   const result = new Date(date);
@@ -93,13 +97,20 @@ function isRouteScheduledOnDate(route, date) {
 function AssignmentSheet({ selection, drivers, availableDriverIds, vehicleReservations, busy, onClose, onSave, onRemove, t }) {
   const trip = selection.trip;
   const currentDriverId = trip?.driver_id || '';
+  const currentCoDriverId = trip?.co_driver_id ?? null;
   const [driverId, setDriverId] = useState(currentDriverId);
+  const [coDriverId, setCoDriverId] = useState(currentCoDriverId);
   const [car, setCar] = useState(trip?.car?.trim().toLowerCase() || '');
   const [startTime, setStartTime] = useState(localTimeValue(trip?.planned_start) || '07:00');
 
   const selectableDrivers = drivers.filter(driver => (
     driver.id === currentDriverId || (!driver.is_archived && availableDriverIds.has(driver.id))
   ));
+  const coDrivers = drivers.filter(driver => (
+    driver.id !== driverId && (driver.id === currentCoDriverId || (!driver.is_archived && availableDriverIds.has(driver.id)))
+  ));
+  const keepCurrentCoDriver = currentCoDriverId && currentCoDriverId !== driverId
+    && !coDrivers.some(driver => driver.id === currentCoDriverId);
 
   const plannedStart = plannedStartIso(selection.date, startTime);
   const selectedConflict = driverId && startTime
@@ -113,6 +124,7 @@ function AssignmentSheet({ selection, drivers, availableDriverIds, vehicleReserv
       routeId: selection.route.id,
       tripDate: selection.date,
       driverId,
+      coDriverId: coDriverId || null,
       car,
       plannedStart,
     });
@@ -138,23 +150,48 @@ function AssignmentSheet({ selection, drivers, availableDriverIds, vehicleReserv
           </div>
 
           <div className="weekly-plan-form-grid">
-            <label className="weekly-plan-field" htmlFor="weekly-plan-driver">
-              <span>{t('weeklyPlan.driver')}</span>
-              <select id="weekly-plan-driver" value={driverId} onChange={event => setDriverId(event.target.value)}>
-                <option value="">{t('weeklyPlan.chooseDriver')}</option>
-                {selectableDrivers.map(driver => (
-                  <option value={driver.id} key={driver.id}>
-                    {driver.name}
-                    {driver.id === currentDriverId && !availableDriverIds.has(driver.id) ? ` (${t('weeklyPlan.currentlyAssigned')})` : ''}
-                  </option>
-                ))}
-              </select>
-              {selectableDrivers.length === 0 && (
-                <span style={{ fontSize: '11px', color: '#CC6600', marginTop: '4px', display: 'block' }}>
-                  {t('weeklyPlan.noAvailableDrivers')}
-                </span>
+            <div className="weekly-plan-driver-fields">
+              <label className="weekly-plan-field" htmlFor="weekly-plan-driver">
+                <span>{t('weeklyPlan.driver')}</span>
+                <select id="weekly-plan-driver" value={driverId} onChange={event => {
+                  const nextDriverId = event.target.value;
+                  setDriverId(nextDriverId);
+                  if (nextDriverId === coDriverId) setCoDriverId('');
+                }}>
+                  <option value="">{t('weeklyPlan.chooseDriver')}</option>
+                  {selectableDrivers.map(driver => (
+                    <option value={driver.id} key={driver.id}>
+                      {driver.name}
+                      {driver.id === currentDriverId && !availableDriverIds.has(driver.id) ? ` (${t('weeklyPlan.currentlyAssigned')})` : ''}
+                    </option>
+                  ))}
+                </select>
+                {selectableDrivers.length === 0 && (
+                  <span style={{ fontSize: '11px', color: '#CC6600', marginTop: '4px', display: 'block' }}>
+                    {t('weeklyPlan.noAvailableDrivers')}
+                  </span>
+                )}
+              </label>
+              {coDriverId === null ? (
+                <button type="button" className="weekly-plan-add-driver" onClick={() => setCoDriverId('')}>
+                  <Plus size={16} aria-hidden="true" /> {t('weeklyPlan.addCoDriver')}
+                </button>
+              ) : (
+                <div className="weekly-plan-co-driver">
+                  <label className="weekly-plan-field" htmlFor="weekly-plan-co-driver">
+                    <span>{t('weeklyPlan.coDriver')}</span>
+                    <select id="weekly-plan-co-driver" value={coDriverId} autoFocus={coDriverId === ''} onChange={event => setCoDriverId(event.target.value)}>
+                      <option value="">{t(coDrivers.length || keepCurrentCoDriver ? 'weeklyPlan.chooseDriver' : 'weeklyPlan.noAvailableCoDrivers')}</option>
+                      {keepCurrentCoDriver && <option value={currentCoDriverId}>{trip.co_driver_name}</option>}
+                      {coDrivers.map(driver => <option value={driver.id} key={driver.id}>{driver.name}</option>)}
+                    </select>
+                  </label>
+                  <button type="button" className="weekly-plan-close" onClick={() => setCoDriverId(null)} aria-label={t('weeklyPlan.removeCoDriver')}>
+                    <X size={17} aria-hidden="true" />
+                  </button>
+                </div>
               )}
-            </label>
+            </div>
 
             <label className="weekly-plan-field" htmlFor="weekly-plan-start">
               <span>{t('weeklyPlan.startTime')}</span>
@@ -430,7 +467,8 @@ export default function WeeklyRoutePlanView({ showBackLink = true, onRouteSelect
       setSelection(null);
       toastSuccess(successMessage);
     } catch (error) {
-      toastError(weeklyVehicleErrorMessage(error, t));
+      const coDriverErrorKey = CO_DRIVER_ERROR_KEYS.get(error.message);
+      toastError(coDriverErrorKey ? t(coDriverErrorKey) : weeklyVehicleErrorMessage(error, t));
       if (error.message === 'weekly_plan_vehicle_start_conflict') await load();
     } finally {
       setBusy(false);
@@ -557,6 +595,11 @@ export default function WeeklyRoutePlanView({ showBackLink = true, onRouteSelect
                   {days.map(date => {
                     const trip = assignmentFor(date, route.id);
                     const scheduledForDate = isRouteScheduledOnDate(route, ymd(date));
+                    const crewNames = [trip?.driver_name, trip?.co_driver_name].filter(Boolean);
+                    const partnerName = !isAdminPlanView && trip?.co_driver_id
+                      ? (user?.id === trip.co_driver_id ? trip.driver_name : trip.co_driver_name)
+                      : null;
+                    const partnerLabel = partnerName ? t('weeklyPlan.withDriver', { driver: partnerName }) : null;
                     return (
                       <td key={ymd(date)} className={`${ymd(date) === today ? 'is-today' : ''} ${!scheduledForDate ? 'is-off-schedule' : ''}`}>
                         <button
@@ -569,21 +612,24 @@ export default function WeeklyRoutePlanView({ showBackLink = true, onRouteSelect
                           }}
                           aria-label={trip
                             ? (!canManagePlan && onRouteSelect
-                              ? t('weeklyPlan.openRoute', { route: route.name })
-                              : `${route.name}: ${trip.driver_name}`)
+                              ? [t('weeklyPlan.openRoute', { route: route.name }), partnerLabel].filter(Boolean).join('. ')
+                              : `${route.name}: ${crewNames.join(', ')}`)
                             : `${route.name}: ${scheduledForDate ? t('weeklyPlan.unassignedShort' ) : t('weeklyPlan.outsideSchedule')}`}
                         >
                           {trip ? <>
                             {isAdminPlanView ? (
-                              <span className="weekly-plan-card-head">
-                                <span className="weekly-plan-avatar" aria-hidden="true">{initialsOf(trip.driver_name)}</span>
-                                <strong>{trip.driver_name}</strong>
-                              </span>
+                              crewNames.map((name, index) => (
+                                <span className="weekly-plan-card-head" key={index === 0 ? trip.driver_id : trip.co_driver_id}>
+                                  <span className="weekly-plan-avatar" aria-hidden="true">{initialsOf(name)}</span>
+                                  <strong>{name}</strong>
+                                </span>
+                              ))
                             ) : <strong className="weekly-plan-driver-time">{formatTime(trip.planned_start) || '—'}</strong>}
                             <span className="weekly-plan-card-meta">
                               {trip.car ? VEHICLE_LABELS[trip.car] || trip.car : t('weeklyPlan.vehicleToConfirm')}
                               {isAdminPlanView && formatTime(trip.planned_start) ? ` · ${formatTime(trip.planned_start)}` : ''}
                             </span>
+                            {!isAdminPlanView && partnerLabel && <span className="weekly-plan-partner">{partnerLabel}</span>}
                             {/* Status pokazujemy tylko, gdy coś mówi: wyjątek poza harmonogramem. */}
                             {!scheduledForDate && <em>{t('weeklyPlan.exceptionShort')}</em>}
                           </> : <span className="weekly-plan-empty">{canManagePlan ? <>{scheduledForDate && <Plus size={13} aria-hidden="true" />}{t(scheduledForDate ? 'weeklyPlan.assign' : 'weeklyPlan.assignException')}</> : '—'}</span>}
@@ -597,7 +643,7 @@ export default function WeeklyRoutePlanView({ showBackLink = true, onRouteSelect
                 <tr className="weekly-plan-free-row">
                   <th scope="row">{t('weeklyPlan.freeDrivers')}</th>
                   {days.map(date => {
-                    const assignedIds = new Set(plan.trips.filter(trip => trip.trip_date === ymd(date)).map(trip => trip.driver_id));
+                    const assignedIds = new Set(plan.trips.filter(trip => trip.trip_date === ymd(date)).flatMap(trip => [trip.driver_id, trip.co_driver_id]));
                     const available = availableDriversByDate.get(ymd(date)) || new Set(plan.drivers.map(driver => driver.id));
                     const free = plan.drivers.filter(driver => !driver.is_archived && available.has(driver.id) && !assignedIds.has(driver.id));
                     return <td key={ymd(date)}>{free.length ? free.map(driver => <span key={driver.id} className="weekly-plan-free-chip"><i aria-hidden="true">{initialsOf(driver.name)}</i>{driver.name}</span>) : '—'}</td>;

@@ -17,3 +17,13 @@ test('all routes for a driver on the same day are included regardless of start t
   assert.equal(assignedCarForDate(assignments, 'driver-1', 'Jan', '2026-09-14'), 'Iveco');
   assert.equal(assignedCarForDate(assignments, 'driver-1', 'Jan', '2026-09-15'), null);
 });
+
+test('a co-driver does not get a separate operational course prefilled from the same assignment', () => {
+  const assignments = [{
+    driver_id: 'driver-1', driver_name: 'Jan', co_driver_id: 'driver-2', co_driver_name: 'Anna',
+    trip_date: '2026-09-14', routes: '3', car: 'Iveco',
+  }];
+
+  assert.deepEqual([...assignedRouteIdsForDate(assignments, 'driver-2', 'Anna', '2026-09-14')], []);
+  assert.equal(assignedCarForDate(assignments, 'driver-2', 'Anna', '2026-09-14'), null);
+});
