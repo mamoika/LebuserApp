@@ -11,6 +11,7 @@ import { exportSheetsAsXlsx } from '../lib/excelExport';
 import { isFutureCalendarDate } from '../lib/calendarDate';
 import { scheduleDayHours } from '../lib/workTime';
 import { lockPageScroll } from '../lib/modalScrollLock';
+import { buildMeterUsageProfiles, projectMeterUsage } from '../lib/costsForecast';
 import {
   buildDailyCostPatches,
   buildTimelineStats,
@@ -30,10 +31,12 @@ import {
 import {
   compositePreviousReadings,
   costDay,
+  COST_METER_BASES,
   decimalValue,
   DEFAULT_COST_SETTINGS as DEFAULT_SETTINGS,
   parseDecimalInput,
   resolveMonthCostSettings,
+  summarizeCostsMonth,
 } from '../lib/costsMonthSummary';
 import DataError from './DataError';
 
@@ -208,20 +211,9 @@ function settingsForMonth(monthKey, settsAsc) {
 }
 // Zużycie licznika kumulatywnego, z obsługą jawnej wymiany/resetu licznika.
 function meterMonthUsage(base, costsAsc, monthStart, monthEnd) {
-  let previous = null, usage = 0;
-  for (const c of costsAsc) {
-    const raw = c[`${base}_end`];
-    const n = (raw === '' || raw == null) ? null : parseFloat(String(raw).replace(',', '.'));
-    if (n == null || isNaN(n)) continue;
-    if (c.entry_date > monthEnd) break;
-    if (c[`${base}_reset`]) {
-      previous = n;
-      continue;
-    }
-    if (c.entry_date >= monthStart && previous != null && n >= previous) usage += n - previous;
-    previous = n;
-  }
-  return usage;
+  const rows = costsAsc.filter(row => row.entry_date <= monthEnd);
+  const series = meterUsageSeries(rows.map(row => row[`${base}_end`]), null, rows.map(row => row[`${base}_reset`]));
+  return series.reduce((sum, reading, index) => sum + (rows[index].entry_date >= monthStart ? reading.usage : 0), 0);
 }
 // Agregat kosztów jednego (przeszłego, zamkniętego) miesiąca — wszystkie dni „przeszłe", więc pełne koszty stałe
 function aggregateMonth(year, month, { costsAsc, settsAsc, laborByMonth }) {
@@ -297,7 +289,8 @@ export default function CostsView() {
   const [timelineStats, setTimelineStats] = useState({});
   const [laborHours, setLaborHours] = useState({}); // dateStr → łączne godziny grafiku (do kosztu pracownika)
   const [prevReadings, setPrevReadings] = useState({}); // last meter readings before this month (for day-1 baseline)
-  const [history, setHistory] = useState([]); // agregaty kosztów miesięcy WSTECZ (bieżący doklejany z monthlyTotals)
+  const [usageProfiles, setUsageProfiles] = useState({});
+  const [history, setHistory] = useState(null);
   const [autoSave, setAutoSave] = useState('idle'); // 'idle' | 'saving' | 'saved'
 
   // Refy z najświeższym stanem (do auto-zapisu z debounce)
@@ -338,6 +331,7 @@ export default function CostsView() {
     // Domyślne z kodu tylko gdy nie ma żadnej historii (wspólna logika z Panelem sterującym).
     setSettings(resolveMonthCostSettings(monthData, monthKey));
     setPrevReadings(compositePreviousReadings(prevRows));
+    setUsageProfiles(buildMeterUsageProfiles(prevRows, year, month));
 
     const costMap = {};
     (costs || []).forEach(c => costMap[c.entry_date] = c);
@@ -406,7 +400,10 @@ export default function CostsView() {
     const y = currentDate.getFullYear(), m = currentDate.getMonth() + 1;
     (async () => {
       try {
-        const data = await getCostsHistory(sessionToken, y, monthKey);
+        const [data, previousDecember] = await Promise.all([
+          getCostsHistory(sessionToken, y, monthKey),
+          m === 1 ? getCostsMonth(sessionToken, `${y - 1}-12`).catch(() => null) : null,
+        ]);
         const sched = data?.schedule_entries || [];
         const laborByMonth = {};
         sched.forEach(e => { const k = `${e.year}-${String(e.month).padStart(2, '0')}`; laborByMonth[k] = (laborByMonth[k] || 0) + scheduleDayHours(e.value); });
@@ -417,7 +414,15 @@ export default function CostsView() {
         for (let mm = 1; mm <= Math.min(m - 1, lastClosedMonth); mm++) {
           months.push(aggregateMonth(y, mm, ctx));
         }
-        if (alive) setHistory(months);
+        const previous = months.at(-1);
+        const hasPreviousCosts = previous && (ctx.costsAsc.some(row => row.entry_date.startsWith(previous.mk)) || laborByMonth[previous.mk] > 0);
+        let comparisonTotal = previous?.month === m - 1 && hasPreviousCosts ? previous.total : null;
+        if (previousDecember?.daily_costs?.length || previousDecember?.schedule_entries?.some(entry => scheduleDayHours(entry.value) > 0)) {
+          comparisonTotal = summarizeCostsMonth({
+            monthData: previousDecember, year: y - 1, month: 12, todayKey: `${y - 1}-12-31`,
+          }).total;
+        }
+        if (alive) setHistory({ monthKey, months, comparisonTotal });
       } catch (err) {
         if (alive) toastError(t('common.error') + ': ' + err.message);
       }
@@ -617,8 +622,7 @@ export default function CostsView() {
     return (v === 0 || v) ? v : null;
   };
 
-  const meterBases = ['fiat', 'isuzu', 'merc', 'iveco', 'elec', 'gas_prod', 'gas_heat', 'water'];
-  const meterSeries = Object.fromEntries(meterBases.map(base => [
+  const meterSeries = Object.fromEntries(COST_METER_BASES.map(base => [
     base,
     meterUsageSeries(
       days.map(day => getReading(day, base)),
@@ -630,25 +634,25 @@ export default function CostsView() {
   const meterIssueAt = (idx, base) => meterSeries[base]?.[idx]?.status || 'missing';
   const gasProdUsageForMonth = meterSeries.gas_prod.reduce((sum, reading) => sum + (reading.usage || 0), 0);
 
-  const calcDay = (dStr, idx, { includeFuture = false } = {}) => {
+  const calcDay = (dStr, idx, { includeFuture = false, projection = null } = {}) => {
     const suppressed = isFutureCalendarDate(dStr, currentDateStr) && !includeFuture;
     // Wzory kosztu dnia są wspólne z Panelem sterującym (lib/costsMonthSummary).
     const result = costDay({
       day: dailyData[dStr] || {},
-      usageOf: base => consumptionAt(idx, base),
+      usageOf: base => consumptionAt(idx, base) + (projection?.byMeter[base][idx] || 0),
       settings,
       daysInMonth,
-      gasProdUsageForMonth,
+      gasProdUsageForMonth: gasProdUsageForMonth + (projection?.gasProdUsage || 0),
       laborHours: laborHours[dStr] || 0, // łączne godziny z Grafiku pracy
       suppressed,
     });
-    const meterIssues = Object.fromEntries(meterBases.map(base => [base, meterIssueAt(idx, base)]));
+    const meterIssues = Object.fromEntries(COST_METER_BASES.map(base => [base, meterIssueAt(idx, base)]));
     return { ...result, meterIssues };
   };
 
   // Monthly totals
-  const calculateTotals = (includeFuture) => days.reduce((acc, dStr, idx) => {
-    const c = calcDay(dStr, idx, { includeFuture });
+  const calculateTotals = (includeFuture, projection = null) => days.reduce((acc, dStr, idx) => {
+    const c = calcDay(dStr, idx, { includeFuture, projection });
     acc.transport += c.transportCost;
     acc.elec += c.elec_cost;
     acc.gasProd += c.gas_prod_cost;
@@ -665,10 +669,22 @@ export default function CostsView() {
   }, { transport: 0, elec: 0, gasProd: 0, gasHeat: 0, gas: 0, water: 0, workers: 0, other: 0, total: 0,
        kmFiat: 0, kmIsuzu: 0, kmMerc: 0, kmIveco: 0, kWh: 0, m3GasProd: 0, kWhGasProd: 0, m3GasHeat: 0, m3Water: 0 });
   const monthlyTotals = calculateTotals(false);
-  const forecastTotals = calculateTotals(true);
-  const elecReconciliation = electricityReconciliation(settings, forecastTotals.kWh, forecastTotals.elec);
-  const gasProdReconciliation = gasProductionReconciliation(settings, forecastTotals.m3GasProd, forecastTotals.gasProd, daysInMonth);
-  const plannedCosts = Math.max(0, forecastTotals.total - monthlyTotals.total);
+  const recordedTotals = calculateTotals(true);
+  const elecReconciliation = electricityReconciliation(settings, recordedTotals.kWh, recordedTotals.elec);
+  const gasProdReconciliation = gasProductionReconciliation(settings, recordedTotals.m3GasProd, recordedTotals.gasProd, daysInMonth);
+  const plannedCosts = Math.max(0, recordedTotals.total - monthlyTotals.total);
+  const projection = activeTab === 'overview' && currentDateStr.startsWith(monthKey)
+    ? projectMeterUsage({ days, dailyData, meterSeries, profiles: usageProfiles, settings })
+    : null;
+  const forecastTotal = projection?.hasEstimates ? calculateTotals(true, projection).total : recordedTotals.total;
+  const forecast = {
+    total: forecastTotal,
+    recorded: recordedTotals.total,
+    estimated: forecastTotal - recordedTotals.total,
+    partial: projection?.hasGaps,
+    hasEstimates: projection?.hasEstimates,
+    comparisonTotal: history?.monthKey === monthKey ? history.comparisonTotal : null,
+  };
 
   // Performance totals
   const perfTotals = days.reduce((acc, dStr) => {
@@ -729,7 +745,7 @@ export default function CostsView() {
     gas: monthlyTotals.gas, water: monthlyTotals.water, workers: monthlyTotals.workers, other: monthlyTotals.other,
     total: monthlyTotals.total, kg: perfTotals.kg, plnPerKg,
   };
-  const monthsHistory = [...history, currentPoint];
+  const monthsHistory = [...(history?.monthKey === monthKey ? history.months : []), currentPoint];
 
   // Rozbicie kosztu aut: suma km per auto → kwota (od sumy km)
   const fuelPrice = settings.fuel_price || 0;
@@ -764,7 +780,7 @@ export default function CostsView() {
         r2(c.elec_usage), r2(c.elec_cost), r2(c.gas_prod_usage), r2(c.gas_prod_cost), r2(c.gas_heat_usage), r2(c.gas_heat_cost),
         r2(c.water_usage), r2(c.water_cost), r2(c.worker_cost), r2(c.other_cost), r2(c.total_cost), c.pln_kg > 0 ? r2(c.pln_kg) : ''];
     });
-    const totalsForExport = forecastTotals;
+    const totalsForExport = recordedTotals;
     const costsTotal = [t('costs.total'), r2(totalsForExport.kmFiat), r2(totalsForExport.kmIsuzu), r2(totalsForExport.kmMerc), r2(totalsForExport.kmIveco), r2(totalsForExport.transport), r2(totalsForExport.kWh), r2(totalsForExport.elec),
       r2(totalsForExport.m3GasProd), r2(totalsForExport.gasProd), r2(totalsForExport.m3GasHeat), r2(totalsForExport.gasHeat), r2(totalsForExport.m3Water), r2(totalsForExport.water), r2(totalsForExport.workers), r2(totalsForExport.other), r2(totalsForExport.total), perfTotals.kg > 0 ? r2(totalsForExport.total / perfTotals.kg) : ''];
     const costsData = [[t('costs.exportCostsTitle', { month: months[month - 1], year })], [], costsHead, ...costsRows, [], costsTotal];
@@ -942,7 +958,7 @@ export default function CostsView() {
           {activeTab === 'overview' && (
             <OverviewTab
               totals={monthlyTotals}
-              forecastTotal={forecastTotals.total}
+              forecast={forecast}
               plannedCosts={plannedCosts}
               plnPerKg={plnPerKg}
               ton={perfTotals.kg}
@@ -967,7 +983,7 @@ export default function CostsView() {
               weekdays={weekdays}
               dailyData={dailyData}
               calcDay={calcDay}
-              totals={forecastTotals}
+              totals={recordedTotals}
               onChange={handleCostChange}
               readOnly={!canEditCosts}
               laborHours={laborHours}
@@ -999,7 +1015,7 @@ export default function CostsView() {
 /* ───────────── OVERVIEW (dashboard) ───────────── */
 function OverviewTab({
   totals,
-  forecastTotal,
+  forecast,
   plannedCosts,
   plnPerKg,
   ton,
@@ -1061,13 +1077,14 @@ function OverviewTab({
     ? ((curDailyCost - prevDailyCost) / prevDailyCost) * 100
     : null;
 
-  // Prognoza run-rate na cały miesiąc (oparta na tempie dziennym)
-  const projectedMonthRunRate = accruedDays > 0 ? (totals.total / accruedDays) * daysInMonth : forecastTotal;
-  const prevMonthTotal = prev?.total || 0;
-  const dRunRate = prevMonthTotal > 0 ? ((projectedMonthRunRate - prevMonthTotal) / prevMonthTotal) * 100 : null;
-  const dForecast = (prev && prev.total > 0)
-    ? ((forecastTotal - prev.total) / prev.total) * 100
-    : null;
+  const dForecast = forecast.comparisonTotal > 0 && (!forecast.partial || forecast.hasEstimates)
+    ? ((forecast.total - forecast.comparisonTotal) / forecast.comparisonTotal) * 100 : null;
+  const forecastBreakdown = t('costs.forecastFormula', {
+    entered: FMT(forecast.recorded), estimated: FMT(forecast.estimated), currency: t('costs.currency'),
+  });
+  const forecastDetailKey = forecast.hasEstimates
+    ? (forecast.partial ? 'costs.forecastEstimatedPartial' : 'costs.forecastEstimated')
+    : 'costs.forecastNoHistory';
 
   const sTotal = H.map(p => p.total);
   const sPpk = H.map(p => p.plnPerKg);
@@ -1102,13 +1119,17 @@ function OverviewTab({
         />
         <KpiCard
           label={t('costs.kpiMonthForecast')}
-          value={FMT(forecastTotal)}
+          value={FMT(forecast.total)}
           unit={t('costs.currency')}
           icon={<TrendingUp size={20}/>}
           color={CAT.gas}
-          delta={isOngoing ? dRunRate : dForecast}
+          delta={dForecast}
           deltaLabel={t('costs.vsPrevMonthShort')}
-          subtitle={isOngoing ? t('costs.forecastFormula', { entered: FMT0(totals.total), planned: FMT0(plannedCosts), currency: t('costs.currency') }) : undefined}
+          subtitle={isCurrentMonth && (forecast.partial || forecast.hasEstimates)
+            ? t(forecastDetailKey, { value: FMT(forecast.estimated), currency: t('costs.currency') })
+            : undefined}
+          subtitleTitle={isCurrentMonth ? `${forecastBreakdown}\n${t('costs.forecastMethod')}${forecast.partial ? `\n${t('costs.forecastPartial')}` : ''}` : undefined}
+          deltaTitle={dForecast != null ? t('costs.forecastComparison', { value: FMT(forecast.comparisonTotal), currency: t('costs.currency') }) : undefined}
           goodWhenDown
         />
         <KpiCard
@@ -1290,7 +1311,7 @@ function OverviewTab({
   );
 }
 
-function KpiCard({ label, value, unit, icon, color, hero, delta, deltaLabel, deltaTitle, goodWhenDown, spark, subtitle, badge }) {
+function KpiCard({ label, value, unit, icon, color, hero, delta, deltaLabel, deltaTitle, goodWhenDown, spark, subtitle, subtitleTitle, badge }) {
   const { t } = useTranslation();
   const hasDelta = delta != null && isFinite(delta);
   const good = hasDelta && (goodWhenDown ? delta <= 0 : delta >= 0);
@@ -1352,7 +1373,7 @@ function KpiCard({ label, value, unit, icon, color, hero, delta, deltaLabel, del
       </div>
 
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '6px 8px', minHeight: '24px', minWidth: 0 }}>
-        {hasDelta ? (
+        {hasDelta && (
           <span
             title={deltaTitle || undefined}
             style={{
@@ -1363,11 +1384,12 @@ function KpiCard({ label, value, unit, icon, color, hero, delta, deltaLabel, del
           >
             {up ? '▲' : '▼'} {Math.abs(delta).toFixed(1)}% <span style={{ fontWeight: 600, opacity: 0.85 }}>{deltaLabel || t('costs.monthOverMonthShort')}</span>
           </span>
-        ) : subtitle ? (
-          <span title={subtitle} style={{ flex: '1 1 0', minWidth: 0, fontSize: '11.5px', fontWeight: 600, color: IOS_THEME.textSecondary, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+        )}
+        {subtitle ? (
+          <span title={subtitleTitle || subtitle} style={{ flex: '1 1 100%', minWidth: 0, fontSize: '11.5px', fontWeight: 600, color: IOS_THEME.textSecondary, overflowWrap: 'break-word' }}>
             {subtitle}
           </span>
-        ) : (
+        ) : !hasDelta && (
           <span style={{ fontSize: '11px', fontWeight: 500, color: IOS_THEME.textTertiary, whiteSpace: 'nowrap' }}>{t('costs.noComparison')}</span>
         )}
         {spark && spark.some(v => v > 0) && <span style={{ marginLeft: 'auto', display: 'flex' }}><Sparkline data={spark} color={color} /></span>}
