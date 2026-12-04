@@ -226,6 +226,8 @@
     "noAvailableDrivers": "Brak dostępnych kierowców w grafiku na ten dzień",
     "vehicle": "Auto",
     "vehicleAssignment": "{{time}} · {{driver}}",
+    "vehicleReservations": "Rezerwacje aut",
+    "vehicleMoreReservations": "+{{count}}",
     "vehicleStartUnknown": "bez godziny",
     "vehicleStartConflict": "O tej godzinie auto jest przypisane do kierowcy {{driver}}.",
     "vehicleResolveStartConflict": "Zmień godzinę startu lub wybierz inne auto, aby zapisać przypisanie.",

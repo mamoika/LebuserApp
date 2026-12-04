@@ -70,8 +70,9 @@ test('assignment sheet uses a compact responsive form and action hierarchy', () 
   assert.match(weeklyPlanSource, /<Trash2 size=\{16\}/);
   assert.doesNotMatch(weeklyPlanSource, /title=\{occupiedByOtherDriver/);
   assert.match(stylesSource, /\.weekly-plan-vehicle-options\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
-  assert.match(stylesSource, /@media\(min-width:600px\)\{[\s\S]*?\.weekly-plan-vehicle-options\{grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
-  assert.match(stylesSource, /\.weekly-plan-sheet-actions\{display:flex;flex-direction:column/);
+  assert.match(stylesSource, /@media\(min-width:600px\)\s*\{[\s\S]*?\.weekly-plan-vehicle-options\{grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
+  assert.match(weeklyPlanSource, /<footer className="ap-btn-group weekly-plan-sheet-actions">/);
+  assert.match(stylesSource, /\.weekly-plan-assignment-body\s*\{[^}]*overflow:auto/);
 });
 
 test('the weekly plan lets users select reserved vehicles and explains start-time conflicts', () => {
@@ -83,7 +84,8 @@ test('the weekly plan lets users select reserved vehicles and explains start-tim
   assert.match(weeklyPlanSource, /reservation\.startTime === startTime && reservation\.driverId !== driverId/);
   assert.match(weeklyPlanSource, /const canSave = Boolean\(driverId && \(!car \|\| plannedStart\) && !selectedConflict\)/);
   assert.match(weeklyPlanSource, /weeklyPlan\.vehicleResolveStartConflict/);
-  assert.match(stylesSource, /\.weekly-plan-vehicle-options button\.is-reserved:not\(\.active\)\{[^}]*--accent-orange-light/);
+  assert.match(stylesSource, /\.weekly-plan-vehicle-options button\.is-reserved:not\(\.active\) \.weekly-plan-vehicle-time\{[^}]*--accent-orange-text/);
+  assert.match(weeklyPlanSource, /aria-controls="weekly-plan-reservations"[\s\S]*?<dl className="weekly-plan-reservations"[^>]+hidden=\{!reservationsOpen\}/);
   assert.match(weeklyPlanSource, /onClick=\{\(\) => setCar\(''\)\}/);
 });
 

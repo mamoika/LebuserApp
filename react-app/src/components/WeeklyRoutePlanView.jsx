@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { CalendarDays, ChevronLeft, ChevronRight, ClipboardCopy, Clock3, Eye, EyeOff, ListChecks, Plus, Search, Settings2, Trash2, TriangleAlert, Truck, Users, X } from 'lucide-react';
+import { CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, ClipboardCopy, Clock3, Eye, EyeOff, ListChecks, Plus, Search, Settings2, Trash2, TriangleAlert, Truck, Users, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { effectiveRouteServiceRules, isRuleScheduledOnDate } from '../lib/serviceSchedule';
 import { VEHICLES, VEHICLE_LABELS, weeklyVehicleErrorMessage } from '../lib/vehicles';
@@ -77,10 +77,10 @@ function formatTime(value) {
   return date.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
 }
 
-function formatPlanDate(value) {
+function formatPlanDate(value, locale) {
   const date = new Date(`${value}T12:00:00`);
   if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleDateString(undefined, {
+  return date.toLocaleDateString(locale, {
     weekday: 'short',
     day: 'numeric',
     month: 'short',
@@ -96,7 +96,7 @@ function isRouteScheduledOnDate(route, date) {
   return effectiveRouteServiceRules(route).some(rule => isRuleScheduledOnDate(rule, date));
 }
 
-function AssignmentSheet({ selection, points, drivers, availableDriverIds, vehicleReservations, busy, onClose, onSave, onRemove, t }) {
+function AssignmentSheet({ selection, points, drivers, availableDriverIds, vehicleReservations, busy, onClose, onSave, onRemove, locale, t }) {
   const trip = selection.trip;
   const currentDriverId = trip?.driver_id || '';
   const currentCoDriverId = trip?.co_driver_id ?? null;
@@ -105,7 +105,9 @@ function AssignmentSheet({ selection, points, drivers, availableDriverIds, vehic
   const [car, setCar] = useState(trip?.car?.trim().toLowerCase() || '');
   const [startTime, setStartTime] = useState(localTimeValue(trip?.planned_start) || '07:00');
   const [pointsOpen, setPointsOpen] = useState(false);
+  const [reservationsOpen, setReservationsOpen] = useState(false);
   const [visitPointDraft, setVisitPointDraft] = useState(undefined);
+  const bodyRef = useRef(null);
   const savedOrDraftIds = visitPointDraft === undefined ? trip?.visit_client_ids : visitPointDraft;
   const selectedIds = savedOrDraftIds == null
     ? null
@@ -140,60 +142,64 @@ function AssignmentSheet({ selection, points, drivers, availableDriverIds, vehic
   };
 
   return (
-    <div className="ap-overlay weekly-plan-overlay" style={{ display: 'flex' }} onPointerDown={onClose}>
-      <section className="ap-sheet weekly-plan-sheet" role="dialog" aria-modal="true" aria-labelledby="weekly-plan-assignment-title"
+    <div className="ap-overlay weekly-plan-overlay weekly-plan-assignment-overlay" onPointerDown={onClose}>
+      <section className="ap-sheet weekly-plan-sheet weekly-plan-assignment-sheet" role="dialog" aria-modal="true"
+        aria-labelledby="weekly-plan-assignment-title" aria-describedby="weekly-plan-assignment-date"
         onPointerDown={event => event.stopPropagation()} onKeyDown={event => { if (event.key === 'Escape') onClose(); }}>
         <div className="ap-handle" />
-        <div className="ap-content weekly-plan-sheet-content">
-          <div className="weekly-plan-sheet-heading">
-            <div className="weekly-plan-sheet-heading-main">
-              <span className="weekly-plan-sheet-icon" aria-hidden="true"><Truck size={20} /></span>
-              <div>
-                <div className="weekly-plan-kicker">
-                  <CalendarDays size={13} aria-hidden="true" />
-                  <time dateTime={selection.date}>{formatPlanDate(selection.date)}</time>
-                </div>
-                <h2 id="weekly-plan-assignment-title" className="ap-title">{selection.route.name}</h2>
-              </div>
-            </div>
-            <div className="weekly-plan-heading-actions">
-              <button type="button" className="weekly-plan-points-toggle" aria-expanded={pointsOpen} aria-controls="weekly-plan-visit-panel"
-                aria-label={t('weeklyPlan.visitPoints')} onClick={() => setPointsOpen(open => !open)} autoFocus>
-                <ListChecks size={18} aria-hidden="true" />
-                <span>{t('weeklyPlan.visitPointsShort')}</span>
-                {selectedIds !== null && <small>{selectedIds.length}</small>}
-              </button>
-              <button type="button" className="weekly-plan-close" onClick={onClose} aria-label={t('common.close')}><X size={20} /></button>
+        <header className="weekly-plan-sheet-heading">
+          <div className="weekly-plan-sheet-heading-main">
+            <span className="weekly-plan-sheet-icon" aria-hidden="true"><Truck size={20} /></span>
+            <div className="weekly-plan-assignment-heading-copy">
+              <h2 id="weekly-plan-assignment-title" className="ap-title">{selection.route.name}</h2>
+              <time id="weekly-plan-assignment-date" dateTime={selection.date}>{formatPlanDate(selection.date, locale)}</time>
             </div>
           </div>
-
+          <div className="weekly-plan-heading-actions">
+            <button type="button" className="weekly-plan-points-toggle" aria-expanded={pointsOpen} aria-controls="weekly-plan-visit-panel"
+              aria-label={t('weeklyPlan.visitPoints')} onClick={() => {
+                setPointsOpen(open => !open);
+                bodyRef.current?.scrollTo(0, 0);
+              }} autoFocus>
+              <ListChecks size={17} aria-hidden="true" />
+              <span>{t('weeklyPlan.visitPointsShort')}</span>
+              {selectedIds !== null && <small>{selectedIds.length}</small>}
+            </button>
+            <button type="button" className="weekly-plan-close" onClick={onClose} aria-label={t('common.close')}><X size={20} /></button>
+          </div>
+        </header>
+        <div className="weekly-plan-assignment-body" ref={bodyRef}>
           <div id="weekly-plan-visit-panel" hidden={!pointsOpen}>
             <VisitPointEditor route={selection.route} date={selection.date} points={points}
               selectedIds={selectedIds} onChange={setVisitPointDraft} disabled={busy} />
           </div>
           <div className="weekly-plan-form-grid" hidden={pointsOpen}>
+            <label className="weekly-plan-field" htmlFor="weekly-plan-driver">
+              <span>{t('weeklyPlan.driver')}</span>
+              <select id="weekly-plan-driver" value={driverId} onChange={event => {
+                const nextDriverId = event.target.value;
+                setDriverId(nextDriverId);
+                if (nextDriverId === coDriverId) setCoDriverId('');
+              }}>
+                <option value="">{t('weeklyPlan.chooseDriver')}</option>
+                {selectableDrivers.map(driver => (
+                  <option value={driver.id} key={driver.id}>
+                    {driver.name}
+                    {driver.id === currentDriverId && !availableDriverIds.has(driver.id) ? ` (${t('weeklyPlan.currentlyAssigned')})` : ''}
+                  </option>
+                ))}
+              </select>
+              {selectableDrivers.length === 0 && (
+                <small className="weekly-plan-driver-unavailable">{t('weeklyPlan.noAvailableDrivers')}</small>
+              )}
+            </label>
+            <label className="weekly-plan-field" htmlFor="weekly-plan-start">
+              <span>{t('weeklyPlan.startTime')}</span>
+              <input id="weekly-plan-start" type="time" required={Boolean(car)} value={startTime}
+                aria-describedby={selectedConflict ? 'weekly-plan-vehicle-conflict' : undefined}
+                onChange={event => setStartTime(event.target.value)} />
+            </label>
             <div className="weekly-plan-driver-fields">
-              <label className="weekly-plan-field" htmlFor="weekly-plan-driver">
-                <span>{t('weeklyPlan.driver')}</span>
-                <select id="weekly-plan-driver" value={driverId} onChange={event => {
-                  const nextDriverId = event.target.value;
-                  setDriverId(nextDriverId);
-                  if (nextDriverId === coDriverId) setCoDriverId('');
-                }}>
-                  <option value="">{t('weeklyPlan.chooseDriver')}</option>
-                  {selectableDrivers.map(driver => (
-                    <option value={driver.id} key={driver.id}>
-                      {driver.name}
-                      {driver.id === currentDriverId && !availableDriverIds.has(driver.id) ? ` (${t('weeklyPlan.currentlyAssigned')})` : ''}
-                    </option>
-                  ))}
-                </select>
-                {selectableDrivers.length === 0 && (
-                  <span style={{ fontSize: '11px', color: '#CC6600', marginTop: '4px', display: 'block' }}>
-                    {t('weeklyPlan.noAvailableDrivers')}
-                  </span>
-                )}
-              </label>
               {coDriverId === null ? (
                 <button type="button" className="weekly-plan-add-driver" onClick={() => setCoDriverId('')}>
                   <Plus size={16} aria-hidden="true" /> {t('weeklyPlan.addCoDriver')}
@@ -208,24 +214,17 @@ function AssignmentSheet({ selection, points, drivers, availableDriverIds, vehic
                       {coDrivers.map(driver => <option value={driver.id} key={driver.id}>{driver.name}</option>)}
                     </select>
                   </label>
-                  <button type="button" className="weekly-plan-close" onClick={() => setCoDriverId(null)} aria-label={t('weeklyPlan.removeCoDriver')}>
-                    <X size={17} aria-hidden="true" />
+                  <button type="button" className="weekly-plan-close weekly-plan-remove-driver" onClick={() => setCoDriverId(null)} aria-label={t('weeklyPlan.removeCoDriver')}>
+                    <X size={16} aria-hidden="true" />
                   </button>
                 </div>
               )}
             </div>
-
-            <label className="weekly-plan-field" htmlFor="weekly-plan-start">
-              <span>{t('weeklyPlan.startTime')}</span>
-              <input id="weekly-plan-start" type="time" required={Boolean(car)} value={startTime}
-                aria-describedby={selectedConflict ? 'weekly-plan-vehicle-conflict' : undefined}
-                onChange={event => setStartTime(event.target.value)} />
-            </label>
           </div>
 
-          <div className="weekly-plan-field" hidden={pointsOpen}>
-            <span>{t('weeklyPlan.vehicle')}</span>
-            <div className="weekly-plan-vehicle-options">
+          <div className="weekly-plan-vehicle-section" hidden={pointsOpen}>
+            <h3 id="weekly-plan-vehicle-label">{t('weeklyPlan.vehicle')}</h3>
+            <div className="weekly-plan-vehicle-options" role="group" aria-labelledby="weekly-plan-vehicle-label">
               {VEHICLES.map(vehicle => {
                 const reservations = vehicleReservations.get(vehicle.key) || [];
                 const isReserved = reservations.some(reservation => reservation.driverId !== driverId);
@@ -239,21 +238,19 @@ function AssignmentSheet({ selection, points, drivers, availableDriverIds, vehic
                     aria-pressed={isSelected}
                   >
                     <span className="weekly-plan-vehicle-name">
-                      {isReserved && <Clock3 size={13} aria-hidden="true" />}
                       {vehicle.label}
+                      {isSelected && <Check size={15} strokeWidth={2.5} aria-hidden="true" />}
                     </span>
-                    {reservations.map(({ driverId: reservedDriverId, driverName, startTime: time }) => (
-                      <small key={`${reservedDriverId}|${time}`} className={reservedDriverId !== driverId ? 'is-other-driver' : undefined}>
-                        {t('weeklyPlan.vehicleAssignment', {
-                          driver: driverName || t('course.start.otherDriver'), time: time || t('weeklyPlan.vehicleStartUnknown'),
-                        })}
-                      </small>
-                    ))}
+                    {reservations.length > 0 && (
+                      <span className="weekly-plan-vehicle-time">
+                        <Clock3 size={12} aria-hidden="true" />
+                        <span>{reservations[0].startTime || t('weeklyPlan.vehicleStartUnknown')}</span>
+                        {reservations.length > 1 && <small>{t('weeklyPlan.vehicleMoreReservations', { count: reservations.length - 1 })}</small>}
+                      </span>
+                    )}
                   </button>
                 );
               })}
-              <button type="button" className={`weekly-plan-no-vehicle${car ? '' : ' active'}`}
-                aria-pressed={!car} onClick={() => setCar('')}>{t('weeklyPlan.vehicleToConfirm')}</button>
             </div>
             {selectedConflict && (
               <div id="weekly-plan-vehicle-conflict" className="weekly-plan-vehicle-conflict" role="status">
@@ -264,20 +261,53 @@ function AssignmentSheet({ selection, points, drivers, availableDriverIds, vehic
                 </p>
               </div>
             )}
-          </div>
-          <div className="ap-btn-group weekly-plan-sheet-actions">
-            {trip && (
-              <button type="button" className="ap-btn weekly-plan-remove" onClick={onRemove} disabled={busy}>
-                <Trash2 size={16} aria-hidden="true" />
-                {t('weeklyPlan.remove')}
+            <div className="weekly-plan-vehicle-tools">
+              <button type="button" className="weekly-plan-no-vehicle"
+                aria-pressed={!car} onClick={() => setCar('')}>
+                {!car && <Check size={15} aria-hidden="true" />}
+                {t('weeklyPlan.vehicleToConfirm')}
               </button>
-            )}
-            <div className="weekly-plan-primary-actions">
-              <button type="button" className="ap-btn ap-btn-secondary" onClick={onClose} disabled={busy}>{t('common.cancel')}</button>
-              <button type="button" className="ap-btn ap-btn-primary" onClick={submit} disabled={busy || !canSave}>{busy ? t('common.saving') : t('common.save')}</button>
+              {vehicleReservations.size > 0 && (
+                <button type="button" className="weekly-plan-reservations-toggle" aria-controls="weekly-plan-reservations"
+                  aria-expanded={reservationsOpen} onClick={() => setReservationsOpen(open => !open)}>
+                  {t('weeklyPlan.vehicleReservations')} <ChevronDown size={15} aria-hidden="true" />
+                </button>
+              )}
             </div>
+            {vehicleReservations.size > 0 && (
+              <dl className="weekly-plan-reservations" id="weekly-plan-reservations" hidden={!reservationsOpen}>
+                {VEHICLES.map(vehicle => {
+                  const reservations = vehicleReservations.get(vehicle.key);
+                  if (!reservations?.length) return null;
+                  return (
+                    <div key={vehicle.key}>
+                      <dt>{vehicle.label}</dt>
+                      {reservations.map(({ driverId: reservedDriverId, driverName, startTime: time }) => (
+                        <dd key={`${reservedDriverId}|${time}`}>
+                          {t('weeklyPlan.vehicleAssignment', {
+                            driver: driverName || t('course.start.otherDriver'), time: time || t('weeklyPlan.vehicleStartUnknown'),
+                          })}
+                        </dd>
+                      ))}
+                    </div>
+                  );
+                })}
+              </dl>
+            )}
           </div>
         </div>
+        <footer className="ap-btn-group weekly-plan-sheet-actions">
+          {trip && (
+            <button type="button" className="ap-btn weekly-plan-remove" onClick={onRemove} disabled={busy} aria-label={t('weeklyPlan.remove')}>
+              <Trash2 size={16} aria-hidden="true" />
+              <span>{t('weeklyPlan.remove')}</span>
+            </button>
+          )}
+          <div className="weekly-plan-primary-actions">
+            <button type="button" className="ap-btn ap-btn-secondary" onClick={onClose} disabled={busy}>{t('common.cancel')}</button>
+            <button type="button" className="ap-btn ap-btn-primary" onClick={submit} disabled={busy || !canSave}>{busy ? t('common.saving') : t('common.save')}</button>
+          </div>
+        </footer>
       </section>
     </div>
   );
@@ -707,6 +737,7 @@ export default function WeeklyRoutePlanView({ showBackLink = true, onRouteSelect
         drivers={plan.drivers}
         availableDriverIds={availableDriversByDate.get(selection.date) || new Set(plan.drivers.map(driver => driver.id))}
         vehicleReservations={vehicleReservationsForSelection}
+        locale={locale}
         busy={busy}
         t={t}
         onClose={() => {

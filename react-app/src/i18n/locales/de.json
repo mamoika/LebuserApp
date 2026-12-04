@@ -226,6 +226,8 @@
     "noAvailableDrivers": "Keine verfügbaren Fahrer im Dienstplan für diesen Tag",
     "vehicle": "Fahrzeug",
     "vehicleAssignment": "{{time}} · {{driver}}",
+    "vehicleReservations": "Reservierungen",
+    "vehicleMoreReservations": "+{{count}}",
     "vehicleStartUnknown": "ohne Startzeit",
     "vehicleStartConflict": "Das Fahrzeug ist um diese Uhrzeit bereits {{driver}} zugeteilt.",
     "vehicleResolveStartConflict": "Ändern Sie die Startzeit oder wählen Sie ein anderes Fahrzeug, um die Zuweisung zu speichern.",
