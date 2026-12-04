@@ -6200,6 +6200,142 @@ select.ap-input {
 }
 
 /* ── TIMELINE STYLES (iOS 18 Premium UI) ── */
+.tl-view {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.tl-view.has-brush {
+  padding-block-end: calc(108px + env(safe-area-inset-bottom));
+}
+
+.tl-brush-dock {
+  position: fixed;
+  z-index: 40;
+  inset-inline-start: 50%;
+  inset-block-end: max(20px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(1120px, calc(100% - 24px));
+  padding: 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--bg-card-solid) 96%, transparent);
+  backdrop-filter: blur(16px);
+  box-shadow: var(--shadow-md);
+  font-variant-numeric: tabular-nums;
+}
+
+.tl-brush-controls,
+.tl-brush-palette,
+.tl-brush-stations,
+.tl-brush-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tl-brush-palette {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 3px;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: thin;
+}
+
+.tl-brush-label,
+.tl-brush-group {
+  flex: none;
+  padding-inline: 5px;
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.tl-brush-group {
+  color: color-mix(in srgb, var(--brush-color) 60%, var(--text-primary));
+}
+
+.tl-brush-actions {
+  flex: none;
+  padding-inline-start: 8px;
+  border-inline-start: 1px solid var(--border);
+}
+
+.tl-brush-button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 34px;
+  min-height: 34px;
+  padding-inline: 9px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--brush-color, var(--text-secondary)) 12%, var(--bg-card-solid));
+  color: color-mix(in srgb, var(--brush-color, var(--text-secondary)) 60%, var(--text-primary));
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.tl-brush-button[aria-pressed='true'] {
+  border-color: var(--brush-color);
+  background: var(--brush-color);
+  color: var(--brush-ink, #fff);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--brush-color) 30%, transparent);
+}
+
+.tl-brush-button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.tl-brush-eraser { --brush-color: var(--accent-red); }
+.tl-brush-copy { --brush-color: var(--accent); }
+.tl-brush-clear { border-radius: 50%; }
+.tl-brush-clear:disabled { opacity: .42; cursor: default; }
+
+.tl-brush-copy-hint {
+  margin: 4px 5px 0;
+  color: var(--text-secondary);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+@media (max-width: 720px) {
+  .tl-view.has-brush {
+    padding-block-end: calc(150px + env(safe-area-inset-bottom));
+  }
+
+  .tl-brush-dock {
+    inset-block-end: max(8px, env(safe-area-inset-bottom));
+    width: calc(100% - 16px);
+    max-width: none;
+  }
+
+  .tl-brush-controls { align-items: stretch; flex-direction: column; }
+  .tl-brush-actions {
+    justify-content: center;
+    padding: 6px 0 0;
+    border-inline-start: 0;
+    border-block-start: 1px solid var(--border);
+  }
+
+  .tl-brush-button { min-width: 44px; min-height: 44px; }
+}
+
+@media print {
+  .tl-view.has-brush { padding-block-end: 0; }
+}
+
 .tl-container {
   overflow-x: auto;
   contain: paint;

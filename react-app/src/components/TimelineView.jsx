@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
+import { Copy, Eraser, X } from 'lucide-react';
 import { supabase } from '../lib/supabaseClient';
 import { useAuth } from '../context/AuthContext';
 import { toastError, toastSuccess, toastWarn } from '../lib/toast';
@@ -645,13 +646,19 @@ export default function TimelineView() {
 
   useEffect(() => { fetchData(); }, [fetchData]);
 
+  const clearTool = useCallback(() => {
+    setBrushRole(null);
+    setCopyMode(false);
+    setCopySource(null);
+  }, []);
+
   // Brush / copy mode: keyboard escape to exit
   useEffect(() => {
     if (!brushRole && !copyMode) return;
-    const onKey = (e) => { if (e.key === 'Escape') { setBrushRole(null); setCopyMode(false); setCopySource(null); } };
+    const onKey = (e) => { if (e.key === 'Escape') clearTool(); };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [brushRole, copyMode]);
+  }, [brushRole, clearTool, copyMode]);
 
   // Zmiana tygodnia/fragmentu kasuje zaznaczone źródło kopiowania
   useEffect(() => { setCopySource(null); }, [anchor]);
@@ -928,10 +935,15 @@ export default function TimelineView() {
   const tableMinWidth = useMemo(() => `${NAME_W + weekDays.length * (VISIBLE_HOURS.length * HOUR_W + 29)}px`, [weekDays.length]);
 
   if (!canViewAdminData) return <div style={{ padding: '40px', textAlign: 'center' }}>{t('admin.noAccess')}</div>;
-  if (loading) return <div className="loader">{t('timeline.loading')}</div>;
 
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+  const selectBrush = (role) => {
+    setBrushRole(current => current === role ? null : role);
+    setCopyMode(false);
+    setCopySource(null);
+  };
+
+  const timeline = loading ? <div className="loader">{t('timeline.loading')}</div> : (
+    <div className={`tl-view${canEditWorkSchedule ? ' has-brush' : ''}`}>
 
       {/* Nawigacja */}
       <div className="print-hide" style={{
@@ -946,99 +958,6 @@ export default function TimelineView() {
         </div>
         <button onClick={nextWeek} style={{ background: 'var(--bg-card-solid)', border: '1px solid var(--border)', borderRadius: '10px', padding: '7px 14px', fontSize: '14px', cursor: 'pointer', fontWeight: 700, color: 'var(--text-primary)' }}>{t('timeline.next')}</button>
       </div>
-
-      {/* Pasek pędzla */}
-      {canEditWorkSchedule && (
-        <div className="print-hide" style={{
-          display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap',
-          background: 'var(--bg-card)', backdropFilter: 'blur(16px)',
-          padding: '10px 14px', borderRadius: '16px', border: '1px solid var(--border)', boxShadow: 'var(--shadow-sm)'
-        }}>
-          <span style={{ fontSize: '10px', fontWeight: 700, color: 'var(--text-quaternary)', textTransform: 'uppercase', letterSpacing: '0.5px', marginRight: '4px', whiteSpace: 'nowrap' }}>
-            {t('timeline.brush')}
-          </span>
-          {rolesByGroup.map(bucket => (
-            <React.Fragment key={bucket.name}>
-              <span style={{ fontSize: '9px', fontWeight: 800, color: bucket.color, textTransform: 'uppercase', letterSpacing: '0.3px', whiteSpace: 'nowrap' }}>
-                {bucket.name}
-              </span>
-              {bucket.items.map(([key, r]) => {
-                const isActive = brushRole === key;
-                return (
-                  <button key={key} title={r.name} onClick={() => { setBrushRole(isActive ? null : key); setCopyMode(false); setCopySource(null); }} style={{
-                    background: isActive ? r.bg : `${r.bg}18`,
-                    color: isActive ? r.fc : r.bg,
-                    border: isActive ? `2px solid ${r.bg}` : '2px solid transparent',
-                    borderRadius: '10px', padding: '4px 8px',
-                    fontSize: '11px', fontWeight: 700, cursor: 'pointer',
-                    transition: 'all 0.15s', boxShadow: isActive ? `0 0 0 3px ${r.bg}35` : 'none',
-                    transform: isActive ? 'scale(1.08)' : 'scale(1)',
-                  }}>
-                    {key}
-                  </button>
-                );
-              })}
-            </React.Fragment>
-          ))}
-          <div style={{ width: '1px', height: '20px', background: 'var(--border-strong)', margin: '0 4px' }} />
-          <button onClick={() => { setBrushRole(brushRole === '__erase__' ? null : '__erase__'); setCopyMode(false); setCopySource(null); }} style={{
-            background: brushRole === '__erase__' ? '#ef4444' : 'rgba(239,68,68,0.1)',
-            color: brushRole === '__erase__' ? '#fff' : '#ef4444',
-            border: brushRole === '__erase__' ? '2px solid #ef4444' : '2px solid transparent',
-            borderRadius: '10px', padding: '4px 10px',
-            fontSize: '11px', fontWeight: 700, cursor: 'pointer', transition: 'all 0.15s',
-            boxShadow: brushRole === '__erase__' ? '0 0 0 3px rgba(239,68,68,0.25)' : 'none',
-            transform: brushRole === '__erase__' ? 'scale(1.08)' : 'scale(1)',
-          }}>
-            {t('timeline.eraser')}
-          </button>
-          {brushRole && (
-            <button onClick={() => setBrushRole(null)} style={{
-              background: 'transparent', color: 'var(--text-tertiary)',
-              border: '1px dashed var(--border-strong)', borderRadius: '10px', padding: '4px 10px',
-              fontSize: '11px', cursor: 'pointer', marginLeft: '4px',
-            }}>
-              {t('timeline.escDisable')}
-            </button>
-          )}
-          {!brushRole && !copyMode && (
-            <span style={{ fontSize: '10px', color: 'var(--text-quaternary)', marginLeft: '4px' }}>
-              {t('timeline.brushHint')}
-            </span>
-          )}
-
-          <div style={{ width: '1px', height: '20px', background: 'var(--border-strong)', margin: '0 4px' }} />
-          <button onClick={() => { setCopyMode(m => !m); setCopySource(null); setBrushRole(null); }} style={{
-            background: copyMode ? 'var(--accent)' : 'var(--accent-light, rgba(0,122,255,0.12))',
-            color: copyMode ? '#fff' : 'var(--accent)',
-            border: copyMode ? '2px solid var(--accent)' : '2px solid transparent',
-            borderRadius: '10px', padding: '4px 10px',
-            fontSize: '11px', fontWeight: 700, cursor: 'pointer', transition: 'all 0.15s',
-            boxShadow: copyMode ? '0 0 0 3px rgba(0,122,255,0.25)' : 'none',
-            transform: copyMode ? 'scale(1.08)' : 'scale(1)',
-          }}>
-            {t('timeline.copyDay')}
-          </button>
-          {copyMode && (
-            <span style={{ fontSize: '10px', color: 'var(--text-tertiary)', marginLeft: '4px', fontWeight: 600 }}>
-              {copySource
-                ? t('timeline.copyHintTarget')
-                : t('timeline.copyHintSource')}
-            </span>
-          )}
-          {copyMode && (
-            <button onClick={() => { setCopyMode(false); setCopySource(null); }} style={{
-              background: 'transparent', color: 'var(--text-tertiary)',
-              border: '1px dashed var(--border-strong)', borderRadius: '10px', padding: '4px 10px',
-              fontSize: '11px', cursor: 'pointer', marginLeft: '4px',
-            }}>
-              {t('timeline.escDisable')}
-            </button>
-          )}
-        </div>
-      )}
-
-
 
       {/* Roster: lista pracowników, cała na ekranie (bez pionowego scrolla) */}
       <div className="tl-container" ref={containerRef}>
@@ -1304,5 +1223,57 @@ export default function TimelineView() {
         {t('timeline.week', { num: weekNum })} · {t('timeline.employees', { count: employees.length })}
       </div>
     </div>
+  );
+
+  return (
+    <>
+      {timeline}
+      {canEditWorkSchedule && (
+        <div className="tl-brush-dock print-hide" role="group" aria-label={t('timeline.brush')}>
+          <div className="tl-brush-controls">
+            <div className="tl-brush-palette">
+              <span className="tl-brush-label" title={t('timeline.brushHint')}>{t('timeline.brush')}</span>
+              {rolesByGroup.map(({ name, color, items }) => (
+                <div className="tl-brush-stations" role="group" aria-label={name} key={name}>
+                  <span className="tl-brush-group" style={{ '--brush-color': color }} aria-hidden="true">{name}</span>
+                  {items.map(([code, role]) => (
+                    <button
+                      key={code}
+                      type="button"
+                      className="tl-brush-button tl-brush-station"
+                      aria-label={role.name ? `${code} · ${role.name}` : undefined}
+                      title={role.name}
+                      aria-pressed={brushRole === code}
+                      onClick={() => selectBrush(code)}
+                      style={{ '--brush-color': role.bg, '--brush-ink': role.fc }}
+                    >
+                      {code}
+                    </button>
+                  ))}
+                </div>
+              ))}
+            </div>
+            <div className="tl-brush-actions">
+              <button type="button" className="tl-brush-button tl-brush-eraser" aria-pressed={brushRole === '__erase__'} onClick={() => selectBrush('__erase__')}>
+                <Eraser size={15} aria-hidden="true" />
+                {t('timeline.eraser')}
+              </button>
+              <button type="button" className="tl-brush-button tl-brush-copy" aria-pressed={copyMode} onClick={() => { setCopyMode(m => !m); setCopySource(null); setBrushRole(null); }}>
+                <Copy size={15} aria-hidden="true" />
+                {t('timeline.copyDay')}
+              </button>
+              <button type="button" className="tl-brush-button tl-brush-clear" disabled={!brushRole && !copyMode} aria-label={t('timeline.escDisable')} aria-keyshortcuts="Escape" title={t('timeline.escDisable')} onClick={clearTool}>
+                <X size={16} aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+          {copyMode && (
+            <p className="tl-brush-copy-hint" role="status">
+              {copySource ? t('timeline.copyHintTarget') : t('timeline.copyHintSource')}
+            </p>
+          )}
+        </div>
+      )}
+    </>
   );
 }
