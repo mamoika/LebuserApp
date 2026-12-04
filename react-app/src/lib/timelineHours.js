@@ -40,6 +40,11 @@ export function getShiftHourOverlap(hour, startHour, endHour) {
   return segment ? cleanHours(segment.end - segment.start) : 0;
 }
 
+export function getShiftHours(startHour, endHour) {
+  return Array.from({ length: 24 }, (_, hour) => hour)
+    .filter(hour => getShiftHourOverlap(hour, startHour, endHour) > 0);
+}
+
 /** Roboczogodziny stanowiskowe: przecięcie ze zmianą pomniejszone o dwie przerwy po 15 min. */
 export function getProductiveTimelineHours(hour, startHour, endHour) {
   const segment = getShiftHourSegment(hour, startHour, endHour);

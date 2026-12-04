@@ -6,10 +6,11 @@ import { supabase } from '../lib/supabaseClient';
 import { useAuth } from '../context/AuthContext';
 import { toastError, toastSuccess, toastWarn } from '../lib/toast';
 import { getTimelineWeek } from '../lib/readRpc';
+import { paintTimelineShift } from '../lib/adminRpc';
 import { isHoliday } from '../utils/holidays';
 import { dayNamesSunSat } from '../lib/dateUtils';
 import { getShiftEndMarker } from '../lib/timelineShiftEnd';
-import { getShiftHourOverlap } from '../lib/timelineHours';
+import { getShiftHourOverlap, getShiftHours } from '../lib/timelineHours';
 
 const STATUS_STYLE = {
   'W':   { bg: '#f0f0f0', color: '#aaa' },
@@ -270,7 +271,7 @@ function getEmpDayShift(emp, scheduleMap, dateStr) {
 // Zmemoizowany komponent wiersza
 const TimelineRow = React.memo(({
   emp, weekDays, scheduleMap, entries, isAdmin, rowBg, roles,
-  brushRole, onBrushCell, isPaintingRef, copyMode, copySource, onCopyClick
+  brushRole, onBrushCell, onPaintShift, pendingShifts, isPaintingRef, copyMode, copySource, onCopyClick
 }) => {
   const { t } = useTranslation();
   // Panel godzin doby spoza osi 5–21 ("+Xh"): { dateStr, side, count, cells, rect } | null
@@ -290,7 +291,8 @@ const TimelineRow = React.memo(({
   const cells = weekDays.map((d, di) => {
     const isWe = d.getDay() === 0 || d.getDay() === 6;
     const dateStr = toDateStr(d);
-    const sched = scheduleMap[`${emp.id}_${dateStr}`];
+    const shiftKey = `${emp.id}_${dateStr}`;
+    const sched = scheduleMap[shiftKey];
     const defaultStart = parseHour(emp.default_start);
     const defaultEndRaw = parseHour(emp.default_end);
     const defaultEnd = defaultEndRaw < defaultStart ? defaultEndRaw + 24 : defaultEndRaw;
@@ -317,8 +319,13 @@ const TimelineRow = React.memo(({
     // a nie liczba dotkniętych komórek (która zaokrąglała 3,5 h w górę do 4).
     const overflowStartH = sumOverflowHours(overflowStartCells);
     const overflowEndH = sumOverflowHours(overflowEndCells);
-    const isCopySource = copyMode && copySource === `${emp.id}_${dateStr}`;
+    const isCopySource = copyMode && copySource === shiftKey;
     const canCopyHere = copyMode && isAdmin && working && !dayStatus;
+    const canPaintShift = isAdmin && brushRole && brushRole !== '__erase__' && working && confirmed && !dayStatus && endH > startH;
+    const isPaintingShift = pendingShifts.has(shiftKey);
+    const paintShiftLabel = canPaintShift ? t('timeline.paintShift', {
+      hours: schedHours, station: roles[brushRole]?.name || brushRole, name: emp.name, date: fmtDate(d),
+    }) : undefined;
     const shiftEnd = working && !dayStatus
       ? getShiftEndMarker(endH, VISIBLE_START, VISIBLE_END)
       : null;
@@ -339,7 +346,17 @@ const TimelineRow = React.memo(({
                 ? 'inset 0 0 0 2px rgba(249, 115, 22, 0.35)'
                 : 'none',
           }}>
-          {dayStatus || (working ? schedHours : '')}
+          {canPaintShift ? (
+            <button
+              type="button"
+              className="tl-paint-shift"
+              aria-label={paintShiftLabel}
+              title={paintShiftLabel}
+              aria-busy={isPaintingShift || undefined}
+              aria-disabled={isPaintingShift || undefined}
+              onClick={() => onPaintShift(emp.id, dateStr)}
+            >{schedHours}</button>
+          ) : dayStatus || (working ? schedHours : '')}
         </td>
         {VISIBLE_HOURS.map(h => {
           const key = `${emp.id}_${dateStr}_${h}`;
@@ -522,13 +539,16 @@ const TimelineRow = React.memo(({
   if (prev.emp.id !== next.emp.id) return false;
   if (prev.isAdmin !== next.isAdmin) return false;
   if (prev.brushRole !== next.brushRole) return false;
+  if (prev.onPaintShift !== next.onPaintShift) return false;
   if (prev.copyMode !== next.copyMode) return false;
   if (prev.copySource !== next.copySource) return false;
   if (prev.roles !== next.roles) return false;
   if (prev.weekDays !== next.weekDays) return false;
   for (let d of next.weekDays) {
     const dateStr = toDateStr(d);
-    if (prev.scheduleMap[`${prev.emp.id}_${dateStr}`] !== next.scheduleMap[`${next.emp.id}_${dateStr}`]) return false;
+    const shiftKey = `${next.emp.id}_${dateStr}`;
+    if (prev.scheduleMap[shiftKey] !== next.scheduleMap[shiftKey]) return false;
+    if (prev.pendingShifts.has(shiftKey) !== next.pendingShifts.has(shiftKey)) return false;
     for (let h of COUNT_HOURS) {
       const key = `${next.emp.id}_${dateStr}_${h}`;
       if (prev.entries[key] !== next.entries[key]) return false;
@@ -556,6 +576,9 @@ export default function TimelineView() {
   const [brushRole, setBrushRole] = useState(null);
   const [copyMode, setCopyMode] = useState(false);
   const [copySource, setCopySource] = useState(null); // `${empId}_${dateStr}` | null
+  const [pendingShifts, setPendingShifts] = useState(new Set());
+  const shiftWrites = useRef(new Set());
+  const dayWrites = useRef(new Map());
   const isPainting = useRef(false);
   const paintedInStroke = useRef(new Map()); // key -> prevRole for undo on cancel
   const containerRef = useRef(null);
@@ -675,9 +698,50 @@ export default function TimelineView() {
   // (Wcześniej nasłuch `wheel` z passive:false zamieniał pionowe przewijanie nad
   // tabelą na skokowy przesuw w bok i blokował płynne przewijanie strony.)
 
+  const trackDayWrite = useCallback((key, write) => {
+    const promise = Promise.resolve(write);
+    const pending = dayWrites.current.get(key) || new Set();
+    pending.add(promise);
+    dayWrites.current.set(key, pending);
+    const finish = () => {
+      pending.delete(promise);
+      if (!pending.size) dayWrites.current.delete(key);
+    };
+    promise.then(finish, finish);
+    return promise;
+  }, []);
+
+  const handlePaintShift = useCallback(async (empId, dateStr) => {
+    const shiftKey = `${empId}_${dateStr}`;
+    const shift = scheduleMap[shiftKey];
+    if (!canEditWorkSchedule || !brushRole || brushRole === '__erase__' || !shift?.confirmed
+        || !shift.working || shift.status || shiftWrites.current.has(shiftKey)) return;
+    const hours = getShiftHours(shift.start, shift.end);
+    if (!hours.length) return;
+
+    shiftWrites.current.add(shiftKey);
+    setPendingShifts(new Set(shiftWrites.current));
+    try {
+      await Promise.allSettled(dayWrites.current.get(shiftKey) || []);
+      await paintTimelineShift(sessionToken, empId, dateStr, shift.rawValue, hours, brushRole);
+      setEntries(prev => {
+        const next = { ...prev };
+        hours.forEach(hour => { next[`${shiftKey}_${hour}`] = brushRole; });
+        return next;
+      });
+    } catch {
+      toastError(t('timeline.paintShiftError'));
+    } finally {
+      shiftWrites.current.delete(shiftKey);
+      setPendingShifts(new Set(shiftWrites.current));
+    }
+  }, [brushRole, canEditWorkSchedule, scheduleMap, sessionToken, t]);
+
   const handleBrushCell = useCallback(async (empId, dateStr, hour, dayStatus, working, confirmed, isShiftHour) => {
     if (!canEditWorkSchedule || !brushRole || dayStatus || !working || !isShiftHour || !confirmed) return;
-    const key = `${empId}_${dateStr}_${hour}`;
+    const shiftKey = `${empId}_${dateStr}`;
+    if (shiftWrites.current.has(shiftKey)) return;
+    const key = `${shiftKey}_${hour}`;
     const isErase = brushRole === '__erase__';
     const newRole = isErase ? null : brushRole;
     const current = entriesRef.current[key];
@@ -687,14 +751,14 @@ export default function TimelineView() {
       if (newRole) next[key] = newRole; else delete next[key];
       return next;
     });
-    const { data, error } = await supabase.rpc('admin_save_timeline_entry', {
+    const { data, error } = await trackDayWrite(shiftKey, supabase.rpc('admin_save_timeline_entry', {
       p_session_token: sessionToken,
       p_employee_id: empId,
       p_entry_date: dateStr,
       p_hour: hour,
       p_role: newRole,
       p_updated_by: user?.name || null,
-    });
+    }));
     if (error || data?.error) {
       // cofnij zmianę lokalną gdy zapis się nie powiódł
       setEntries(prev => {
@@ -704,7 +768,7 @@ export default function TimelineView() {
       });
       toastError(t('timeline.saveError'));
     }
-  }, [canEditWorkSchedule, brushRole, user, sessionToken, t]);
+  }, [canEditWorkSchedule, brushRole, user, sessionToken, t, trackDayWrite]);
 
   // Kopiowanie dnia jednej osoby na inny dzień (tryb "dołóż")
   const handleCopyClick = useCallback(async (empId, dateStr) => {
@@ -716,6 +780,7 @@ export default function TimelineView() {
       return;
     }
     // drugi klik = cel; wklejamy źródło na ten dzień tej osoby
+    if (shiftWrites.current.has(srcKey)) return;
     const [srcEmpId, srcDateStr] = copySource.split('_');
     const tgtEmp = employees.find(e => e.id === empId);
     if (!tgtEmp) return;
@@ -741,7 +806,7 @@ export default function TimelineView() {
       return next;
     });
 
-    const results = await Promise.all(toWrite.map(({ h, role }) =>
+    const results = await trackDayWrite(srcKey, Promise.allSettled(toWrite.map(({ h, role }) =>
       supabase.rpc('admin_save_timeline_entry', {
         p_session_token: sessionToken,
         p_employee_id: empId,
@@ -750,8 +815,8 @@ export default function TimelineView() {
         p_role: role,
         p_updated_by: user?.name || null,
       })
-    ));
-    if (results.some(r => r.error || r.data?.error)) {
+    )));
+    if (results.some(r => r.status === 'rejected' || r.value.error || r.value.data?.error)) {
       setEntries(prev => {
         const next = { ...prev };
         prevValues.forEach(({ h, role }) => { if (role) next[`${empId}_${dateStr}_${h}`] = role; else delete next[`${empId}_${dateStr}_${h}`]; });
@@ -762,7 +827,7 @@ export default function TimelineView() {
       setCopySource(null);
       toastSuccess(t('timeline.copied', { count: toWrite.length, name: tgtEmp.name, date: fmtDate(new Date(dateStr + 'T00:00:00')) }));
     }
-  }, [canEditWorkSchedule, copySource, employees, scheduleMap, user, sessionToken, t]);
+  }, [canEditWorkSchedule, copySource, employees, scheduleMap, user, sessionToken, t, trackDayWrite]);
 
   const minMonday = getMondayOfWeek(new Date(2026, 0, 1)); // start: tydzień ze stycznia 2026
   const atMinWeek = segStart <= minMonday;
@@ -1002,6 +1067,8 @@ export default function TimelineView() {
                     roles={ROLES}
                     brushRole={brushRole}
                     onBrushCell={handleBrushCell}
+                    onPaintShift={handlePaintShift}
+                    pendingShifts={pendingShifts}
                     isPaintingRef={isPainting}
                     copyMode={copyMode}
                     copySource={copySource}

@@ -5,6 +5,7 @@ import {
   getProductiveTimelineHours,
   getShiftHourOverlap,
   getShiftHourSegment,
+  getShiftHours,
 } from './timelineHours.js';
 
 test('counts only the part of an hourly station cell inside the current shift', () => {
@@ -19,6 +20,20 @@ test('matches early clock hours to the next day for an overnight shift', () => {
   assert.deepEqual(getShiftHourSegment(0, 22, 30), { start: 24, end: 25 });
   assert.equal(getShiftHourOverlap(5, 22, 30), 1);
   assert.equal(getShiftHourOverlap(6, 22, 30), 0);
+});
+
+test('whole-shift painting includes both partial hours of a 07:20–15:20 shift', () => {
+  const start = 7 + 20 / 60;
+  const end = start + 8;
+  assert.deepEqual(getShiftHours(start, end), [7, 8, 9, 10, 11, 12, 13, 14, 15]);
+  assert.equal(getShiftHours(start, end).reduce((sum, hour) => sum + getShiftHourOverlap(hour, start, end), 0), 8);
+  assert.deepEqual(getShiftHours(7, 15), [7, 8, 9, 10, 11, 12, 13, 14]);
+});
+
+test('whole-shift painting keeps overnight hours on the shift clock and omits empty shifts', () => {
+  assert.deepEqual(getShiftHours(21.5, 5.5), [0, 1, 2, 3, 4, 5, 21, 22, 23]);
+  assert.deepEqual(getShiftHours(7, 31), Array.from({ length: 24 }, (_, hour) => hour));
+  assert.deepEqual(getShiftHours(7, 7), []);
 });
 
 test('deducts 15 minute breaks only from the actually overlapped station interval', () => {

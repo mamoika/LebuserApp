@@ -41,6 +41,16 @@ export function upsertCostsPerformanceProgi(sessionToken, monthKey, value) {
   });
 }
 
+export function paintTimelineShift(sessionToken, employeeId, date, scheduleValue, hours, role) {
+  return callAdminRpc(sessionToken, 'admin_paint_timeline_shift', {
+    p_employee_id: employeeId,
+    p_entry_date: date,
+    p_schedule_value: scheduleValue,
+    p_hours: hours,
+    p_role: role,
+  });
+}
+
 export function pruneUserSessions(sessionToken, keepActive = 10) {
   return callAdminRpc(sessionToken, 'admin_prune_user_sessions', {
     p_keep_active: keepActive,
