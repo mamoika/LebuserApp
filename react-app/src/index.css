@@ -788,6 +788,36 @@ body{
 .weekly-plan-remove{border:1px solid rgba(180,35,24,.18);background:transparent;color:#b42318;font-weight:700}
 .weekly-plan-remove:hover{border-color:rgba(180,35,24,.28);background:rgba(255,59,48,.07)}
 .weekly-plan-sheet-actions .ap-btn:disabled{cursor:not-allowed;opacity:.55;box-shadow:none}
+.weekly-plan-sheet-content>[hidden]{display:none}
+.weekly-plan-heading-actions{display:flex;align-items:center;gap:6px;flex-shrink:0}
+.weekly-plan-points-toggle{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:44px;min-height:44px;padding:0 10px;border:1px solid var(--border);border-radius:12px;background:var(--bg-card-solid);color:var(--text-primary);font:inherit;font-size:13px;font-weight:700;white-space:nowrap;cursor:pointer}
+.weekly-plan-points-toggle:hover,.weekly-plan-points-toggle[aria-expanded="true"]{border-color:var(--accent-border);background:var(--accent-light);color:var(--accent)}
+.weekly-plan-points-toggle svg,.weekly-plan-visit-count svg{flex:none}
+.weekly-plan-points-toggle small{font-size:12px;font-variant-numeric:tabular-nums;color:var(--accent)}
+.weekly-plan-visit-editor{min-width:0;margin:0;padding:0;border:0}
+.weekly-plan-visit-editor legend,.weekly-plan-visit-editor h3{margin:0;padding:0;color:var(--text-primary);font-size:16px;font-weight:750}
+.weekly-plan-visit-editor p{margin:6px 0 12px;color:var(--text-secondary);font-size:13px;line-height:1.45}
+.weekly-plan-visit-toolbar{display:grid;gap:4px;margin-bottom:8px;color:var(--text-secondary);font-size:12px;font-variant-numeric:tabular-nums}
+.weekly-plan-visit-toolbar>div{display:flex;flex-wrap:wrap;gap:0 5px}
+.weekly-plan-visit-toolbar button{min-height:44px;padding:0 8px;border:0;border-radius:8px;background:transparent;color:var(--accent);font:inherit;font-weight:700;cursor:pointer}
+.weekly-plan-visit-toolbar button:disabled{color:var(--text-secondary);opacity:.55;cursor:default}
+.weekly-plan-visit-toolbar button:hover:not(:disabled){background:var(--accent-light)}
+.weekly-plan-points-toggle:focus-visible,.weekly-plan-visit-toolbar button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.weekly-plan-point-list{max-height:min(280px,42dvh);margin:0 0 8px;padding:0;border:1px solid var(--border);border-radius:12px;background:var(--bg-card-solid);overflow:auto;overscroll-behavior:contain}
+.weekly-plan-point-row{display:flex;align-items:center;gap:12px;min-height:46px;padding:8px 12px;color:var(--text-primary)}
+.weekly-plan-point-row+.weekly-plan-point-row{border-top:1px solid var(--border)}
+label.weekly-plan-point-row{cursor:pointer}
+.weekly-plan-point-row:has(input:checked){background:var(--accent-light)}
+.weekly-plan-point-row:focus-within{outline:2px solid var(--accent);outline-offset:-2px}
+.weekly-plan-point-row input{width:18px;height:18px;margin:0;accent-color:var(--accent)}
+.weekly-plan-point-row input,.weekly-plan-point-row svg{flex:none}
+.weekly-plan-point-row svg{color:var(--accent)}
+.weekly-plan-point-details{display:grid;min-width:0;gap:2px;overflow-wrap:anywhere;font-size:14px}
+.weekly-plan-point-details small{color:var(--text-secondary);font-size:12px}
+.weekly-plan-cell .weekly-plan-visit-count{display:inline-flex;align-items:center;gap:4px;max-width:100%;font-size:11px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+@media(max-width:379px){
+  .weekly-plan-points-toggle>span{display:none}
+}
 @media(min-width:600px){
   .weekly-plan-sheet-content{padding:24px}
   .weekly-plan-form-grid{grid-template-columns:minmax(0,1.7fr) minmax(140px,.7fr)}

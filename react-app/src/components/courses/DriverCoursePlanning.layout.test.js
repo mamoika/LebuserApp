@@ -26,8 +26,8 @@ test('the scheduled-stops module stays hidden until planned points exist', () =>
   );
   assert.match(
     source,
-    /\(\) => isDispatcherPlanned[\s\S]*?stop\.stop_kind === 'scheduled'/,
-    'driver-created courses must not expose schedule-only stops',
+    /const scheduledStops = useMemo\(\s*\(\) => orderedStops\.filter\(stop => stop\.status === 'pending' && \(stop\.is_weekly_visit \|\| stop\.stop_kind === 'scheduled'\)\)/,
+    'pending points chosen in the weekly plan must also show in driver-created courses',
   );
   assert.match(
     source,

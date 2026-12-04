@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { CalendarDays, ChevronLeft, ChevronRight, ClipboardCopy, Clock3, Eye, EyeOff, Plus, Search, Settings2, Trash2, TriangleAlert, Truck, Users, X } from 'lucide-react';
+import { CalendarDays, ChevronLeft, ChevronRight, ClipboardCopy, Clock3, Eye, EyeOff, ListChecks, Plus, Search, Settings2, Trash2, TriangleAlert, Truck, Users, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { effectiveRouteServiceRules, isRuleScheduledOnDate } from '../lib/serviceSchedule';
 import { VEHICLES, VEHICLE_LABELS, weeklyVehicleErrorMessage } from '../lib/vehicles';
@@ -15,11 +15,13 @@ import {
   saveWeeklyRouteAssignment,
   saveWeeklyRoutePlanVisibility,
 } from '../lib/weeklyRoutePlanRpc';
+import { VisitPointEditor, VisitPointPreview } from './WeeklyRouteVisitPoints';
 
 const DAYS = 7; // poniedziałek–niedziela (niedziela na wypadek wyjątkowego kursu)
-const CO_DRIVER_ERROR_KEYS = new Map([
+const ASSIGNMENT_ERROR_KEYS = new Map([
   ['weekly_plan_duplicate_driver', 'weeklyPlan.duplicateDriver'],
   ['weekly_plan_invalid_co_driver', 'weeklyPlan.invalidCoDriver'],
+  ['weekly_plan_invalid_visit_points', 'weeklyPlan.visitInvalid'],
 ]);
 
 function mondayOf(date = new Date()) {
@@ -94,7 +96,7 @@ function isRouteScheduledOnDate(route, date) {
   return effectiveRouteServiceRules(route).some(rule => isRuleScheduledOnDate(rule, date));
 }
 
-function AssignmentSheet({ selection, drivers, availableDriverIds, vehicleReservations, busy, onClose, onSave, onRemove, t }) {
+function AssignmentSheet({ selection, points, drivers, availableDriverIds, vehicleReservations, busy, onClose, onSave, onRemove, t }) {
   const trip = selection.trip;
   const currentDriverId = trip?.driver_id || '';
   const currentCoDriverId = trip?.co_driver_id ?? null;
@@ -102,6 +104,12 @@ function AssignmentSheet({ selection, drivers, availableDriverIds, vehicleReserv
   const [coDriverId, setCoDriverId] = useState(currentCoDriverId);
   const [car, setCar] = useState(trip?.car?.trim().toLowerCase() || '');
   const [startTime, setStartTime] = useState(localTimeValue(trip?.planned_start) || '07:00');
+  const [pointsOpen, setPointsOpen] = useState(false);
+  const [visitPointDraft, setVisitPointDraft] = useState(undefined);
+  const savedOrDraftIds = visitPointDraft === undefined ? trip?.visit_client_ids : visitPointDraft;
+  const selectedIds = savedOrDraftIds == null
+    ? null
+    : points.filter(point => savedOrDraftIds.includes(point.id)).map(point => point.id);
 
   const selectableDrivers = drivers.filter(driver => (
     driver.id === currentDriverId || (!driver.is_archived && availableDriverIds.has(driver.id))
@@ -127,12 +135,14 @@ function AssignmentSheet({ selection, drivers, availableDriverIds, vehicleReserv
       coDriverId: coDriverId || null,
       car,
       plannedStart,
+      visitClientIds: visitPointDraft === undefined ? undefined : selectedIds,
     });
   };
 
   return (
     <div className="ap-overlay weekly-plan-overlay" style={{ display: 'flex' }} onPointerDown={onClose}>
-      <section className="ap-sheet weekly-plan-sheet" role="dialog" aria-modal="true" aria-labelledby="weekly-plan-assignment-title" onPointerDown={event => event.stopPropagation()}>
+      <section className="ap-sheet weekly-plan-sheet" role="dialog" aria-modal="true" aria-labelledby="weekly-plan-assignment-title"
+        onPointerDown={event => event.stopPropagation()} onKeyDown={event => { if (event.key === 'Escape') onClose(); }}>
         <div className="ap-handle" />
         <div className="ap-content weekly-plan-sheet-content">
           <div className="weekly-plan-sheet-heading">
@@ -146,10 +156,22 @@ function AssignmentSheet({ selection, drivers, availableDriverIds, vehicleReserv
                 <h2 id="weekly-plan-assignment-title" className="ap-title">{selection.route.name}</h2>
               </div>
             </div>
-            <button type="button" className="weekly-plan-close" onClick={onClose} aria-label={t('common.close')}><X size={20} /></button>
+            <div className="weekly-plan-heading-actions">
+              <button type="button" className="weekly-plan-points-toggle" aria-expanded={pointsOpen} aria-controls="weekly-plan-visit-panel"
+                aria-label={t('weeklyPlan.visitPoints')} onClick={() => setPointsOpen(open => !open)} autoFocus>
+                <ListChecks size={18} aria-hidden="true" />
+                <span>{t('weeklyPlan.visitPointsShort')}</span>
+                {selectedIds !== null && <small>{selectedIds.length}</small>}
+              </button>
+              <button type="button" className="weekly-plan-close" onClick={onClose} aria-label={t('common.close')}><X size={20} /></button>
+            </div>
           </div>
 
-          <div className="weekly-plan-form-grid">
+          <div id="weekly-plan-visit-panel" hidden={!pointsOpen}>
+            <VisitPointEditor route={selection.route} date={selection.date} points={points}
+              selectedIds={selectedIds} onChange={setVisitPointDraft} disabled={busy} />
+          </div>
+          <div className="weekly-plan-form-grid" hidden={pointsOpen}>
             <div className="weekly-plan-driver-fields">
               <label className="weekly-plan-field" htmlFor="weekly-plan-driver">
                 <span>{t('weeklyPlan.driver')}</span>
@@ -201,7 +223,7 @@ function AssignmentSheet({ selection, drivers, availableDriverIds, vehicleReserv
             </label>
           </div>
 
-          <div className="weekly-plan-field">
+          <div className="weekly-plan-field" hidden={pointsOpen}>
             <span>{t('weeklyPlan.vehicle')}</span>
             <div className="weekly-plan-vehicle-options">
               {VEHICLES.map(vehicle => {
@@ -243,7 +265,6 @@ function AssignmentSheet({ selection, drivers, availableDriverIds, vehicleReserv
               </div>
             )}
           </div>
-
           <div className="ap-btn-group weekly-plan-sheet-actions">
             {trip && (
               <button type="button" className="ap-btn weekly-plan-remove" onClick={onRemove} disabled={busy}>
@@ -348,10 +369,11 @@ export default function WeeklyRoutePlanView({ showBackLink = true, onRouteSelect
   const isAdminPlanView = !isDriverPlanView;
   const canManagePlan = canEditModule('route_plan') && !onRouteSelect;
   const [weekStart, setWeekStart] = useState(() => mondayOf());
-  const [plan, setPlan] = useState({ trips: [], routes: [], drivers: [], availability: [] });
+  const [plan, setPlan] = useState({ trips: [], routes: [], clients: [], drivers: [], availability: [] });
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [selection, setSelection] = useState(null);
+  const [visitPreview, setVisitPreview] = useState(null);
   const [visibilityOpen, setVisibilityOpen] = useState(false);
   const [hiddenRouteIds, setHiddenRouteIds] = useState(new Set());
   const [visibilityUpdatedAt, setVisibilityUpdatedAt] = useState(null);
@@ -395,6 +417,14 @@ export default function WeeklyRoutePlanView({ showBackLink = true, onRouteSelect
     () => new Map(sortedRoutes.map((route, index) => [route.id, index + 1])),
     [sortedRoutes],
   );
+  const pointsByRoute = useMemo(() => {
+    const result = new Map();
+    for (const point of plan.clients) {
+      if (!result.has(point.route_id)) result.set(point.route_id, []);
+      result.get(point.route_id).push(point);
+    }
+    return result;
+  }, [plan.clients]);
   const tripsByCell = useMemo(() => {
     const result = new Map();
     plan.trips.forEach(trip => {
@@ -467,9 +497,9 @@ export default function WeeklyRoutePlanView({ showBackLink = true, onRouteSelect
       setSelection(null);
       toastSuccess(successMessage);
     } catch (error) {
-      const coDriverErrorKey = CO_DRIVER_ERROR_KEYS.get(error.message);
-      toastError(coDriverErrorKey ? t(coDriverErrorKey) : weeklyVehicleErrorMessage(error, t));
-      if (error.message === 'weekly_plan_vehicle_start_conflict') await load();
+      const errorKey = ASSIGNMENT_ERROR_KEYS.get(error.message);
+      toastError(errorKey ? t(errorKey) : weeklyVehicleErrorMessage(error, t));
+      if (['weekly_plan_vehicle_start_conflict', 'weekly_plan_invalid_visit_points'].includes(error.message)) await load();
     } finally {
       setBusy(false);
     }
@@ -601,20 +631,28 @@ export default function WeeklyRoutePlanView({ showBackLink = true, onRouteSelect
                       ? (user?.id === trip.co_driver_id ? trip.driver_name : trip.co_driver_name)
                       : null;
                     const partnerLabel = partnerName ? t('weeklyPlan.withDriver', { driver: partnerName }) : null;
+                    const selectedPoints = Array.isArray(trip?.visit_client_ids)
+                      ? (pointsByRoute.get(route.id) || []).filter(point => trip.visit_client_ids.includes(point.id))
+                      : null;
+                    const visitLabel = selectedPoints && t('weeklyPlan.visitCount', { count: selectedPoints.length });
+                    const opensPoints = !canManagePlan && isDriverPlanView && selectedPoints !== null;
                     return (
                       <td key={ymd(date)} className={`${ymd(date) === today ? 'is-today' : ''} ${!scheduledForDate ? 'is-off-schedule' : ''}`}>
                         <button
                           type="button"
-                          className={`weekly-plan-cell ${trip ? 'has-assignment' : 'is-empty'} ${!scheduledForDate ? 'is-off-schedule' : ''} ${!canManagePlan && trip && onRouteSelect ? 'is-route-link' : ''}`}
-                          disabled={!canManagePlan && !(trip && onRouteSelect)}
-                          onClick={() => {
-                            if (canManagePlan) setSelection({ route, date: ymd(date), trip });
+                          className={`weekly-plan-cell ${trip ? 'has-assignment' : 'is-empty'} ${!scheduledForDate ? 'is-off-schedule' : ''} ${!canManagePlan && (opensPoints || (trip && onRouteSelect)) ? 'is-route-link' : ''}`}
+                          disabled={!canManagePlan && !opensPoints && !(trip && onRouteSelect)}
+                          onClick={event => {
+                            if (canManagePlan) setSelection({ route, date: ymd(date), trip, trigger: event.currentTarget });
+                            else if (opensPoints) setVisitPreview({ route, date: ymd(date), points: selectedPoints, trigger: event.currentTarget });
                             else if (trip && onRouteSelect) onRouteSelect(route);
                           }}
                           aria-label={trip
-                            ? (!canManagePlan && onRouteSelect
+                            ? (opensPoints
+                              ? [route.name, visitLabel, partnerLabel].filter(Boolean).join('. ')
+                              : !canManagePlan && onRouteSelect
                               ? [t('weeklyPlan.openRoute', { route: route.name }), partnerLabel].filter(Boolean).join('. ')
-                              : `${route.name}: ${crewNames.join(', ')}`)
+                              : [route.name, crewNames.join(', '), visitLabel].filter(Boolean).join('. '))
                             : `${route.name}: ${scheduledForDate ? t('weeklyPlan.unassignedShort' ) : t('weeklyPlan.outsideSchedule')}`}
                         >
                           {trip ? <>
@@ -636,6 +674,7 @@ export default function WeeklyRoutePlanView({ showBackLink = true, onRouteSelect
                               {isAdminPlanView && formatTime(trip.planned_start) ? ` · ${formatTime(trip.planned_start)}` : ''}
                             </span>
                             {!isAdminPlanView && partnerLabel && <span className="weekly-plan-partner">{partnerLabel}</span>}
+                            {visitLabel && <span className="weekly-plan-visit-count"><ListChecks size={13} aria-hidden="true" />{visitLabel}</span>}
                             {/* Status pokazujemy tylko, gdy coś mówi: wyjątek poza harmonogramem. */}
                             {!scheduledForDate && <em>{t('weeklyPlan.exceptionShort')}</em>}
                           </> : <span className="weekly-plan-empty">{canManagePlan ? <>{scheduledForDate && <Plus size={13} aria-hidden="true" />}{t(scheduledForDate ? 'weeklyPlan.assign' : 'weeklyPlan.assignException')}</> : '—'}</span>}
@@ -664,16 +703,30 @@ export default function WeeklyRoutePlanView({ showBackLink = true, onRouteSelect
 
       {selection && <AssignmentSheet
         selection={selection}
+        points={pointsByRoute.get(selection.route.id) || []}
         drivers={plan.drivers}
         availableDriverIds={availableDriversByDate.get(selection.date) || new Set(plan.drivers.map(driver => driver.id))}
         vehicleReservations={vehicleReservationsForSelection}
         busy={busy}
         t={t}
-        onClose={() => !busy && setSelection(null)}
+        onClose={() => {
+          if (busy) return;
+          setSelection(null);
+          selection.trigger.focus();
+        }}
         onSave={assignment => mutate(async () => {
           await saveWeeklyRouteAssignment(sessionToken, assignment);
         }, t('weeklyPlan.saveSuccess'))}
         onRemove={() => mutate(() => removeWeeklyRouteAssignment(sessionToken, selection.route.id, selection.date), t('weeklyPlan.removeSuccess'))}
+      />}
+      {visitPreview && <VisitPointPreview
+        route={visitPreview.route}
+        date={visitPreview.date}
+        points={visitPreview.points}
+        onClose={() => {
+          setVisitPreview(null);
+          visitPreview.trigger.focus();
+        }}
       />}
       {visibilityOpen && <RouteVisibilitySheet
         routes={sortedRoutes}

@@ -174,13 +174,8 @@ export default function DriverCoursePlanning({ trip, stops = [], adminMode = fal
   );
   const isDispatcherPlanned = trip?.planning_source === 'dispatcher';
   const scheduledStops = useMemo(
-    () => isDispatcherPlanned
-      ? orderedStops.filter(stop =>
-        stop.status === 'pending'
-        && stop.stop_kind === 'scheduled'
-      )
-      : [],
-    [isDispatcherPlanned, orderedStops],
+    () => orderedStops.filter(stop => stop.status === 'pending' && (stop.is_weekly_visit || stop.stop_kind === 'scheduled')),
+    [orderedStops],
   );
 
   const dirtyCandidates = useMemo(
@@ -461,7 +456,7 @@ export default function DriverCoursePlanning({ trip, stops = [], adminMode = fal
                     {tripRouteIds.size > 0 && !tripRouteIds.has(stop.route_id) && t('course.planning.otherRouteStop')}
                   </span>
                 </div>
-                {!readOnly && (
+                {!readOnly && !stop.is_weekly_visit && (
                   <div className="live-dirty-plan-actions">
                     <button
                       type="button"
