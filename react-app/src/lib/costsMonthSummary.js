@@ -1,10 +1,12 @@
 import {
+  COST_METER_FIELDS,
   DEFAULT_GAS_PROD_KWH_PER_M3,
   DEFAULT_GAS_PROD_PRICE_KWH,
   electricityMonthlyFees,
   gasProductionDailyCost,
   gasProductionKwh,
   meterUsageSeries,
+  parseMeterReading,
 } from './costEngine.js';
 import { parseHours } from './rosterHelpers.js';
 
@@ -76,13 +78,14 @@ export function resolveMonthCostSettings(monthData, monthKey) {
   return { month_key: monthKey, ...DEFAULT_COST_SETTINGS };
 }
 
-// Ostatnie odczyty liczników sprzed miesiąca (baza dla zużycia w dniu 1).
+// RPC zwraca historię od najnowszego dnia. Każdy licznik ma własny odczyt początkowy.
 export function compositePreviousReadings(prevRows = []) {
   const composite = {};
   (prevRows || []).forEach(row => {
-    COST_METER_BASES.map(base => `${base}_end`).forEach(field => {
-      if (composite[field] === undefined && row[field] != null && row[field] !== '') {
-        composite[field] = row[field];
+    COST_METER_FIELDS.forEach(field => {
+      const reading = row[field];
+      if (composite[field] === undefined && parseMeterReading(reading).status === 'ok') {
+        composite[field] = reading;
       }
     });
   });

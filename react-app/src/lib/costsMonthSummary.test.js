@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { meterUsageSeries } from './costEngine.js';
 import {
   compositePreviousReadings,
   costDay,
@@ -39,13 +40,44 @@ test('month settings fall back to the previous month without invoice fields', ()
   assert.equal('id' in inherited, false);
 });
 
-test('previous readings take the latest non-empty value per meter', () => {
+test('previous readings take the latest valid value per meter', () => {
   const composite = compositePreviousReadings([
-    { fiat_end: 1200, elec_end: '' },
-    { fiat_end: 1100, elec_end: 500 },
+    { fiat_end: 1200, elec_end: '  ', water_end: 0, gas_prod_end: 'invalid' },
+    { fiat_end: 1100, elec_end: 500, water_end: 150, gas_prod_end: '100,5' },
   ]);
-  assert.equal(composite.fiat_end, 1200);
-  assert.equal(composite.elec_end, 500);
+  assert.deepEqual(composite, { fiat_end: 1200, elec_end: 500, water_end: 0, gas_prod_end: '100,5' });
+});
+
+test('Mercedes uses the last November odometer after days without readings', () => {
+  const previous_daily_costs = [
+    { entry_date: '2026-11-30', merc_end: null },
+    { entry_date: '2026-11-28', merc_end: '' },
+    { entry_date: '2026-11-27', merc_end: '-' },
+    { entry_date: '2026-11-26', merc_end: '—' },
+    { entry_date: '2026-11-25', merc_end: '-' },
+    { entry_date: '2026-11-24', merc_end: '649949' },
+    { entry_date: '2026-11-23', merc_end: '649573' },
+  ];
+  const daily_costs = [
+    { entry_date: '2026-12-01', merc_end: null },
+    { entry_date: '2026-12-02', merc_end: '650213' },
+    { entry_date: '2026-12-03', merc_end: '650557' },
+  ];
+
+  const baseline = compositePreviousReadings(previous_daily_costs).merc_end;
+  assert.deepEqual(meterUsageSeries(daily_costs.map(row => row.merc_end), baseline), [
+    { usage: 0, status: 'missing' },
+    { usage: 264, status: 'ok' },
+    { usage: 344, status: 'ok' },
+  ]);
+
+  const summary = summarizeCostsMonth({
+    year: 2026,
+    month: 12,
+    todayKey: '2026-12-03',
+    monthData: { previous_daily_costs, daily_costs, settings: { ...flatSettings, merc_l_100km: 10 } },
+  });
+  assert.equal(summary.total, 304); // 608 km po 0,50 zł/km
 });
 
 test('labor hours are summed per date from the schedule', () => {
