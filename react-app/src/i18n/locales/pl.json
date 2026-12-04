@@ -76,6 +76,7 @@
       "assumption": "Wniebowzięcie NMP",
       "allSaints": "Wszystkich Świętych",
       "independenceDay": "Święto Niepodległości",
+      "christmasEve": "Wigilia Bożego Narodzenia",
       "christmasFirst": "Boże Narodzenie (1. dzień)",
       "christmasSecond": "Boże Narodzenie (2. dzień)"
     }
@@ -1341,6 +1342,7 @@
     "next": "Następny",
     "workdays": "Dni robocze:",
     "norm": "Norma:",
+    "saturdayHolidayNormHint": "Każde święto w sobotę obniża miesięczny wymiar pełnego etatu o 8 h. Termin dnia wolnego ustala pracodawca.",
     "exportExcelTitle": "Eksportuj do Excela",
     "excel": "Excel",
     "printTitle": "Drukuj do PDF",

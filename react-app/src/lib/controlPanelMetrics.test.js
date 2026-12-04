@@ -9,7 +9,6 @@ import {
   percentChange,
   prettyGroupName,
   previousMonthSameDay,
-  workingDaysInMonth,
   workingDaysUpTo,
 } from './controlPanelMetrics.js';
 
@@ -95,6 +94,23 @@ test('weekend days default to off', () => {
   assert.equal(day.off, 3);
 });
 
+test('Christmas Eve defaults to off and keeps saved work and days off', () => {
+  const day = buildTeamDay({
+    roster,
+    employmentPeriods: periods,
+    scheduleEntries: [
+      { employee_id: 1, day: 24, value: '8' },
+      { employee_id: 2, day: 24, value: 'W' },
+    ],
+    year: 2026,
+    month: 12,
+    day: 24,
+  });
+  assert.equal(day.working, 1);
+  assert.equal(day.planned, 0);
+  assert.equal(day.off, 3);
+});
+
 test('upcoming absences merge consecutive days across weekends', () => {
   const list = buildUpcomingAbsences({
     roster,
@@ -127,11 +143,28 @@ test('my month hours match grid totals and UoP norm', () => {
     year: 2026,
     month: 11,
   });
-  const baseNorm = workingDaysInMonth(2026, 11) * 8;
+  const baseNorm = 160;
   assert.equal(result.hours, 15.5);
   assert.equal(result.norm, baseNorm - 8);
   assert.equal(result.diff, Math.round((15.5 - (baseNorm - 8)) * 10) / 10);
   assert.equal(buildMyMonthHours({ employee: null, year: 2026, month: 11 }), null);
+});
+
+test('December 2026 hours use the reduced norm and deduct absence on workdays only', () => {
+  const result = buildMyMonthHours({
+    employee: { id: 1, contract_type: 'UoP' },
+    scheduleEntries: [
+      { day: 1, value: '8' },
+      { day: 2, value: 'L4' },
+      { day: 24, value: 'L4' },
+      { day: 26, value: 'W' },
+    ],
+    year: 2026,
+    month: 12,
+  });
+  assert.equal(result.norm, 152);
+  assert.equal(result.diff, -144);
+  assert.equal(result.normToDate, 152);
 });
 
 test('approvals collect settlements, pending hours, missing drivers and driver cards', () => {
@@ -191,7 +224,7 @@ test('hours to date are compared with a pro-rata norm', () => {
     uptoDay: 3,
   });
   assert.equal(result.hoursToDate, 16);
-  const expected = Math.round(result.norm * (workingDaysUpTo(2026, 11, 3) / workingDaysInMonth(2026, 11)) * 10) / 10;
+  const expected = Math.round(result.norm * (workingDaysUpTo(2026, 11, 3) / 20) * 10) / 10;
   assert.equal(result.normToDate, expected);
   assert.equal(result.diffToDate, Math.round((16 - expected) * 10) / 10);
 });

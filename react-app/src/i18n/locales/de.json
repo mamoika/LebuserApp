@@ -76,6 +76,7 @@
       "assumption": "Mariä Himmelfahrt",
       "allSaints": "Allerheiligen",
       "independenceDay": "Polnischer Unabhängigkeitstag",
+      "christmasEve": "Heiligabend",
       "christmasFirst": "1. Weihnachtstag",
       "christmasSecond": "2. Weihnachtstag"
     }
@@ -1329,6 +1330,7 @@
     "next": "Nächster",
     "workdays": "Arbeitstage:",
     "norm": "Soll:",
+    "saturdayHolidayNormHint": "Jeder Feiertag am Samstag verringert die monatliche Sollarbeitszeit bei Vollzeit um 8 Std. Den Ersatzruhetag legt der Arbeitgeber fest.",
     "exportExcelTitle": "Nach Excel exportieren",
     "excel": "Excel",
     "printTitle": "Als PDF drucken",

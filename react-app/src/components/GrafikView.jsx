@@ -10,7 +10,7 @@ import { exportRowsAsXlsx } from '../lib/excelExport';
 import { BookOpen, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Clock3, CreditCard, Download, FileArchive, FileUp, History, Info, Printer, X, XCircle } from 'lucide-react';
 import { approveWorkTime, markDriverCardDownloaded, rejectWorkTime, revokeDriverCardDownload } from '../lib/adminRpc';
 import { formatWorkDuration, minutesBetweenClocks, timeForInput } from '../lib/workTime';
-import { getEmployeeMonthNorm, parseHours, formatDiff } from '../lib/rosterHelpers';
+import { getEmployeeMonthNorm, getMonthWorkdayCounts, parseHours, formatDiff } from '../lib/rosterHelpers';
 import { isAbsent } from '../lib/scheduleStatus';
 import {
   addDriverCardHistoryEvent,
@@ -695,13 +695,11 @@ export default function GrafikView({ historyOpen = false, onHistoryClose = () =>
     const dateObj = new Date(year, month - 1, d);
     const dw = dateObj.getDay();
     const isWe = dw === 0 || dw === 6;
-    const hol = isHoliday(dateObj) || null;
-    return { d, dw, isWe, hol, isWeOrHol: isWe || Boolean(hol), dateKey: toLocalYmd(dateObj) };
+    const hol = Boolean(isHoliday(dateObj));
+    return { d, dw, isWe, hol, isWeOrHol: isWe || hol, dateKey: toLocalYmd(dateObj) };
   }), [days, year, month]);
 
-  // Obliczanie dni roboczych (bez weekendów i świąt)
-  const workingDays = useMemo(() => dayMeta.filter(meta => !meta.isWeOrHol).length, [dayMeta]);
-
+  const { nominalWorkdays: workingDays, saturdayHolidays } = useMemo(() => getMonthWorkdayCounts(year, month), [year, month]);
   const norm = workingDays * 8;
 
   const fetchData = useCallback(async () => {
@@ -1218,7 +1216,7 @@ export default function GrafikView({ historyOpen = false, onHistoryClose = () =>
               <i className={driverCards.length === 0 ? 'empty' : ''} aria-hidden="true" />
             )}
           </button>
-          <div className="grafik-month-stats" style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11px', color: 'var(--text-tertiary)', background: 'var(--bg-tertiary)', padding: '6px 12px', borderRadius: '12px' }}>
+          <div className="grafik-month-stats" title={saturdayHolidays ? t('grafik.saturdayHolidayNormHint') : undefined} style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11px', fontVariantNumeric: 'tabular-nums', color: 'var(--text-tertiary)', background: 'var(--bg-tertiary)', padding: '6px 12px', borderRadius: '12px' }}>
             <Info size={14} />
             <span>{t('grafik.workdays')} <strong style={{color:'var(--text-primary)'}}>{workingDays}</strong> | {t('grafik.norm')} <strong style={{color:'var(--text-primary)'}}>{norm} h</strong></span>
           </div>
@@ -1378,7 +1376,7 @@ export default function GrafikView({ historyOpen = false, onHistoryClose = () =>
                     className="grafik-day-th"
                     key={d}
                     ref={isToday ? todayRef : null}
-                    title={hol?.name}
+                    title={hol ? isHoliday(new Date(year, month - 1, d))?.name : undefined}
                     style={{
                       ...thBase,
                       width: `${DAY_COLUMN_WIDTH}px`,

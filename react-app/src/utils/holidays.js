@@ -34,6 +34,7 @@ export function getHolidays(year) {
     { name: i18n.t('dates.holidays.assumption'), date: new Date(year, 7, 15) },
     { name: i18n.t('dates.holidays.allSaints'), date: new Date(year, 10, 1) },
     { name: i18n.t('dates.holidays.independenceDay'), date: new Date(year, 10, 11) },
+    ...(year >= 2025 ? [{ name: i18n.t('dates.holidays.christmasEve'), date: new Date(year, 11, 24) }] : []),
     { name: i18n.t('dates.holidays.christmasFirst'), date: new Date(year, 11, 25) },
     { name: i18n.t('dates.holidays.christmasSecond'), date: new Date(year, 11, 26) }
   ];

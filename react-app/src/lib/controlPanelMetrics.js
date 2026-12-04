@@ -1,6 +1,6 @@
 import { isHoliday } from '../utils/holidays.js';
 import { courseHoursStatus } from './courseHoursStatus.js';
-import { getEmployeeMonthNorm, parseHours } from './rosterHelpers.js';
+import { getEmployeeMonthNorm, getMonthWorkdayCounts, parseHours } from './rosterHelpers.js';
 import { isAbsent } from './scheduleStatus.js';
 
 // Czysta logika Panelu sterującego. Liczy dokładnie tak jak Grafik
@@ -21,15 +21,6 @@ function isWorkingCalendarDay(year, month, day) {
   const date = new Date(year, month - 1, day);
   const weekday = date.getDay();
   return weekday !== 0 && weekday !== 6 && !isHoliday(date);
-}
-
-export function workingDaysInMonth(year, month) {
-  const total = new Date(year, month, 0).getDate();
-  let count = 0;
-  for (let day = 1; day <= total; day += 1) {
-    if (isWorkingCalendarDay(year, month, day)) count += 1;
-  }
-  return count;
 }
 
 function defaultScheduleValue(year, month, day) {
@@ -186,11 +177,11 @@ export function buildMyMonthHours({ employee, scheduleEntries = [], year, month,
   const byDay = new Map(scheduleEntries.map(entry => [Number(entry.day), entry.value]));
   const getValue = (_emp, day) => (byDay.has(day) ? byDay.get(day) : defaultScheduleValue(year, month, day));
   const hours = days.reduce((sum, day) => sum + parseHours(getValue(employee, day)), 0);
-  const norm = getEmployeeMonthNorm(employee, workingDaysInMonth(year, month) * 8, days, year, month, getValue);
+  const { calendarWorkdays, nominalWorkdays } = getMonthWorkdayCounts(year, month);
+  const norm = getEmployeeMonthNorm(employee, nominalWorkdays * 8, days, year, month, getValue);
   const limit = uptoDay == null ? totalDays : Math.min(totalDays, uptoDay);
   const hoursToDate = days.filter(day => day <= limit).reduce((sum, day) => sum + parseHours(getValue(employee, day)), 0);
-  const totalWorkdays = workingDaysInMonth(year, month);
-  const normToDate = totalWorkdays ? norm * (workingDaysUpTo(year, month, limit) / totalWorkdays) : 0;
+  const normToDate = calendarWorkdays ? norm * (workingDaysUpTo(year, month, limit) / calendarWorkdays) : 0;
   return {
     hours: round1(hours),
     norm,

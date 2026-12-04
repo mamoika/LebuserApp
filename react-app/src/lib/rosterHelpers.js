@@ -29,6 +29,26 @@ export function parseHours(value) {
   return parseFloat(v.replace(',', '.')) || 0;
 }
 
+export function getMonthWorkdayCounts(year, month) {
+  const daysInMonth = new Date(year, month, 0).getDate();
+  let calendarWorkdays = 0;
+  let saturdayHolidays = 0;
+
+  for (let day = 1; day <= daysInMonth; day += 1) {
+    const date = new Date(year, month - 1, day);
+    const weekday = date.getDay();
+    if (weekday === 0) continue;
+    if (weekday === 6) {
+      if (isHoliday(date)) saturdayHolidays += 1;
+    } else if (!isHoliday(date)) {
+      calendarWorkdays += 1;
+    }
+  }
+
+  // Art. 130 § 2: święto w sobotę obniża wymiar, a termin wolnego ustala pracodawca.
+  return { calendarWorkdays, saturdayHolidays, nominalWorkdays: calendarWorkdays - saturdayHolidays };
+}
+
 /**
  * Oblicza zindywidualizowaną normę miesięczną dla pracownika:
  * - Dla UoP (Kodeks Pracy art. 130 § 3): każdy dzień roboczy urlopu wypoczynkowego (UW),
