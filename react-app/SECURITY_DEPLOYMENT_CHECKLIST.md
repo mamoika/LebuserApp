@@ -35,6 +35,10 @@ Current authentication and table-access rollout order
    Verify new and existing accounts, expired codes and kiosk sign-in.
 4. Confirm the new frontend is live before applying
    `db/migrations/20261209103000_revoke_public_username_lookup.sql`.
+5. After the frontend release that removes WinWash, apply
+   `db/migrations/20261209110000_retire_winwash_telemetry.sql`. Confirm that
+   the old station tables are in the private schema, Realtime no longer
+   publishes them, and the laundry workflow still uses its existing RPCs.
 
 The repository includes historical SQL snapshots and migrations with names that
 do not match the live history. Apply the specific verified files rather than
