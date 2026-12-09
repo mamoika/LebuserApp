@@ -8,7 +8,7 @@ applying it to the live database.
 
 | Feature | Migration | Verification |
 | --- | --- | --- |
-| Vehicle sharing | `db/migrations/20261127140000_shared_route_plan_vehicles.sql` | Plan two shifts with the same vehicle. Only one course can use it at the same time. |
+| Vehicle sharing | `db/migrations/20261127140000_shared_route_plan_vehicles.sql`, then `db/migrations/20261209111500_fix_planned_course_vehicle_session_role.sql` | Change the vehicle on a planned course as its driver. Plan two shifts with the same vehicle and verify that only one course can use it at a time. |
 | Repacking loose laundry | `db/migrations/20261201120000_repack_loose_laundry.sql` | Repack a ready loose batch and verify the replacement trolley history. |
 | Painting a whole shift | `db/migrations/20261204113000_paint_timeline_shift.sql` | Apply a role across a saved shift and reload the timeline. |
 | Weekly route visit points | `db/migrations/20261204120000_weekly_route_visit_points.sql` | Save selected visit points and verify them in the course after departure. |
