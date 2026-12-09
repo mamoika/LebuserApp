@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { Fragment, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import LoginPage from './pages/Login';
@@ -10,7 +10,7 @@ const ProtectedRoute = ({ children }) => {
   if (!user) {
     return <Navigate to={kioskDevice?.token ? '/kiosk' : '/login'} replace />;
   }
-  return children;
+  return <Fragment key={user.session_token}>{children}</Fragment>;
 };
 
 const PublicRoute = ({ children }) => {

@@ -13,13 +13,16 @@ export default function AdminDatabaseStatus({ sessionToken }) {
   const memory = resources?.memory;
 
   const locale = i18n.resolvedLanguage;
-  const size = snapshot && new Intl.NumberFormat(locale, {
+  const size = Number.isFinite(snapshot?.database_bytes) && new Intl.NumberFormat(locale, {
     style: 'unit', unit: 'megabyte', maximumFractionDigits: 1,
   }).format(snapshot.database_bytes / 1_000_000);
   const dateTime = new Intl.DateTimeFormat(locale, {
     dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Warsaw',
   });
-  const time = value => <time dateTime={value}>{dateTime.format(new Date(value))}</time>;
+  const time = value => {
+    const timestamp = Date.parse(value);
+    return Number.isFinite(timestamp) ? <time dateTime={value}>{dateTime.format(timestamp)}</time> : '—';
+  };
   const percent = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 1 });
   const gigabytes = new Intl.NumberFormat(locale, { style: 'unit', unit: 'gigabyte', maximumFractionDigits: 2 });
   const metricsStatus = metrics.status === 'unavailable' ? 'unavailable' : resources?.status;

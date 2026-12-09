@@ -14,10 +14,10 @@ setupChunkReload()
 class ErrorBoundary extends React.Component {
   constructor(props) {
     super(props);
-    this.state = { hasError: false, error: null };
+    this.state = { hasError: false };
   }
-  static getDerivedStateFromError(error) {
-    return { hasError: true, error };
+  static getDerivedStateFromError() {
+    return { hasError: true };
   }
   componentDidCatch(error, info) {
     // React połyka błędy renderu z window.onerror — zgłaszamy je ręcznie.
@@ -26,11 +26,12 @@ class ErrorBoundary extends React.Component {
   render() {
     if (this.state.hasError) {
       return (
-        <div style={{padding: '20px', color: 'red', background: '#fff', minHeight: '100vh', fontFamily: 'sans-serif'}}>
-          <h2>{i18n.t('auth.errorAppCrashed')}</h2>
-          <pre style={{whiteSpace: 'pre-wrap', fontSize: '13px'}}>{this.state.error.toString()}</pre>
-          <pre style={{whiteSpace: 'pre-wrap', fontSize: '11px', color: '#666'}}>{this.state.error.stack}</pre>
-        </div>
+        <main className="auth-screen">
+          <div className="auth-card">
+            <h1 className="auth-title">{i18n.t('auth.errorAppCrashed')}</h1>
+            <button type="button" className="auth-submit" onClick={() => window.location.reload()}>{i18n.t('common.retry')}</button>
+          </div>
+        </main>
       );
     }
     return this.props.children;

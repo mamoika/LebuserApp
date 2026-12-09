@@ -12,7 +12,7 @@
   --text-secondary: #48484A;
   --text-tertiary: #636366;
   --text-quaternary: #8E8E93;
-  --accent: #007AFF; /* Apple Blue */
+  --accent: #006bd6;
   --accent-light: rgba(0, 122, 255, 0.1);
   --accent-green: #34C759;
   --accent-green-light: rgba(52, 199, 89, 0.1);
@@ -1169,11 +1169,10 @@ label.weekly-plan-point-row{cursor:pointer}
   font-weight:750;
   text-transform:uppercase;
   letter-spacing:0;
-  opacity:.82;
   text-align:center;
 }
 .metric-chip.arr .metric-chip-label { color:#0055CC; }
-.metric-chip.towash .metric-chip-label { color:#B26A00; }
+.metric-chip.towash .metric-chip-label { color:#955500; }
 .metric-chip.wash .metric-chip-label { color:#1A7A37; }
 .metric-chip-val {
   font-size:13px;
@@ -1190,10 +1189,9 @@ label.weekly-plan-point-row{cursor:pointer}
 .metric-unit {
   font-size:9.5px;
   font-weight:700;
-  opacity:0.7;
 }
 .metric-chip.arr .metric-chip-val { color:#0055CC; }
-.metric-chip.towash .metric-chip-val { color:#B26A00; }
+.metric-chip.towash .metric-chip-val { color:#955500; }
 .metric-chip.wash .metric-chip-val { color:#1A7A37; }
 
 
@@ -1203,7 +1201,7 @@ label.weekly-plan-point-row{cursor:pointer}
   font-weight:600;
   text-transform:uppercase;
   letter-spacing:0.5px;
-  color:var(--text-quaternary);
+  color:var(--text-tertiary);
   margin-top:4px;
   margin-bottom:0;
 }
@@ -6016,9 +6014,19 @@ select.ap-input {
 .auth-hint {
   display: block;
   font-size: 11px;
-  color: var(--text-quaternary);
+  color: var(--text-secondary);
   margin-top: 4px;
   font-weight: 500;
+}
+
+.auth-mode-button {
+  min-height: 36px;
+  background: none;
+  border: none;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
 }
 
 .auth-submit {
@@ -6036,7 +6044,7 @@ select.ap-input {
   margin-top: 6px;
 }
 .auth-submit:hover {
-  background: #0070F3;
+  background: #005cbc;
   transform: translateY(-1px);
   box-shadow: 0 4px 12px var(--accent-light);
 }
@@ -7477,7 +7485,7 @@ select.ap-input {
   border-inline-end: 1px solid rgba(29, 29, 31, 0.06);
 }
 .laundry-flow-metric.tone-planned { --flow-tone: #8e8e93; }
-.laundry-flow-metric.tone-washed { --flow-tone: #248a3d; }
+.laundry-flow-metric.tone-washed { --flow-tone: #1a7132; }
 .laundry-flow-metric.tone-packed { --flow-tone: #0071e3; }
 .laundry-flow-metric.tone-departure { --flow-tone: #5856d6; }
 .laundry-flow-metric-head {
@@ -7597,7 +7605,7 @@ select.ap-input {
   font-weight: 500;
 }
 .laundry-fleet-summary-free {
-  color: var(--laundry-green);
+  color: #1a7132;
   font-size: 12px;
   white-space: nowrap;
 }
@@ -13367,7 +13375,7 @@ button.laundry-cycle-chip:hover { background: rgba(0, 113, 227, 0.14); }
   width: 172px;
   padding-left: 14px;
   background: #ffffff;
-  color: #86868b;
+  color: var(--text-tertiary);
   font-size: 11px;
   font-weight: 600;
   text-transform: uppercase;
@@ -13378,7 +13386,7 @@ button.laundry-cycle-chip:hover { background: rgba(0, 113, 227, 0.14); }
   display: block;
   font-size: 10.5px;
   font-weight: 600;
-  color: #86868b;
+  color: var(--text-tertiary);
   text-transform: uppercase;
   letter-spacing: 0.5px;
 }
@@ -13483,7 +13491,7 @@ button.laundry-cycle-chip:hover { background: rgba(0, 113, 227, 0.14); }
   display: flex;
   align-items: center;
   gap: 6px;
-  color: #86868b;
+  color: var(--text-tertiary);
   font-size: 10px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
@@ -13684,7 +13692,7 @@ button.laundry-cycle-chip:hover { background: rgba(0, 113, 227, 0.14); }
 .weekly-plan-table-wrap:not(.is-driver-view) .weekly-plan-free-row th {
   padding: 10px 14px;
   background: #fafafb;
-  color: #86868b;
+  color: var(--text-tertiary);
   font-size: 10.5px;
   font-weight: 700;
   text-transform: uppercase;

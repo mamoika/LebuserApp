@@ -19,13 +19,16 @@ async function readAppStatus(sessionToken) {
 export default function AdminAppStatus({ sessionToken }) {
   const { t, i18n } = useTranslation();
   const { snapshot, status, refresh } = useAdminStatus(readAppStatus, sessionToken);
-  const connection = status === 'available' ? (snapshot.online ? 'online' : 'offline') : status;
+  const connection = status === 'available' ? (snapshot?.online ? 'online' : 'offline') : status;
   const latest = snapshot?.latest_deployment;
   const production = snapshot?.production;
   const formatTime = new Intl.DateTimeFormat(i18n.resolvedLanguage, {
     dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Warsaw',
   });
-  const time = value => <time dateTime={value}>{formatTime.format(new Date(value))}</time>;
+  const time = value => {
+    const timestamp = Date.parse(value);
+    return Number.isFinite(timestamp) ? <time dateTime={value}>{formatTime.format(timestamp)}</time> : '—';
+  };
   const tr = key => t(`admin.appStatus.${key}`);
 
   return (

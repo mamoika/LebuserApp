@@ -735,8 +735,13 @@
 
     let tunnelBags = [];
     let dbBags = [];
+    const pendingBagActions = new Set();
 
     function byId(id) { return document.getElementById(id); }
+    const markupEntities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+    function escapeMarkup(value) {
+      return String(value ?? '').replace(/[&<>"']/g, character => markupEntities[character]);
+    }
     function fmtTime(value) {
       if (!value) return '-';
       return new Date(value).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
@@ -768,8 +773,8 @@
         const items = laneEvents.slice(0, 3);
         const bags = items.map((event, index) => `
           <div class="moving" style="background:${colors[(laneIndex + index) % colors.length]}; animation-delay:-${laneIndex * 1.5 + index * 2.5}s; animation-duration:${10 + laneIndex + index}s">
-            <strong>${event.bag_id || event.Code || 'BAG'}</strong>
-            <span>${event.hotel_name || event.HotelName || 'Hotel'}</span>
+            <strong>${escapeMarkup(event.bag_id || event.Code || 'BAG')}</strong>
+            <span>${escapeMarkup(event.hotel_name || event.HotelName || 'Hotel')}</span>
           </div>
         `).join('');
         return `<div class="lane"><div class="lane-label">TOR ${lane}</div>${bags}</div>`;
@@ -781,8 +786,8 @@
       byId('eventsLog').innerHTML = events.slice(0, 10).map(event => `
         <div class="event">
           <div>
-            <div class="event-main">${event.hotel_name || 'System'} - Worek: ${event.bag_id || '-'}</div>
-            <div class="event-sub">P${event.program_number || '-'} / Tor ${event.track_number || '-'} &bull; ${event.message || 'Akcja'}</div>
+            <div class="event-main">${escapeMarkup(event.hotel_name || 'System')} - Worek: ${escapeMarkup(event.bag_id || '-')}</div>
+            <div class="event-sub">P${escapeMarkup(event.program_number || '-')} / Tor ${escapeMarkup(event.track_number || '-')} &bull; ${escapeMarkup(event.message || 'Akcja')}</div>
           </div>
           <div class="event-time">${fmtTime(event.created_at)}</div>
         </div>
@@ -799,35 +804,37 @@
         return;
       }
 
-      byId('dbBagsList').innerHTML = dbBags.map((bag, idx) => {
+      byId('dbBagsList').innerHTML = dbBags.map(bag => {
         const trackNumber = bag.trackNumber || bag.TrackNumber || 1;
         const color = colors[trackNumber % colors.length];
-        const status = bag.status || bag.Status || 'queued';
-        const statusClass = `status-${status.toLowerCase()}`;
+        const status = String(bag.status || bag.Status || 'queued').toLowerCase();
+        const statusClass = `status-${escapeMarkup(status)}`;
         const code = bag.code || bag.Code || '---';
         const hotelName = bag.hotelName || bag.HotelName || 'Nieznany Hotel';
         const programNumber = bag.programNumber || bag.ProgramNumber || '-';
-        const id = bag.id || bag.Id;
+        const bagId = bag.id || bag.Id;
+        const id = escapeMarkup(bagId);
+        const disabled = pendingBagActions.has(bagId) ? 'disabled' : '';
         
         return `
           <div class="m-bag">
             <div class="m-bag-header">
               <div style="display: flex; gap: 10px; align-items: center;">
-                <span class="m-bag-code" style="background: ${color}">${code}</span>
-                <span class="m-bag-title">${hotelName}</span>
+                <span class="m-bag-code" style="background: ${color}">${escapeMarkup(code)}</span>
+                <span class="m-bag-title">${escapeMarkup(hotelName)}</span>
               </div>
-              <span class="status-badge ${statusClass}">${status.toUpperCase()}</span>
+              <span class="status-badge ${statusClass}">${escapeMarkup(status.toUpperCase())}</span>
             </div>
             <div class="m-bag-details">
-              <span>Program: ${programNumber}</span>
-              <span>Tor: ${trackNumber}</span>
+              <span>Program: ${escapeMarkup(programNumber)}</span>
+              <span>Tor: ${escapeMarkup(trackNumber)}</span>
             </div>
             <div class="m-bag-actions">
-              ${(status.toLowerCase() === 'queued' || status.toLowerCase() === 'error') ? `
-                <button type="button" class="btn-action btn-success" onclick="sendBag('${id}')">Wyślij do Tunelu</button>
+              ${(status === 'queued' || status === 'error') ? `
+                <button type="button" class="btn-action btn-success" data-send-bag="${id}" ${disabled}>Wyślij do Tunelu</button>
               ` : ''}
-              ${(status.toLowerCase() !== 'queued' && status.toLowerCase() !== 'done') ? `
-                <button type="button" class="btn-action" onclick="advanceBag('${id}')">Popchnij dalej</button>
+              ${['entry', 'wash', 'rinse', 'dry', 'pack'].includes(status) ? `
+                <button type="button" class="btn-action" data-advance-bag="${id}" ${disabled}>Popchnij dalej</button>
               ` : ''}
             </div>
           </div>
@@ -908,7 +915,11 @@
         const res = await fetch('/api/clients', { cache: 'no-store' });
         if (res.ok) {
           const clients = await res.json();
-          byId('clientList').innerHTML = clients.map(c => `<option value="${c.name}"></option>`).join('');
+          byId('clientList').replaceChildren(...clients.map(client => {
+            const option = document.createElement('option');
+            option.value = client.name;
+            return option;
+          }));
         }
       } catch (e) {
         console.error('Clients load error:', e);
@@ -954,11 +965,12 @@
 
     async function sendBag(id) {
       try {
-        const res = await fetch(`/api/bags/${id}/send`, { method: 'POST' });
+        const res = await fetch(`/api/bags/${encodeURIComponent(id)}/send`, { method: 'POST' });
         if (res.ok) {
-          showToast('Worek wysłany do tunelu (PLC).', 'success');
-          loadDbBags();
-          loadTunnelEvents();
+          const bag = await res.json();
+          if (bag.status === 'entry') showToast('Worek wysłany do tunelu (PLC).', 'success');
+          else showToast('Wysyłka odrzucona przez Gateway.', 'error');
+          await Promise.all([loadDbBags(), loadTunnelEvents()]);
         } else {
           showToast('Wysyłka odrzucona przez Gateway.', 'error');
         }
@@ -969,10 +981,10 @@
 
     async function advanceBag(id) {
       try {
-        const res = await fetch(`/api/bags/${id}/advance`, { method: 'POST' });
+        const res = await fetch(`/api/bags/${encodeURIComponent(id)}/advance`, { method: 'POST' });
         if (res.ok) {
           showToast('Zaktualizowano status worka.', 'success');
-          loadDbBags();
+          await loadDbBags();
         }
       } catch {
         showToast('Błąd połączenia.', 'error');
@@ -980,6 +992,20 @@
     }
 
     // Init
+    byId('dbBagsList').addEventListener('click', async event => {
+      const send = event.target.closest('button[data-send-bag]');
+      const advance = event.target.closest('button[data-advance-bag]');
+      const id = send?.dataset.sendBag ?? advance?.dataset.advanceBag;
+      if (!id || pendingBagActions.has(id)) return;
+      pendingBagActions.add(id);
+      (send || advance).disabled = true;
+      try {
+        await (send ? sendBag(id) : advanceBag(id));
+      } finally {
+        pendingBagActions.delete(id);
+        renderDbBags();
+      }
+    });
     renderStages();
     loadStatus();
     loadTunnelEvents();

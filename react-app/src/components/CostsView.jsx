@@ -101,11 +101,11 @@ const IOS_THEME = {
   cardBg: '#FFFFFF',
   textPrimary: '#1D1D1F',
   textSecondary: '#6E6E73',
-  textTertiary: '#86868B',
-  accent: '#0071E3',
-  accentHover: '#0077ED',
+  textTertiary: '#66666B',
+  accent: '#0066CC',
+  accentHover: '#005CBC',
   success: '#34C759',
-  successText: '#248A3D',
+  successText: '#186A31',
   successBg: 'rgba(52, 199, 89, 0.12)',
   warning: '#FF9500',
   warningText: '#B25000',
@@ -884,7 +884,7 @@ export default function CostsView() {
               display: 'flex', alignItems: 'center', gap: '6px',
             }}
           >
-            <Download size={15} color={IOS_THEME.textSecondary} /> Excel
+            <Download size={15} color={IOS_THEME.textSecondary} /> {t('grafik.excel')}
           </button>
           <button
             onClick={() => setShowRates(v => !v)}
@@ -930,7 +930,7 @@ export default function CostsView() {
               </span>
               {outsideMonthsSummary && (
                 <span style={{ fontSize: '12px', opacity: 0.9, fontWeight: 500 }}>
-                  Wykryto rozbieżności poza bieżącym miesiącem: <b>{outsideMonthsSummary}</b>
+                  {t('costs.integrityOtherMonths')}: <b>{outsideMonthsSummary}</b>
                 </span>
               )}
             </div>
@@ -944,7 +944,7 @@ export default function CostsView() {
               cursor: 'pointer', transition: 'background 0.15s ease'
             }}
           >
-            Pokaż szczegóły i przejdź ›
+            {t('costs.integrityShowDetails')} ›
           </button>
         </div>
       )}
@@ -1192,7 +1192,7 @@ function OverviewTab({
             <span>{t('costs.plnPerKgOverTime', { year: cur?.year || '' })}</span>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '14px', fontSize: '12px', color: IOS_THEME.textSecondary, flexWrap: 'wrap' }}>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', color: '#D97706', fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', color: IOS_THEME.warningText, fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
               <span style={{ display: 'inline-block', width: '12px', height: '0', borderTop: '2px dashed #F59E0B' }} />
               <span>{t('costs.target')}: {FMT3(settings?.target_cost_per_kg && Number(settings.target_cost_per_kg) > 0 ? Number(settings.target_cost_per_kg) : (H.map(p => p.plnPerKg).filter(v => v > 0).length ? H.map(p => p.plnPerKg).filter(v => v > 0).reduce((a, b) => a + b, 0) / H.map(p => p.plnPerKg).filter(v => v > 0).length : 0))} {t('costs.currencyPerKg')}</span>
             </span>
@@ -1382,7 +1382,7 @@ function KpiCard({ label, value, unit, icon, color, hero, delta, deltaLabel, del
               whiteSpace: 'nowrap', flexShrink: 0
             }}
           >
-            {up ? '▲' : '▼'} {Math.abs(delta).toFixed(1)}% <span style={{ fontWeight: 600, opacity: 0.85 }}>{deltaLabel || t('costs.monthOverMonthShort')}</span>
+            {up ? '▲' : '▼'} {Math.abs(delta).toFixed(1)}% <span style={{ fontWeight: 600 }}>{deltaLabel || t('costs.monthOverMonthShort')}</span>
           </span>
         )}
         {subtitle ? (
@@ -1622,7 +1622,7 @@ function WaterfallCard({ cur, prev }) {
           background: net <= 0 ? IOS_THEME.successBg : IOS_THEME.dangerBg,
           color: net <= 0 ? IOS_THEME.successText : IOS_THEME.dangerText,
         }}>
-          <span style={{ fontSize: '11px', fontWeight: 600, opacity: 0.85 }}>{t('costs.changeLabel')}:</span>
+          <span style={{ fontSize: '11px', fontWeight: 600 }}>{t('costs.changeLabel')}:</span>
           <span>{net >= 0 ? '+' : '−'}{FMT(Math.abs(net))} {t('costs.currency')}</span>
         </div>
       </div>
@@ -2150,13 +2150,14 @@ function EntryGrid({
       ? `inset 0 0 0 2px ${status === 'missing_baseline' ? IOS_THEME.warning : '#EF4444'}`
       : undefined;
 
+    const courseReading = carIssue ? FMT0(Number(carIssue.expected_end_km)) : null;
     const cellTitle = carIssue
-      ? `Rozbieżność kursu: zatwierdzony licznik kursu wynosi ${Number(carIssue.expected_end_km).toLocaleString('pl-PL')} km, a w kosztach brak odczytu`
+      ? t('costs.courseMeterMissing', { reading: courseReading })
       : meterErr;
 
     const subContent = carIssue ? (
       <span style={{ color: '#D97706', fontWeight: 700, fontSize: '10px' }}>
-        ⚠️ Kurs: {carIssue.expected_end_km} km
+        ⚠️ {t('costs.courseMeterReading', { reading: courseReading })}
       </span>
     ) : status === 'reset' ? (
       t('costs.meterResetShort')

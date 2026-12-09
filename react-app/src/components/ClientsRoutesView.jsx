@@ -321,6 +321,7 @@ function AddClientModal({ routes, defaultRouteId, onClose, onSave }) {
           <div style={LABEL_STYLE}>{t('clients.clientName')}</div>
           <input
             className="ap-input"
+            aria-label={t('clients.clientName')}
             value={name}
             onChange={e => setName(e.target.value)}
             onKeyDown={e => { if (e.key === 'Enter') handleSave(); if (e.key === 'Escape') onClose(); }}
@@ -330,7 +331,7 @@ function AddClientModal({ routes, defaultRouteId, onClose, onSave }) {
           />
 
           <div style={LABEL_STYLE}>{t('clients.route')}</div>
-          <select className="ap-input" value={routeId} onChange={e => setRouteId(Number(e.target.value))} style={{ marginBottom: '12px' }}>
+          <select className="ap-input" aria-label={t('clients.route')} value={routeId} onChange={e => setRouteId(Number(e.target.value))} style={{ marginBottom: '12px' }}>
             {routes.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}
           </select>
 
@@ -426,21 +427,21 @@ function EditClientModal({ client, clients, routes, onClose, onSave, onArchive, 
           </div>
 
           <div style={LABEL_STYLE}>{t('clients.clientName')}</div>
-          <input className="ap-input" value={name} onChange={e => setName(e.target.value)} style={{ marginBottom: '12px' }} autoFocus />
+          <input className="ap-input" aria-label={t('clients.clientName')} value={name} onChange={e => setName(e.target.value)} style={{ marginBottom: '12px' }} autoFocus />
 
           <div style={LABEL_STYLE}>{t('clients.route')}</div>
-          <select className="ap-input" value={routeId} onChange={e => setRouteId(Number(e.target.value))} style={{ marginBottom: '12px' }}>
+          <select className="ap-input" aria-label={t('clients.route')} value={routeId} onChange={e => setRouteId(Number(e.target.value))} style={{ marginBottom: '12px' }}>
             {routes.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}
           </select>
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginBottom: '12px' }}>
             <div>
               <div style={LABEL_STYLE}>{t('clients.lat')}</div>
-              <input className="ap-input" value={lat} onChange={e => setLat(e.target.value)} placeholder="52.2297" inputMode="decimal" />
+              <input className="ap-input" aria-label={t('clients.lat')} value={lat} onChange={e => setLat(e.target.value)} placeholder="52.2297" inputMode="decimal" />
             </div>
             <div>
               <div style={LABEL_STYLE}>{t('clients.lng')}</div>
-              <input className="ap-input" value={lng} onChange={e => setLng(e.target.value)} placeholder="21.0122" inputMode="decimal" />
+              <input className="ap-input" aria-label={t('clients.lng')} value={lng} onChange={e => setLng(e.target.value)} placeholder="21.0122" inputMode="decimal" />
             </div>
           </div>
 
@@ -1189,7 +1190,7 @@ function ClientsRoutesBoard({ dataOverride = null, highlightedRouteId = null }) 
                           </span>
                         )}
                         {canManageClients && (
-                          <span className="edit-icon" style={{ marginLeft: '8px' }} onClick={() => setEditClient(client)}>{t('clients.edit')}</span>
+                          <button type="button" className="edit-icon" style={{ marginLeft: '8px' }} aria-label={`${t('clients.editClient')} · ${client.name}`} onClick={() => setEditClient(client)}>{t('clients.edit')}</button>
                         )}
                       </div>
                     )}

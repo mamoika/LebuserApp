@@ -58,7 +58,7 @@ const APPLE_THEME = {
 function AdminStatCard({ icon: Icon, label, value, detail, tone = 'neutral', urgent = false, urgentLabel = 'Pilne', to, onClick }) {
   const tones = {
     neutral: { bg: 'rgba(0,122,255,0.09)', color: '#007AFF' },
-    good: { bg: 'rgba(52,199,89,0.12)', color: '#248A3D' },
+    good: { bg: 'rgba(52,199,89,0.12)', color: '#186A31' },
     warn: { bg: 'rgba(255,149,0,0.12)', color: '#B45309' },
     danger: { bg: 'rgba(255,59,48,0.12)', color: '#D70015' },
   };
@@ -133,7 +133,7 @@ function AdminStatCard({ icon: Icon, label, value, detail, tone = 'neutral', urg
 function AdminActionRow({ icon: Icon, title, detail, tone = 'neutral', to, onClick }) {
   const tones = {
     neutral: { bg: 'rgba(0,122,255,0.09)', color: '#007AFF' },
-    good: { bg: 'rgba(52,199,89,0.12)', color: '#248A3D' },
+    good: { bg: 'rgba(52,199,89,0.12)', color: '#186A31' },
     warn: { bg: 'rgba(255,149,0,0.12)', color: '#B45309' },
     danger: { bg: 'rgba(255,59,48,0.12)', color: '#D70015' },
   };
@@ -372,7 +372,7 @@ function AdminOverview({ users, driverCars, onOpenTab }) {
             <span style={{
               fontSize: '11px',
               fontWeight: 700,
-              color: actionRows.length ? '#B45309' : '#248A3D',
+              color: actionRows.length ? '#9A4D00' : '#186A31',
               background: actionRows.length ? 'rgba(255, 149, 0, 0.12)' : 'rgba(52, 199, 89, 0.12)',
               border: `1px solid ${actionRows.length ? 'rgba(255, 149, 0, 0.22)' : 'rgba(52, 199, 89, 0.22)'}`,
               borderRadius: '999px',
@@ -470,6 +470,7 @@ function AddUserModal({ onClose, onSave }) {
           <div style={LABEL_STYLE}>{t('auth.login')}</div>
           <input
             className="ap-input"
+            aria-label={t('auth.login')}
             value={username}
             onChange={e => setUsername(e.target.value)}
             placeholder={t('auth.loginPlaceholder')}
@@ -481,6 +482,7 @@ function AddUserModal({ onClose, onSave }) {
           <div style={LABEL_STYLE}>{t('auth.fullName')}</div>
           <input
             className="ap-input"
+            aria-label={t('auth.fullName')}
             value={name}
             onChange={e => setName(e.target.value)}
             placeholder={t('auth.fullNamePlaceholder')}
@@ -488,7 +490,7 @@ function AddUserModal({ onClose, onSave }) {
           />
 
           <div style={LABEL_STYLE}>{t('admin.role')}</div>
-          <select className="ap-input" value={role} onChange={e => setRole(e.target.value)} style={{ marginBottom: '12px' }}>
+          <select className="ap-input" aria-label={t('admin.role')} value={role} onChange={e => setRole(e.target.value)} style={{ marginBottom: '12px' }}>
             <option value="viewer">{t('admin.roleViewer')}</option>
             <option value="admin_viewer">{t('admin.roleAdminViewer')}</option>
             <option value="admin_viewer_driver">{t('admin.roleAdminViewerDriver')}</option>
@@ -510,15 +512,15 @@ function AddUserModal({ onClose, onSave }) {
   );
 }
 
-function EditUserModal({ user, employees, defaultCar, isCurrentUser, onClose, onSave, onResetPassword, onDelete, onArchive, onImpersonate }) {
+function EditUserModal({ user, employees, defaultCar, isCurrentUser, onClose, onSave, onIssuePasswordCode, onDelete, onArchive, onImpersonate }) {
   const { t } = useTranslation();
   const [name, setName] = useState(user.name);
   const [role, setRole] = useState(user.role);
   const [car, setCar] = useState(defaultCar || '');
   const [employeeId, setEmployeeId] = useState(user.employee_id || '');
   const [saving, setSaving] = useState(false);
-  const [resetting, setResetting] = useState(false);
-  const [resetDone, setResetDone] = useState(false);
+  const [issuingCode, setIssuingCode] = useState(false);
+  const [passwordCode, setPasswordCode] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [confirmArchive, setConfirmArchive] = useState(false);
   const [archiving, setArchiving] = useState(false);
@@ -529,12 +531,14 @@ function EditUserModal({ user, employees, defaultCar, isCurrentUser, onClose, on
     setSaving(false);
   };
 
-  const handleReset = async () => {
-    if (!user.has_password) return;
-    setResetting(true);
-    await onResetPassword(user.id);
-    setResetting(false);
-    setResetDone(true);
+  const handleIssuePasswordCode = async () => {
+    setIssuingCode(true);
+    try {
+      const code = await onIssuePasswordCode(user.id);
+      if (code) setPasswordCode(code);
+    } finally {
+      setIssuingCode(false);
+    }
   };
 
   const handleDelete = async () => {
@@ -598,10 +602,10 @@ function EditUserModal({ user, employees, defaultCar, isCurrentUser, onClose, on
           )}
 
           <div style={LABEL_STYLE}>{t('auth.fullName')}</div>
-          <input className="ap-input" value={name} onChange={e => setName(e.target.value)} style={{ marginBottom: '12px' }} autoFocus />
+          <input className="ap-input" aria-label={t('auth.fullName')} value={name} onChange={e => setName(e.target.value)} style={{ marginBottom: '12px' }} autoFocus />
 
           <div style={LABEL_STYLE}>{t('admin.role')}</div>
-          <select className="ap-input" value={role} onChange={e => setRole(e.target.value)} style={{ marginBottom: '12px' }}>
+          <select className="ap-input" aria-label={t('admin.role')} value={role} onChange={e => setRole(e.target.value)} style={{ marginBottom: '12px' }}>
             <option value="viewer">{t('admin.roleViewer')}</option>
             <option value="admin_viewer">{t('admin.roleAdminViewer')}</option>
             <option value="admin_viewer_driver">{t('admin.roleAdminViewerDriver')}</option>
@@ -614,7 +618,7 @@ function EditUserModal({ user, employees, defaultCar, isCurrentUser, onClose, on
           {canAssignDriverSettings(role) && (
             <>
               <div style={LABEL_STYLE}>{t('admin.linkedEmployee')}</div>
-              <select className="ap-input" value={employeeId} onChange={e => setEmployeeId(e.target.value)} style={{ marginBottom: '12px' }}>
+              <select className="ap-input" aria-label={t('admin.linkedEmployee')} value={employeeId} onChange={e => setEmployeeId(e.target.value)} style={{ marginBottom: '12px' }}>
                 <option value="">{t('admin.noLinkedEmployee')}</option>
                 {employees.map(employee => (
                   <option key={employee.id} value={employee.id}>
@@ -624,7 +628,7 @@ function EditUserModal({ user, employees, defaultCar, isCurrentUser, onClose, on
               </select>
 
               <div style={LABEL_STYLE}>{t('admin.defaultCar')}</div>
-              <select className="ap-input" value={car} onChange={e => setCar(e.target.value)} style={{ marginBottom: '12px' }}>
+              <select className="ap-input" aria-label={t('admin.defaultCar')} value={car} onChange={e => setCar(e.target.value)} style={{ marginBottom: '12px' }}>
                 <option value="">{t('admin.noneDash')}</option>
                 {VEHICLES.map(v => <option key={v.key} value={v.key}>{v.label}</option>)}
               </select>
@@ -638,16 +642,15 @@ function EditUserModal({ user, employees, defaultCar, isCurrentUser, onClose, on
           }}>
             <div>
               <div style={{ fontSize: '13px', fontWeight: 600 }}>{t('admin.passwordStatus')}</div>
-              <div style={{ fontSize: '12px', fontWeight: 500, marginTop: '2px', color: resetDone ? '#CC6600' : user.has_password ? '#25A244' : '#CC6600' }}>
-                {resetDone
-                  ? t('admin.passwordResetPending')
-                  : user.has_password ? t('admin.passwordSet') : t('admin.passwordNotSet')}
+              <div style={{ fontSize: '12px', fontWeight: 500, marginTop: '2px', color: user.has_password ? '#25A244' : '#CC6600' }}>
+                {user.has_password ? t('admin.passwordSet') : t('admin.passwordNotSet')}
               </div>
             </div>
-            {user.has_password && !resetDone && !user.is_archived && (
+            {!user.is_archived && (
               <button
-                onClick={handleReset}
-                disabled={resetting || archiving || saving}
+                type="button"
+                onClick={handleIssuePasswordCode}
+                disabled={issuingCode || archiving || saving}
                 style={{
                   background: 'rgba(255,59,48,0.1)', color: '#FF3B30',
                   border: 'none', borderRadius: '8px', padding: '6px 12px',
@@ -655,10 +658,17 @@ function EditUserModal({ user, employees, defaultCar, isCurrentUser, onClose, on
                   flexShrink: 0,
                 }}
               >
-                {resetting ? '…' : t('admin.resetPassword')}
+                {issuingCode ? t('common.saving') : t('admin.issuePasswordCode')}
               </button>
             )}
           </div>
+          {passwordCode && (
+            <label style={{ display: 'block', marginBottom: '16px' }}>
+              {t('admin.passwordCodeHelp')}
+              <input className="ap-input" readOnly value={passwordCode}
+                onFocus={event => event.currentTarget.select()} />
+            </label>
+          )}
 
           <div className="ap-btn-group">
             <button className="ap-btn ap-btn-primary" onClick={handleSave} disabled={saving || archiving}>
@@ -743,19 +753,19 @@ function GroupModal({ group, onClose, onSave, onDelete }) {
           </div>
 
           <div style={LABEL_STYLE}>{t('admin.groupName')}</div>
-          <input className="ap-input" value={name} onChange={e => setName(e.target.value)} placeholder={t('admin.groupNamePlaceholder')} style={{ marginBottom: '12px' }} autoFocus />
+          <input className="ap-input" aria-label={t('admin.groupName')} value={name} onChange={e => setName(e.target.value)} placeholder={t('admin.groupNamePlaceholder')} style={{ marginBottom: '12px' }} autoFocus />
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginBottom: '12px' }}>
             <div>
               <div style={LABEL_STYLE}>{t('admin.hexColor')}</div>
               <div style={{ display: 'flex', gap: '8px' }}>
-                <input type="color" value={color} onChange={e => setColor(e.target.value)} style={{ width: '44px', height: '44px', padding: 0, border: 'none', borderRadius: '8px', cursor: 'pointer' }} />
-                <input className="ap-input" value={color} onChange={e => setColor(e.target.value)} placeholder="#000000" />
+                <input type="color" aria-label={t('admin.hexColor')} value={color} onChange={e => setColor(e.target.value)} style={{ width: '44px', height: '44px', padding: 0, border: 'none', borderRadius: '8px', cursor: 'pointer' }} />
+                <input className="ap-input" aria-label={t('admin.hexColor')} value={color} onChange={e => setColor(e.target.value)} placeholder="#000000" />
               </div>
             </div>
             <div>
               <div style={LABEL_STYLE}>{t('admin.sortOrder')}</div>
-              <input type="number" className="ap-input" value={sortOrder} onChange={e => setSortOrder(e.target.value)} placeholder="10" />
+              <input type="number" className="ap-input" aria-label={t('admin.sortOrder')} value={sortOrder} onChange={e => setSortOrder(e.target.value)} placeholder="10" />
             </div>
           </div>
 
@@ -916,37 +926,37 @@ function RoleModal({ role, duplicateFrom, groups, onClose, onSave, onDelete }) {
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '10px', marginBottom: '12px' }}>
             <div>
               <div style={LABEL_STYLE}>{t('admin.stationCode')}</div>
-              <input className="ap-input" value={code} onChange={e => setCode(e.target.value.toUpperCase())} placeholder="PR" maxLength={6} autoFocus />
+              <input className="ap-input" aria-label={t('admin.stationCode')} value={code} onChange={e => setCode(e.target.value.toUpperCase())} placeholder="PR" maxLength={6} autoFocus />
             </div>
             <div>
               <div style={LABEL_STYLE}>{t('admin.stationGroup')}</div>
-              <select className="ap-input" value={groupId} onChange={e => setGroupId(e.target.value)}>
+              <select className="ap-input" aria-label={t('admin.stationGroup')} value={groupId} onChange={e => setGroupId(e.target.value)}>
                 {groups.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}
               </select>
             </div>
           </div>
 
           <div style={LABEL_STYLE}>{t('admin.stationNamePl')}</div>
-          <input className="ap-input" value={namePl} onChange={e => setNamePl(e.target.value)} placeholder="Pranie" style={{ marginBottom: '12px' }} />
+          <input className="ap-input" aria-label={t('admin.stationNamePl')} value={namePl} onChange={e => setNamePl(e.target.value)} placeholder="Pranie" style={{ marginBottom: '12px' }} />
 
           <div style={LABEL_STYLE}>{t('admin.stationNameDe')}</div>
-          <input className="ap-input" value={nameDe} onChange={e => setNameDe(e.target.value)} placeholder="Waschen" style={{ marginBottom: '12px' }} />
+          <input className="ap-input" aria-label={t('admin.stationNameDe')} value={nameDe} onChange={e => setNameDe(e.target.value)} placeholder="Waschen" style={{ marginBottom: '12px' }} />
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '10px', marginBottom: '12px' }}>
             <div>
               <div style={LABEL_STYLE}>{t('admin.hexColor')}</div>
               <div style={{ display: 'flex', gap: '8px' }}>
-                <input type="color" value={color} onChange={e => setColor(e.target.value)} style={{ width: '44px', height: '44px', padding: 0, border: 'none', borderRadius: '8px', cursor: 'pointer' }} />
-                <input className="ap-input" value={color} onChange={e => setColor(e.target.value)} placeholder="#000000" />
+                <input type="color" aria-label={t('admin.hexColor')} value={color} onChange={e => setColor(e.target.value)} style={{ width: '44px', height: '44px', padding: 0, border: 'none', borderRadius: '8px', cursor: 'pointer' }} />
+                <input className="ap-input" aria-label={t('admin.hexColor')} value={color} onChange={e => setColor(e.target.value)} placeholder="#000000" />
               </div>
             </div>
             <div>
               <div style={LABEL_STYLE}>{t('admin.stationTextColor')}</div>
-              <input type="color" value={textColor} onChange={e => setTextColor(e.target.value)} style={{ width: '44px', height: '44px', padding: 0, border: 'none', borderRadius: '8px', cursor: 'pointer' }} />
+              <input type="color" aria-label={t('admin.stationTextColor')} value={textColor} onChange={e => setTextColor(e.target.value)} style={{ width: '44px', height: '44px', padding: 0, border: 'none', borderRadius: '8px', cursor: 'pointer' }} />
             </div>
             <div>
               <div style={LABEL_STYLE}>{t('admin.sortOrder')}</div>
-              <input type="number" className="ap-input" value={sortOrder} onChange={e => setSortOrder(e.target.value)} placeholder="10" />
+              <input type="number" className="ap-input" aria-label={t('admin.sortOrder')} value={sortOrder} onChange={e => setSortOrder(e.target.value)} placeholder="10" />
             </div>
           </div>
 
@@ -1235,27 +1245,27 @@ function EmployeeModal({ employee, groups, monthLabel, monthStart, onClose, onSa
           </div>
 
           <div style={LABEL_STYLE}>{t('admin.employeeName')}</div>
-          <input className="ap-input" value={name} onChange={e => setName(e.target.value)} placeholder={t('admin.employeeNamePlaceholder')} style={{ marginBottom: '12px' }} autoFocus />
+          <input className="ap-input" aria-label={t('admin.employeeName')} value={name} onChange={e => setName(e.target.value)} placeholder={t('admin.employeeNamePlaceholder')} style={{ marginBottom: '12px' }} autoFocus />
 
           <div style={LABEL_STYLE}>{isProfileOnly ? t('admin.defaultGroup') : t('admin.groupThisMonth')}</div>
-          <select className="ap-input" value={groupName} onChange={e => setGroupName(e.target.value)} style={{ marginBottom: '12px' }}>
+          <select className="ap-input" aria-label={t(isProfileOnly ? 'admin.defaultGroup' : 'admin.groupThisMonth')} value={groupName} onChange={e => setGroupName(e.target.value)} style={{ marginBottom: '12px' }}>
             {groups.map(g => <option key={g.id} value={g.name}>{g.name}</option>)}
           </select>
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '10px', marginBottom: '12px' }}>
             <div>
               <div style={LABEL_STYLE}>{t('admin.contract')}</div>
-              <select className="ap-input" value={contractType} onChange={e => setContractType(e.target.value)}>
+              <select className="ap-input" aria-label={t('admin.contract')} value={contractType} onChange={e => setContractType(e.target.value)}>
                 {CONTRACT_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
               </select>
             </div>
             <div>
               <div style={LABEL_STYLE}>{isProfileOnly ? t('admin.defaultStart') : t('admin.startThisMonth')}</div>
-              <input className="ap-input" value={defaultStart} onChange={e => setDefaultStart(e.target.value)} placeholder="7" />
+              <input className="ap-input" aria-label={t(isProfileOnly ? 'admin.defaultStart' : 'admin.startThisMonth')} value={defaultStart} onChange={e => setDefaultStart(e.target.value)} placeholder="7" />
             </div>
             <div>
               <div style={LABEL_STYLE}>{isProfileOnly ? t('admin.defaultEnd') : t('admin.endThisMonth')}</div>
-              <input className="ap-input" value={defaultEnd} onChange={e => setDefaultEnd(e.target.value)} placeholder="15" />
+              <input className="ap-input" aria-label={t(isProfileOnly ? 'admin.defaultEnd' : 'admin.endThisMonth')} value={defaultEnd} onChange={e => setDefaultEnd(e.target.value)} placeholder="15" />
             </div>
           </div>
 
@@ -2551,7 +2561,7 @@ function PermissionsSection({ users }) {
 }
 
 export default function AdminDashboard() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { impersonate, isAdmin, sessionToken, user: currentUser } = useAuth();
   const [users, setUsers] = useState([]);
   const [employees, setEmployees] = useState([]);
@@ -2606,7 +2616,7 @@ export default function AdminDashboard() {
 
   const handleSaveUser = async (userId, name, role, car, employeeId) => {
     try {
-      await updateAdminUserProfile(sessionToken, userId, name, role, '', employeeId, car);
+      await updateAdminUserProfile(sessionToken, userId, name, role, editUser?.routes ?? '', employeeId, car);
     } catch (saveError) {
       toastError(t('admin.errSaveRole') + ' ' + saveError.message);
       return;
@@ -2619,14 +2629,13 @@ export default function AdminDashboard() {
     fetchUsers();
   };
 
-  const handleResetPassword = async (userId) => {
-    const { data, error } = await supabase.rpc('admin_reset_password', { p_session_token: sessionToken, p_user_id: userId });
-    if (error || data?.error) {
-      toastError(t('admin.errReset') + ' ' + (error?.message || data?.error));
-      return;
+  const handleIssuePasswordCode = async (userId) => {
+    const { data, error } = await supabase.rpc('admin_issue_password_setup_code', { p_session_token: sessionToken, p_user_id: userId });
+    if (error || !data?.code) {
+      toastError(t('admin.passwordCodeFailed'));
+      return null;
     }
-    toastSuccess(t('admin.passwordReset'));
-    fetchUsers();
+    return data.code;
   };
 
   const handleDeleteUser = async (userId) => {
@@ -2724,7 +2733,8 @@ export default function AdminDashboard() {
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
         {displayedUsers.map(u => (
-          <div
+          <button
+            type="button"
             key={u.id}
             onClick={() => setEditUser(u)}
             className="admin-user-card"
@@ -2736,11 +2746,14 @@ export default function AdminDashboard() {
               boxShadow: '0 1px 3px rgba(0, 0, 0, 0.02), 0 8px 24px rgba(0, 0, 0, 0.04)',
               display: 'flex', alignItems: 'center', justifyContent: 'space-between',
               cursor: 'pointer',
+              textAlign: 'left',
+              font: 'inherit',
+              color: 'var(--text-primary)',
               opacity: u.is_archived ? 0.75 : 1,
             }}
           >
-            <div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <span>
+              <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <span style={{ fontWeight: 600, fontSize: '15px' }}>{u.name}</span>
                 {u.is_archived && (
                   <span style={{
@@ -2752,40 +2765,40 @@ export default function AdminDashboard() {
                     {t('admin.archived')}
                   </span>
                 )}
-              </div>
-              <div style={{ fontSize: '12px', color: 'var(--text-tertiary)', marginTop: '2px' }}>
+              </span>
+              <span style={{ display: 'block', fontSize: '12px', color: 'var(--text-tertiary)', marginTop: '2px' }}>
                 @{u.username} · {roleLabel(t, u.role)}
-              </div>
+              </span>
               {u.is_archived && u.archived_at && (
-                <div style={{ fontSize: '11px', color: 'var(--text-tertiary)', marginTop: '3px' }}>
-                  {t('admin.archivedAt', { date: new Date(u.archived_at).toLocaleDateString('pl-PL') })}
-                  {u.archived_by ? ` · przez ${u.archived_by}` : ''}
-                </div>
+                <span style={{ display: 'block', fontSize: '11px', color: 'var(--text-tertiary)', marginTop: '3px' }}>
+                  {t('admin.archivedAt', { date: new Date(u.archived_at).toLocaleDateString(i18n.resolvedLanguage) })}
+                  {u.archived_by ? ` · ${u.archived_by}` : ''}
+                </span>
               )}
               {!u.is_archived && canAssignDriverSettings(u.role) && (
-                <div style={{ fontSize: '11px', color: u.employee_id ? '#25A244' : '#CC6600', marginTop: '4px', fontWeight: 600 }}>
+                <span style={{ display: 'block', fontSize: '11px', color: u.employee_id ? '#186A31' : '#9A4D00', marginTop: '4px', fontWeight: 600 }}>
                   {u.employee_id ? t('admin.linkedWithEmployee', { name: u.employee_name }) : t('admin.employeeLinkMissing')}
-                </div>
+                </span>
               )}
               {!u.is_archived && (
-                <div style={{ fontSize: '11px', color: u.privacy_notice_ack_version ? '#25A244' : '#CC6600', marginTop: '4px', fontWeight: 600 }}>
+                <span style={{ display: 'block', fontSize: '11px', color: u.privacy_notice_ack_version ? '#186A31' : '#9A4D00', marginTop: '4px', fontWeight: 600 }}>
                   {t('admin.rodo')}: {u.privacy_notice_ack_version ? t('admin.rodoConfirmed', { version: u.privacy_notice_ack_version }) : t('admin.rodoMissing')}
-                </div>
+                </span>
               )}
-            </div>
-            <div style={{
+            </span>
+            <span style={{
               fontSize: '11px', fontWeight: 600, padding: '3px 8px', borderRadius: '6px',
               background: u.is_archived
                 ? 'rgba(142,142,147,0.15)'
                 : u.has_password ? 'rgba(52,199,89,0.12)' : 'rgba(255,149,0,0.12)',
               color: u.is_archived
                 ? '#8E8E93'
-                : u.has_password ? '#25A244' : '#CC6600',
+                : u.has_password ? '#186A31' : '#9A4D00',
               flexShrink: 0,
             }}>
               {u.is_archived ? t('admin.archived') : u.has_password ? t('admin.active') : t('admin.noPassword')}
-            </div>
-          </div>
+            </span>
+          </button>
         ))}
         {displayedUsers.length === 0 && (
           <div style={{
@@ -2810,7 +2823,7 @@ export default function AdminDashboard() {
           isCurrentUser={currentUser?.id === editUser.id}
           onClose={() => setEditUser(null)}
           onSave={handleSaveUser}
-          onResetPassword={handleResetPassword}
+          onIssuePasswordCode={handleIssuePasswordCode}
           onDelete={handleDeleteUser}
           onArchive={handleArchiveUser}
           onImpersonate={() => handleImpersonate(editUser.id)}

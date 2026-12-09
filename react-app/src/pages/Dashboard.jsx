@@ -135,6 +135,7 @@ export default function Dashboard() {
     ['schedule', '/schedule'], ['clients', '/clients'], ['route', '/route'],
     ['map', '/map'],
     ['wash', '/wash'], ['warehouse', '/warehouse'], ['history', '/history'],
+    ['route_plan', '/route-plan'], ['live_routes', '/routes'], ['work_schedule', '/grafik'], ['costs', '/costs'], ['admin', '/admin'],
   ].find(([module]) => module === 'panel' || canViewModule(module) || (module === 'map' && isDriver))?.[1] || '/rodo';
 
   const handleStopImpersonating = async () => {

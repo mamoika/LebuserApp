@@ -4,6 +4,7 @@ import i18n, { SUPPORTED_LANGUAGES } from '../i18n/index.js';
 import { setSentryUser, clearSentryUser } from '../lib/sentry';
 import { getSessionDeviceInfo } from '../lib/deviceInfo';
 import { MODULE_ACCESS, normalizeModuleAccess } from '../lib/modulePermissions';
+import { scheduleSessionExpiry } from '../lib/sessionExpiry';
 
 const applyLanguage = (lang) => {
   if (lang && SUPPORTED_LANGUAGES.includes(lang) && i18n.language !== lang) {
@@ -17,7 +18,6 @@ export const useAuth = () => useContext(AuthContext);
 const STORAGE_KEY = 'lebuser_user';
 const BACKUP_KEY  = 'lebuser_admin_backup'; // kopia sesji admina podczas impersonacji
 const KIOSK_DEVICE_KEY = 'lebuser_kiosk_device';
-const MAX_SESSION_TIMEOUT_MS = 24 * 60 * 60 * 1000;
 export const PRIVACY_NOTICE_VERSION = 'privacy_notice_v1';
 
 const loadModuleAccess = async (sessionToken, role, username, fallback = null) => {
@@ -163,35 +163,22 @@ export const AuthProvider = ({ children }) => {
   }, [attachDeviceInfo, user?.kiosk_mode, user?.session_token]);
 
   useEffect(() => {
-    if (!user?.session_expires_at) return undefined;
-    const expiresAt = Date.parse(user.session_expires_at);
-    if (!Number.isFinite(expiresAt)) return undefined;
+    const token = user?.session_token;
+    return scheduleSessionExpiry(user?.session_expires_at, () => {
+      if (sessionTokenRef.current === token) clearSession();
+    });
+  }, [clearSession, user?.session_expires_at, user?.session_token]);
 
-    const msUntilExpiry = expiresAt - Date.now();
-    if (msUntilExpiry <= 0) {
-      clearSession();
-      return undefined;
-    }
-
-    const timeoutId = window.setTimeout(() => {
-      clearSession();
-    }, Math.min(msUntilExpiry, MAX_SESSION_TIMEOUT_MS));
-    return () => window.clearTimeout(timeoutId);
-  }, [clearSession, user?.session_expires_at]);
-
-  const checkUsername = async (username) => {
-    const { data, error } = await supabase.rpc('check_username', { p_username: username });
-    if (error) return { error: error.message };
-    return data;
-  };
-
-  const setFirstPassword = async (username, password) => {
-    const { data, error } = await supabase.rpc('set_first_password', {
+  const setPasswordWithCode = async (username, code, password) => {
+    const { data, error } = await supabase.rpc('set_password_with_code', {
       p_username: username,
+      p_code: code,
       p_password: password,
     });
-    if (error) return { error: error.message };
-    return data;
+    if (data?.error === 'invalid_password_setup_code') return { error: i18n.t('auth.invalidSetupCode') };
+    if (data?.error === 'invalid_new_password') return { error: i18n.t('auth.passwordSetupRequirements') };
+    if (error || !data?.ok) return { error: i18n.t('auth.requestFailed') };
+    return { ok: true };
   };
 
   const login = async (username, password) => {
@@ -199,8 +186,8 @@ export const AuthProvider = ({ children }) => {
       p_username: username,
       p_password: password,
     });
-    if (error) return { error: error.message };
-    if (data?.error) return { error: data.error };
+    if (error) return { error: i18n.t('auth.requestFailed') };
+    if (!data?.session_token) return { error: i18n.t('auth.invalidCredentials') };
 
     const userData = {
       id: data.id,
@@ -215,7 +202,6 @@ export const AuthProvider = ({ children }) => {
       session_expires_at: data.session_expires_at,
     };
     userData.module_access = await loadModuleAccess(data.session_token, data.role, data.username);
-    await attachDeviceInfo(data.session_token);
     storeUser(userData);
     applyLanguage(data.language);
     return { ok: true };
@@ -356,19 +342,24 @@ export const AuthProvider = ({ children }) => {
   }, [user?.session_token]);
 
   const acknowledgePrivacyNotice = async (version = PRIVACY_NOTICE_VERSION) => {
+    const token = user?.session_token;
     const { data, error } = await supabase.rpc('acknowledge_privacy_notice', {
-      p_session_token: user?.session_token || null,
+      p_session_token: token || null,
       p_version: version,
     });
     if (error) return { error: error.message };
     if (data?.error) return { error: data.error };
 
-    const nextUser = {
-      ...user,
-      privacy_notice_ack_at: data.privacy_notice_ack_at,
-      privacy_notice_ack_version: data.privacy_notice_ack_version,
-    };
-    storeUser(nextUser);
+    setUser(previous => {
+      if (!previous || previous.session_token !== token || sessionTokenRef.current !== token) return previous;
+      const next = {
+        ...previous,
+        privacy_notice_ack_at: data.privacy_notice_ack_at,
+        privacy_notice_ack_version: data.privacy_notice_ack_version,
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      return next;
+    });
     return { ok: true };
   };
 
@@ -429,8 +420,7 @@ export const AuthProvider = ({ children }) => {
       kioskLogin,
       switchKioskUser,
       kioskDevice: readKioskDevice(),
-      checkUsername,
-      setFirstPassword,
+      setPasswordWithCode,
       impersonate,
       stopImpersonating,
       acknowledgePrivacyNotice,

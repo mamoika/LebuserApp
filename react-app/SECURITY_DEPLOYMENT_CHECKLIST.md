@@ -1,5 +1,49 @@
 # Security Deployment Checklist
 
+## Release Review — 2026-12-09
+
+Vercel was serving commit `2fac767`. The production Supabase catalog was
+missing these migrations' entry points. Verify each migration on staging before
+applying it to the live database.
+
+| Feature | Migration | Verification |
+| --- | --- | --- |
+| Vehicle sharing | `db/migrations/20261127140000_shared_route_plan_vehicles.sql` | Plan two shifts with the same vehicle. Only one course can use it at the same time. |
+| Repacking loose laundry | `db/migrations/20261201120000_repack_loose_laundry.sql` | Repack a ready loose batch and verify the replacement trolley history. |
+| Painting a whole shift | `db/migrations/20261204113000_paint_timeline_shift.sql` | Apply a role across a saved shift and reload the timeline. |
+| Weekly route visit points | `db/migrations/20261204120000_weekly_route_visit_points.sql` | Save selected visit points and verify them in the course after departure. |
+| Warehouse carton layouts | `db/migrations/warehouse_carton_layouts.sql` | Save and reopen a multi-layer layout, then confirm that a stock move marks it for reconciliation. |
+
+The vehicle migration creates a unique index for running courses. Before
+applying it, confirm that there are no running courses sharing a vehicle. The
+weekly visit migration rewrites installed course functions and checks their
+definitions before doing so. Verify compatibility after applying the vehicle
+migration and before applying the weekly visit migration.
+
+Current authentication and table-access rollout order
+
+1. Apply `db/migrations/20261209100000_require_valid_login_password.sql`. Check
+   normal sign-in and rejection of missing or invalid credentials.
+2. Verify course, laundry and WinWash reads through RPCs and the gateway's
+   `service_role` telemetry. Apply
+   `db/migrations/20261209104500_revoke_operational_table_access.sql` and repeat
+   those checks. Check that the scheduled start job still runs and that a
+   handover transfers the loaded entries through the session-protected RPC.
+   Confirm that anon no longer has direct access to course rows.
+3. Apply `db/migrations/20261209101500_password_setup_codes.sql` with the frontend
+   release. Administrators issue a 24-hour code from the account editor. On
+   redemption the new password is saved and existing sessions are revoked.
+   Verify new and existing accounts, expired codes and kiosk sign-in.
+4. Confirm the new frontend is live before applying
+   `db/migrations/20261209103000_revoke_public_username_lookup.sql`.
+
+The repository includes historical SQL snapshots and migrations with names that
+do not match the live history. Apply the specific verified files rather than
+replaying the directory against production.
+
+Verify that the Vercel build of the driver-card API uses the Go version from
+`go.mod`, then exercise a card preview and detail download on staging.
+
 Use this order to avoid breaking the live app.
 
 ## Phase 1: Add RPCs
