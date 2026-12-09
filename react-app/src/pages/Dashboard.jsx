@@ -34,7 +34,6 @@ const DriverRouteCardMock = lazyView(() => import('../components/mockups/DriverR
 const PAGE_KEYS = {
   '/': 'home',
   '/schedule': 'home',
-  '/tunnel': 'tunnel',
   '/route': 'route',
   '/routes': 'routes',
   '/clients': 'clients',

@@ -165,9 +165,3 @@ export function getBlockingPickedLaundry(sessionToken) {
     p_session_token: sessionToken,
   });
 }
-
-export function getTunnelBags(sessionToken) {
-  return callReadRpc('get_tunnel_bags', {
-    p_session_token: sessionToken,
-  });
-}

@@ -24,8 +24,7 @@ Current authentication and table-access rollout order
 
 1. Apply `db/migrations/20261209100000_require_valid_login_password.sql`. Check
    normal sign-in and rejection of missing or invalid credentials.
-2. Verify course, laundry and WinWash reads through RPCs and the gateway's
-   `service_role` telemetry. Apply
+2. Verify course and laundry reads through RPCs. Apply
    `db/migrations/20261209104500_revoke_operational_table_access.sql` and repeat
    those checks. Check that the scheduled start job still runs and that a
    handover transfers the loaded entries through the session-protected RPC.
@@ -181,7 +180,7 @@ After deploying the frontend that uses it, verify:
 - Clients/routes can still block deletion when a client has history.
 - Driver route view loads active/planned/history trips, default car, KM
   resolved state and the blocking picked-laundry guard.
-- Wash/WinWash view loads tunnel bags through `get_tunnel_bags`.
+- The laundry view loads batches and trolley status.
 - Schedule, map, clients/routes, history and logs still load through the
   earlier read RPCs.
 - Realtime refreshes still work for schedule/driver route views, or the team

@@ -4,6 +4,10 @@ Log istotnych zmian w projekcie (po ludzku). Najnowsze na górze.
 Pełny, techniczny zapis każdej zmiany jest w historii Git (`git log`); tutaj
 trzymamy czytelne podsumowania, w tym rzeczy spoza kodu (Vercel, Sentry, decyzje).
 
+## 2026-12-09
+
+- Usunięto WinWash, aplikację stacji Windows, prototyp i integrację z panelem webowym.
+
 ## 2026-07-31
 
 ### Ruchy kartonów według klientów (react-app)
@@ -48,4 +52,4 @@ trzymamy czytelne podsumowania, w tym rzeczy spoza kodu (Vercel, Sentry, decyzje
 ### Sprzątanie repozytorium
 - Commit `c3ca592`: nieużywane pliki przeniesione do `old/` (prototyp gatewaya
   `gateway/Lebuser.TunnelGateway/`, `dist_vercel.js`, `test_render.js`,
-  skrypty z `react-app/`). Aktywny gateway to `Lebuser.TunnelGateway/` w roocie.
+  skrypty z `react-app/`).

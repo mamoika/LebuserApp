@@ -126,7 +126,7 @@ After the write-hardening SQL run, live verification showed:
 - Added remaining read-hardening RPC migration:
   `db/migrations/remaining_read_rpc.sql`. Updated the remaining frontend
   reads in admin users/groups/employees, work schedule, timeline, costs,
-  driver route runtime data, WinWash bag status and client delete checks to
+  driver route runtime data and client delete checks to
   use session-token RPCs.
 - Replaced `get_app_data` in `remaining_read_rpc.sql` with a role-scoped
   version: regular drivers receive route/client/entry/receipt data limited to
