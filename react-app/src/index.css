@@ -5443,14 +5443,20 @@ select.ap-input {
 }
 
 .auth-mode-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   min-height: 36px;
   background: none;
   border: none;
   color: var(--text-secondary);
   font: inherit;
   font-size: 13px;
+  text-decoration: none;
   cursor: pointer;
 }
+
+.auth-mode-button:hover { text-decoration: underline; }
 
 .auth-submit {
   width: 100%;

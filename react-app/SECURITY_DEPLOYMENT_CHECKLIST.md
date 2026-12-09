@@ -30,9 +30,10 @@ Current authentication and table-access rollout order
    handover transfers the loaded entries through the session-protected RPC.
    Confirm that anon no longer has direct access to course rows.
 3. Apply `db/migrations/20261209101500_password_setup_codes.sql` with the frontend
-   release. Administrators issue a 24-hour code from the account editor. On
-   redemption the new password is saved and existing sessions are revoked.
-   Verify new and existing accounts, expired codes and kiosk sign-in.
+   release. Administrators copy a one-time password setup link from the account
+   editor. The link expires after 24 hours. Redemption saves the new password
+   and revokes existing sessions. Verify new and existing accounts, expired
+   links, previously issued codes and kiosk sign-in.
 4. Confirm the new frontend is live before applying
    `db/migrations/20261209103000_revoke_public_username_lookup.sql`.
 5. After the frontend release that removes WinWash, apply

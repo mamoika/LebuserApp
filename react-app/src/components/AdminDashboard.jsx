@@ -6,6 +6,7 @@ import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
 import { supabase } from '../lib/supabaseClient';
 import { toastError, toastSuccess } from '../lib/toast';
 import { useAuth } from '../context/AuthContext';
+import { createPasswordSetupLink } from '../lib/passwordSetupLink';
 import { VEHICLES, vehicleEndColumn } from '../lib/vehicles';
 import { archiveAdminUser, getAdminKioskDevices, getAdminUserModulePermissions, pruneUserSessions, renameAdminKioskDevice, revokeAdminKioskDevice, revokeUserSession, saveAdminUserModulePermissions, saveDriverCardSettings, updateAdminUserProfile, upsertAppSetting } from '../lib/adminRpc';
 import { getLogsPage } from '../lib/logsRpc';
@@ -520,7 +521,8 @@ function EditUserModal({ user, employees, defaultCar, isCurrentUser, onClose, on
   const [employeeId, setEmployeeId] = useState(user.employee_id || '');
   const [saving, setSaving] = useState(false);
   const [issuingCode, setIssuingCode] = useState(false);
-  const [passwordCode, setPasswordCode] = useState('');
+  const [passwordSetupLink, setPasswordSetupLink] = useState('');
+  const [copyStatus, setCopyStatus] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [confirmArchive, setConfirmArchive] = useState(false);
   const [archiving, setArchiving] = useState(false);
@@ -531,13 +533,24 @@ function EditUserModal({ user, employees, defaultCar, isCurrentUser, onClose, on
     setSaving(false);
   };
 
-  const handleIssuePasswordCode = async () => {
+  const handleCreatePasswordSetupLink = async () => {
     setIssuingCode(true);
+    setPasswordSetupLink('');
+    setCopyStatus('');
     try {
       const code = await onIssuePasswordCode(user.id);
-      if (code) setPasswordCode(code);
+      if (code) setPasswordSetupLink(createPasswordSetupLink(window.location.origin, user.username, code));
     } finally {
       setIssuingCode(false);
+    }
+  };
+
+  const copyPasswordSetupLink = async () => {
+    try {
+      await navigator.clipboard.writeText(passwordSetupLink);
+      setCopyStatus('copied');
+    } catch {
+      setCopyStatus('manual');
     }
   };
 
@@ -637,6 +650,7 @@ function EditUserModal({ user, employees, defaultCar, isCurrentUser, onClose, on
 
           <div style={{
             display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+            flexWrap: 'wrap', gap: '8px',
             padding: '12px 14px', background: '#fff', borderRadius: '13px',
             marginBottom: '16px', boxShadow: '0 0 0 0.5px rgba(0,0,0,0.08)',
           }}>
@@ -649,25 +663,31 @@ function EditUserModal({ user, employees, defaultCar, isCurrentUser, onClose, on
             {!user.is_archived && (
               <button
                 type="button"
-                onClick={handleIssuePasswordCode}
+                onClick={handleCreatePasswordSetupLink}
                 disabled={issuingCode || archiving || saving}
                 style={{
-                  background: 'rgba(255,59,48,0.1)', color: '#FF3B30',
+                  background: 'var(--accent-light)', color: 'var(--accent)',
                   border: 'none', borderRadius: '8px', padding: '6px 12px',
                   fontSize: '12px', fontWeight: 600, cursor: 'pointer',
                   flexShrink: 0,
                 }}
               >
-                {issuingCode ? t('common.saving') : t('admin.issuePasswordCode')}
+                {issuingCode ? t('common.saving') : t('admin.createPasswordSetupLink')}
               </button>
             )}
           </div>
-          {passwordCode && (
-            <label style={{ display: 'block', marginBottom: '16px' }}>
-              {t('admin.passwordCodeHelp')}
-              <input className="ap-input" readOnly value={passwordCode}
-                onFocus={event => event.currentTarget.select()} />
-            </label>
+          {passwordSetupLink && (
+            <div style={{ marginBottom: '16px' }}>
+              <p style={{ fontSize: '13px', color: 'var(--text-secondary)', margin: '0 0 8px' }}>{t('admin.passwordSetupLinkHelp')}</p>
+              <button type="button" className="ap-btn ap-btn-secondary" onClick={copyPasswordSetupLink}>
+                {t('admin.copyPasswordSetupLink')}
+              </button>
+              {copyStatus === 'copied' && <p className="auth-hint" role="status">{t('admin.passwordSetupLinkCopied')}</p>}
+              {copyStatus === 'manual' && (
+                <input className="ap-input" aria-label={t('admin.passwordSetupLink')} readOnly value={passwordSetupLink}
+                  onFocus={event => event.currentTarget.select()} />
+              )}
+            </div>
           )}
 
           <div className="ap-btn-group">
@@ -2632,7 +2652,7 @@ export default function AdminDashboard() {
   const handleIssuePasswordCode = async (userId) => {
     const { data, error } = await supabase.rpc('admin_issue_password_setup_code', { p_session_token: sessionToken, p_user_id: userId });
     if (error || !data?.code) {
-      toastError(t('admin.passwordCodeFailed'));
+      toastError(t('admin.passwordSetupLinkFailed'));
       return null;
     }
     return data.code;

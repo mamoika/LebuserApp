@@ -5,6 +5,9 @@ import './index.css'
 import i18n from './i18n/index.js'
 import { initSentry, captureError } from './lib/sentry'
 import { setupChunkReload } from './lib/chunkReload'
+import { readPasswordSetupLink } from './lib/passwordSetupLink'
+
+const initialPasswordSetup = readPasswordSetupLink(window.location, window.history)
 
 // Inicjalizacja monitoringu błędów. No-op bez VITE_SENTRY_DSN.
 initSentry()
@@ -41,7 +44,7 @@ class ErrorBoundary extends React.Component {
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <ErrorBoundary>
-      <App />
+      <App initialPasswordSetup={initialPasswordSetup} />
     </ErrorBoundary>
   </React.StrictMode>,
 )

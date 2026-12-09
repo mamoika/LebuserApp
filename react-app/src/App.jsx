@@ -1,9 +1,10 @@
-import { Fragment, useEffect } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import LoginPage from './pages/Login';
 import Dashboard from './pages/Dashboard';
 import KioskLogin from './pages/KioskLogin';
+import { PASSWORD_SETUP_PATH } from './lib/passwordSetupLink';
 
 const ProtectedRoute = ({ children }) => {
   const { user, kioskDevice } = useAuth();
@@ -92,8 +93,9 @@ function useModalScrollLock() {
   }, []);
 }
 
-function App() {
+function App({ initialPasswordSetup }) {
   useModalScrollLock();
+  const [passwordSetup, setPasswordSetup] = useState(initialPasswordSetup);
 
   return (
     <AuthProvider>
@@ -104,6 +106,9 @@ function App() {
             <PublicRoute>
               <LoginPage />
             </PublicRoute>
+          } />
+          <Route path={PASSWORD_SETUP_PATH} element={
+            <LoginPage setup initialSetup={passwordSetup} onExitSetup={() => setPasswordSetup(null)} />
           } />
           <Route path="/register" element={<Navigate to="/login" replace />} />
           <Route path="/*" element={
