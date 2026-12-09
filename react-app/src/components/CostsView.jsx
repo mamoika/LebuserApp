@@ -1673,7 +1673,7 @@ function WaterfallCard({ cur, prev }) {
                     textAnchor="middle"
                     fontSize={valueFont}
                     fontWeight="700"
-                    fontVariantNumeric="tabular-nums"
+                    style={{ fontVariantNumeric: 'tabular-nums' }}
                     fill={isEdge ? IOS_THEME.textPrimary : (isGood ? IOS_THEME.successText : IOS_THEME.dangerText)}
                   >
                     {lbl}
@@ -1749,7 +1749,7 @@ function MultiMonthTrend({ months, targetCostPerKg = null }) {
           textAnchor="end"
           fontSize="11"
           fontWeight="700"
-          fontVariantNumeric="tabular-nums"
+          style={{ fontVariantNumeric: 'tabular-nums' }}
           fill="#D97706"
         >
           {FMT3(target)}
@@ -1789,9 +1789,9 @@ function MultiMonthTrend({ months, targetCostPerKg = null }) {
                   textAnchor="middle"
                   fontSize={valueFont}
                   fontWeight="800"
-                  fontVariantNumeric="tabular-nums"
                   fill={isCurrent ? IOS_THEME.accent : IOS_THEME.textPrimary}
                   style={{
+                    fontVariantNumeric: 'tabular-nums',
                     paintOrder: 'stroke fill',
                     stroke: '#FFFFFF',
                     strokeWidth: '4px',
@@ -1817,7 +1817,7 @@ function MultiMonthTrend({ months, targetCostPerKg = null }) {
                 textAnchor="middle"
                 fontSize={kgFont}
                 fontWeight="500"
-                fontVariantNumeric="tabular-nums"
+                style={{ fontVariantNumeric: 'tabular-nums' }}
                 fill={IOS_THEME.textTertiary}
               >
                 {p.kg > 0 ? (compact && p.kg >= 10000 ? `${FMT1(p.kg / 1000)} t` : `${FMT0(p.kg)} kg`) : '—'}
