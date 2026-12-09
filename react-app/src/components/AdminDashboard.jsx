@@ -513,7 +513,7 @@ function AddUserModal({ onClose, onSave }) {
   );
 }
 
-function EditUserModal({ user, employees, defaultCar, isCurrentUser, onClose, onSave, onIssuePasswordCode, onDelete, onArchive, onImpersonate }) {
+function EditUserModal({ user, employees, defaultCar, isCurrentUser, onClose, onSave, onOpenFirstPassword, onIssuePasswordCode, onDelete, onArchive, onImpersonate }) {
   const { t } = useTranslation();
   const [name, setName] = useState(user.name);
   const [role, setRole] = useState(user.role);
@@ -526,6 +526,7 @@ function EditUserModal({ user, employees, defaultCar, isCurrentUser, onClose, on
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [confirmArchive, setConfirmArchive] = useState(false);
   const [archiving, setArchiving] = useState(false);
+  const canOpenFirstPassword = !user.has_password && ['viewer', 'driver', 'tunnel', 'packer'].includes(user.role);
 
   const handleSave = async () => {
     setSaving(true);
@@ -533,11 +534,15 @@ function EditUserModal({ user, employees, defaultCar, isCurrentUser, onClose, on
     setSaving(false);
   };
 
-  const handleCreatePasswordSetupLink = async () => {
+  const handlePasswordSetup = async () => {
     setIssuingCode(true);
     setPasswordSetupLink('');
     setCopyStatus('');
     try {
+      if (canOpenFirstPassword) {
+        await onOpenFirstPassword(user.id);
+        return;
+      }
       const code = await onIssuePasswordCode(user.id);
       if (code) setPasswordSetupLink(createPasswordSetupLink(window.location.origin, user.username, code));
     } finally {
@@ -663,7 +668,7 @@ function EditUserModal({ user, employees, defaultCar, isCurrentUser, onClose, on
             {!user.is_archived && (
               <button
                 type="button"
-                onClick={handleCreatePasswordSetupLink}
+                onClick={handlePasswordSetup}
                 disabled={issuingCode || archiving || saving}
                 style={{
                   background: 'var(--accent-light)', color: 'var(--accent)',
@@ -672,7 +677,7 @@ function EditUserModal({ user, employees, defaultCar, isCurrentUser, onClose, on
                   flexShrink: 0,
                 }}
               >
-                {issuingCode ? t('common.saving') : t('admin.createPasswordSetupLink')}
+                {t(issuingCode ? 'common.saving' : canOpenFirstPassword ? 'admin.openFirstPasswordSetup' : 'admin.createPasswordSetupLink')}
               </button>
             )}
           </div>
@@ -2621,7 +2626,7 @@ export default function AdminDashboard() {
   if (!isAdmin) return <div style={{ padding: '40px', textAlign: 'center' }}>{t('admin.noAccess')}</div>;
 
   const handleAddUser = async (username, name, role) => {
-    const { data, error } = await supabase.rpc('admin_create_user', {
+    const { data, error } = await supabase.rpc('admin_create_user_with_first_password_setup', {
       p_session_token: sessionToken,
       p_username: username,
       p_name: name,
@@ -2656,6 +2661,18 @@ export default function AdminDashboard() {
       return null;
     }
     return data.code;
+  };
+
+  const handleOpenFirstPassword = async userId => {
+    const { data, error } = await supabase.rpc('admin_open_first_password_setup', {
+      p_session_token: sessionToken,
+      p_user_id: userId,
+    });
+    if (error || !data?.ok) {
+      toastError(t('admin.firstPasswordSetupFailed'));
+      return;
+    }
+    toastSuccess(t('admin.firstPasswordSetupOpened'));
   };
 
   const handleDeleteUser = async (userId) => {
@@ -2843,6 +2860,7 @@ export default function AdminDashboard() {
           isCurrentUser={currentUser?.id === editUser.id}
           onClose={() => setEditUser(null)}
           onSave={handleSaveUser}
+          onOpenFirstPassword={handleOpenFirstPassword}
           onIssuePasswordCode={handleIssuePasswordCode}
           onDelete={handleDeleteUser}
           onArchive={handleArchiveUser}

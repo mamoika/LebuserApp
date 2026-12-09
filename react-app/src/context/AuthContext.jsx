@@ -169,17 +169,30 @@ export const AuthProvider = ({ children }) => {
     });
   }, [clearSession, user?.session_expires_at, user?.session_token]);
 
-  const setPasswordWithCode = async (username, code, password) => {
-    const { data, error } = await supabase.rpc('set_password_with_code', {
-      p_username: username,
-      p_code: code,
-      p_password: password,
-    });
+  const getLoginStep = async username => {
+    const { data, error } = await supabase.rpc('get_login_step', { p_username: username });
+    // Keep ordinary sign-in usable while the database and frontend are deployed.
+    if (error?.code === 'PGRST202') return { firstPassword: false };
+    if (error) return { error: i18n.t('auth.requestFailed') };
+    return { firstPassword: data?.first_password === true };
+  };
+
+  const savePassword = async (rpc, values) => {
+    const { data, error } = await supabase.rpc(rpc, values);
     if (data?.error === 'invalid_password_setup_code') return { error: i18n.t('auth.invalidSetupCode') };
     if (data?.error === 'invalid_new_password') return { error: i18n.t('auth.passwordSetupRequirements') };
+    if (data?.error === 'first_password_unavailable') return { error: i18n.t('auth.firstPasswordUnavailable') };
     if (error || !data?.ok) return { error: i18n.t('auth.requestFailed') };
     return { ok: true };
   };
+
+  const setFirstPassword = (username, password) => savePassword('set_new_account_password', {
+    p_username: username, p_password: password,
+  });
+
+  const setPasswordWithCode = (username, code, password) => savePassword('set_password_with_code', {
+    p_username: username, p_code: code, p_password: password,
+  });
 
   const login = async (username, password) => {
     const { data, error } = await supabase.rpc('login_user', {
@@ -420,6 +433,8 @@ export const AuthProvider = ({ children }) => {
       kioskLogin,
       switchKioskUser,
       kioskDevice: readKioskDevice(),
+      getLoginStep,
+      setFirstPassword,
       setPasswordWithCode,
       impersonate,
       stopImpersonating,

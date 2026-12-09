@@ -40,6 +40,11 @@ Current authentication and table-access rollout order
    `db/migrations/20261209110000_retire_winwash_telemetry.sql`. Confirm that
    the old station tables are in the private schema, Realtime no longer
    publishes them, and the laundry workflow still uses its existing RPCs.
+6. Apply `db/migrations/20261209120000_first_password_setup_windows.sql` before
+   releasing the username-first frontend. New staff accounts have 15 minutes
+   to set their first password. Administrators can reopen setup for a staff
+   account that has no password. Verify expiration, reuse and ordinary sign-in.
+   Password resets and the first password for administrative roles use a one-time link.
 
 The repository includes historical SQL snapshots and migrations with names that
 do not match the live history. Apply the specific verified files rather than

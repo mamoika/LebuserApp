@@ -9,9 +9,10 @@ import logoImg from '../assets/logo-icon.png';
 
 export default function LoginPage({ setup = false, initialSetup = null, onExitSetup }) {
   const { t } = useTranslation();
-  const { setPasswordWithCode, login } = useAuth();
+  const { getLoginStep, setFirstPassword, setPasswordWithCode, login } = useAuth();
   const { state } = useLocation();
   const navigate = useNavigate();
+  const [phase, setPhase] = useState(setup ? 'code' : 'username');
   const [passwordSaved, setPasswordSaved] = useState(false);
   const [username, setUsername] = useState(initialSetup?.username ?? state?.username ?? '');
   const [code, setCode] = useState(initialSetup?.code ?? '');
@@ -19,8 +20,10 @@ export default function LoginPage({ setup = false, initialSetup = null, onExitSe
   const [confirmation, setConfirmation] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const settingPassword = setup && !passwordSaved;
-  const fromLink = settingPassword && Boolean(initialSetup);
+  const usernameStep = phase === 'username';
+  const codeStep = phase === 'code';
+  const settingPassword = phase === 'first-password' || codeStep;
+  const fromLink = codeStep && Boolean(initialSetup);
 
   const handleSubmit = async event => {
     event.preventDefault();
@@ -37,13 +40,22 @@ export default function LoginPage({ setup = false, initialSetup = null, onExitSe
     setLoading(true);
     setError('');
     try {
+      if (usernameStep) {
+        const result = await getLoginStep(username.trim());
+        if (result.error) setError(result.error);
+        else setPhase(result.firstPassword ? 'first-password' : 'password');
+        return;
+      }
       if (settingPassword) {
-        const result = await setPasswordWithCode(username.trim(), code, password);
+        const result = codeStep
+          ? await setPasswordWithCode(username.trim(), code, password)
+          : await setFirstPassword(username.trim(), password);
         if (result.error) {
           setError(result.error);
           return;
         }
         setPasswordSaved(true);
+        setPhase('password');
         setCode('');
         setConfirmation('');
         onExitSetup?.();
@@ -56,6 +68,14 @@ export default function LoginPage({ setup = false, initialSetup = null, onExitSe
     } finally {
       setLoading(false);
     }
+  };
+
+  const changeUsername = () => {
+    setPhase('username');
+    setPassword('');
+    setConfirmation('');
+    setPasswordSaved(false);
+    setError('');
   };
 
   return (
@@ -80,15 +100,16 @@ export default function LoginPage({ setup = false, initialSetup = null, onExitSe
         {error && <div className="auth-error" role="alert">{error}</div>}
         {passwordSaved && !loading && <p className="auth-hint" role="status">{t('auth.passwordSaved')}</p>}
 
-        <form onSubmit={handleSubmit} className="auth-form" aria-busy={loading}>
+        <form key={phase} onSubmit={handleSubmit} className="auth-form" aria-busy={loading}>
           <div className="auth-field">
             <label htmlFor="auth-username">{t('auth.login')}</label>
             <input id="auth-username" name="username" value={username}
               onChange={event => setUsername(event.target.value)} required autoComplete="username"
               autoCapitalize="none" spellCheck={false} placeholder={t('auth.loginPlaceholder')}
-              disabled={loading} readOnly={fromLink} autoFocus={!fromLink} />
+              disabled={loading} readOnly={!usernameStep && (!codeStep || fromLink)}
+              autoFocus={usernameStep || (codeStep && !fromLink)} />
           </div>
-          {settingPassword && !fromLink && (
+          {codeStep && !fromLink && (
             <div className="auth-field">
               <label htmlFor="auth-setup-code">{t('auth.setupCode')}</label>
               <input id="auth-setup-code" name="setup-code" value={code}
@@ -97,14 +118,17 @@ export default function LoginPage({ setup = false, initialSetup = null, onExitSe
               <span id="auth-setup-hint" className="auth-hint">{t('auth.setPasswordHint')}</span>
             </div>
           )}
-          <div className="auth-field">
-            <label htmlFor="auth-password">{t(settingPassword ? 'auth.newPassword' : 'auth.password')}</label>
-            <input id="auth-password" name="password" type="password" value={password}
-              onChange={event => setPassword(event.target.value)} required
-              autoComplete={settingPassword ? 'new-password' : 'current-password'}
-              aria-describedby={settingPassword ? 'auth-password-hint' : undefined} disabled={loading} autoFocus={fromLink} />
-            {settingPassword && <span id="auth-password-hint" className="auth-hint">{t('auth.passwordSetupRequirements')}</span>}
-          </div>
+          {!usernameStep && (
+            <div className="auth-field">
+              <label htmlFor="auth-password">{t(settingPassword ? 'auth.newPassword' : 'auth.password')}</label>
+              <input id="auth-password" name="password" type="password" value={password}
+                onChange={event => setPassword(event.target.value)} required
+                autoComplete={settingPassword ? 'new-password' : 'current-password'}
+                aria-describedby={settingPassword ? 'auth-password-hint' : undefined}
+                disabled={loading} autoFocus={!codeStep || fromLink} />
+              {settingPassword && <span id="auth-password-hint" className="auth-hint">{t('auth.passwordSetupRequirements')}</span>}
+            </div>
+          )}
           {settingPassword && (
             <div className="auth-field">
               <label htmlFor="auth-password-confirmation">{t('auth.repeatPassword')}</label>
@@ -113,18 +137,25 @@ export default function LoginPage({ setup = false, initialSetup = null, onExitSe
                 required autoComplete="new-password" disabled={loading} />
             </div>
           )}
-          <button type="submit" disabled={loading} className="auth-submit">
-            {t(settingPassword
-              ? (loading ? 'common.saving' : 'auth.setPasswordAndLogin')
-              : (loading ? 'auth.signingIn' : 'auth.signIn'))}
+          <button type="submit" disabled={loading || !username.trim()} className="auth-submit">
+            {usernameStep && t(loading ? 'auth.checking' : 'auth.continue')}
+            {settingPassword && t(loading ? 'common.saving' : 'auth.setPasswordAndLogin')}
+            {phase === 'password' && t(loading ? 'auth.signingIn' : 'auth.signIn')}
           </button>
-          <Link to={setup ? '/login' : PASSWORD_SETUP_PATH} state={{ ...state, username }} className="auth-mode-button"
-            aria-disabled={loading} onClick={event => {
-              if (loading) event.preventDefault();
-              else if (setup) onExitSetup?.();
-            }}>
-            {t(setup ? 'auth.goToLogin' : 'auth.setupTitle')}
-          </Link>
+          {!setup && !usernameStep && (
+            <button type="button" className="auth-mode-button" onClick={changeUsername} disabled={loading}>
+              {t('auth.changeUser')}
+            </button>
+          )}
+          {(setup || usernameStep) && (
+            <Link to={setup ? '/login' : PASSWORD_SETUP_PATH} state={{ ...state, username }} className="auth-mode-button"
+              aria-disabled={loading} onClick={event => {
+                if (loading) event.preventDefault();
+                else if (setup) onExitSetup?.();
+              }}>
+              {t(setup ? 'auth.goToLogin' : 'auth.useSetupCode')}
+            </Link>
+          )}
         </form>
         <DomainNotice />
       </div>
