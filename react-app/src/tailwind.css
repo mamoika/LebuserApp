@@ -115,6 +115,20 @@
 }
 
 /*
+ * Fokus w stylu aplikacji. SnowUI rysuje 4px prawie czarny pierścień
+ * (`focus-ring`), a bez globalnego preflightu przeglądarka dokłada jeszcze
+ * swoją niebieską obwódkę. Zostaje jeden pierścień w kolorze akcentu
+ * (jak `outline: 3px solid rgba(0,122,255,.28)` w index.css).
+ * Podwójna klasa = wyższa specyficzność niż wygenerowane `focus-ring`.
+ */
+@layer utilities {
+  .focus-ring.focus-ring:focus-visible {
+    outline: none;
+    --tw-ring-color: color-mix(in srgb, var(--color-primary) 40%, transparent);
+  }
+}
+
+/*
  * SnowUI ustawia `html { font-optical-sizing: none }` pod swój font Inter.
  * Aplikacja używa fontu systemowego (SF Pro), który na Apple dobiera wariant
  * Text/Display przez optical sizing — przywracamy domyślne zachowanie.

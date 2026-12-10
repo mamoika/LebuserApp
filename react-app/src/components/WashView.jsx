@@ -281,6 +281,13 @@ function StagePill({ stage }) {
   );
 }
 
+// Zakładki SnowUI (Radix Tabs) po kliknięciu myszą dostają fokus, który
+// przeglądarka traktuje jak klawiaturowy (:focus-visible) i rysuje obwódkę.
+// Po kliknięciu myszą (detail > 0) zdejmujemy fokus; z klawiatury zostaje.
+function blurAfterPointerClick(event) {
+  if (event.detail > 0) event.currentTarget.blur();
+}
+
 function MetaItem({ icon: Icon, tone = 'muted', children }) {
   const toneClass = {
     muted: 'text-text-secondary',
@@ -746,18 +753,18 @@ export default function WashView() {
           </Typography>
           {(canViewHistory || hasWashRole || trolleyInventory || showingInventory) && (
             <Tabs value={currentView} className="min-w-0 max-w-full max-sm:w-full">
-              <TabsList variant="solid" aria-label={t('wash.viewSelector')} className="max-w-full overflow-x-auto [scrollbar-width:none] max-sm:flex max-sm:w-full max-sm:[&>*]:flex-1 max-sm:[&>*]:px-2">
+              <TabsList variant="solid" aria-label={t('wash.viewSelector')} className="max-w-full max-sm:flex max-sm:w-full max-sm:[&>*]:flex-1 max-sm:[&>*]:px-2">
                 <TabsTrigger value="plan" asChild>
-                  <Link to="." className="no-underline">{t('wash.title')}</Link>
+                  <Link to="." className="no-underline" onClick={blurAfterPointerClick}>{t('wash.title')}</Link>
                 </TabsTrigger>
                 {canViewHistory && (
                   <TabsTrigger value="history" asChild>
-                    <Link to="?view=history" className="no-underline">{t('wash.history.title')}</Link>
+                    <Link to="?view=history" className="no-underline" onClick={blurAfterPointerClick}>{t('wash.history.title')}</Link>
                   </TabsTrigger>
                 )}
                 {(hasWashRole || trolleyInventory || showingInventory) && (
                   <TabsTrigger value="inventory" asChild>
-                    <Link to={INVENTORY_VIEW} className="no-underline">{t('wash.fleet.inventory.title')}</Link>
+                    <Link to={INVENTORY_VIEW} className="no-underline" onClick={blurAfterPointerClick}>{t('wash.fleet.inventory.title')}</Link>
                   </TabsTrigger>
                 )}
               </TabsList>
@@ -911,9 +918,9 @@ export default function WashView() {
             {t('wash.batchCount', { count: filteredLaundryGroups.length })}
           </Typography>
           <Tabs value={workFilter} onValueChange={setWorkFilter} className="min-w-0 max-w-full max-sm:w-full">
-            <TabsList variant="solid" aria-label={t('wash.filterAria')} className="max-w-full overflow-x-auto [scrollbar-width:none] max-sm:grid max-sm:w-full max-sm:grid-cols-2">
+            <TabsList variant="solid" aria-label={t('wash.filterAria')} className="max-w-full max-sm:grid max-sm:w-full max-sm:grid-cols-2">
               {WORK_FILTERS.map(filter => (
-                <TabsTrigger key={filter.key} value={filter.key}>
+                <TabsTrigger key={filter.key} value={filter.key} onClick={blurAfterPointerClick}>
                   {t(filter.labelKey)}
                   <span className="ms-1 min-w-5 rounded-full bg-black-4 px-1.5 text-center text-12 tabular-nums">
                     {filterCounts[filter.key] || 0}
