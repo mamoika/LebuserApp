@@ -1900,43 +1900,6 @@
       "finishedTitle": "Kurs beendet",
       "finishedHint": "Wartet auf Bestätigung in der Disposition.",
       "finishedDone": "Fertig",
-      "mockFinish": {
-        "odometer": "Kilometerstand (km)",
-        "backToMocks": "Alle Mockups"
-      },
-      "mockStart": {
-        "historyEmpty": "In dieser Demo-Sitzung wurde noch kein Kurs abgeschlossen.",
-        "routes": {
-          "1": "Stadt",
-          "2": "Berlin",
-          "3": "Cottbus",
-          "4": "Słubice",
-          "5": "Sieraków",
-          "6": "Drezdenko",
-          "7": "Lubniewice",
-          "8": "Barlinek",
-          "9": "Dębno",
-          "10": "Selbstbedienung"
-        }
-      },
-      "mockRun": {
-        "sampleData": "Demo der Fahrerkarte mit Beispielstopps.",
-        "problemReported": "In der Demo gemeldet: {{problem}}",
-        "noTasks": "Stopp ohne Aufgaben bestätigen.",
-        "afternoonDelivery": "Restaurant Bella (Nachmittagslieferung)",
-        "backEntrance": "Hintereingang, Code 4521",
-        "courtyardPickup": "Abholung nur am Lager im Innenhof",
-        "tasks": { "dostawa": "Lieferung", "odbior": "Abholung" },
-        "units": {
-          "trolleys": "{{count}} Wagen",
-          "towelTrolleys": "{{count}} Wagen mit Handtüchern",
-          "apronTrolleys": "{{count}} Wagen mit Schürzen",
-          "bedding": "{{count}} kg Bettwäsche",
-          "tablecloths": "{{count}} kg Tischdecken",
-          "aprons": "{{count}} kg Schürzen",
-          "napkins": "{{count}} kg Servietten"
-        }
-      },
       "printCard": "Kurskarte drucken",
       "courseHistory": "Kursverlauf",
       "loadingCourse": "Kurs wird geladen…",

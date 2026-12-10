@@ -1926,52 +1926,6 @@
       "finishedTitle": "Kurs zakończony",
       "finishedHint": "Czeka na zatwierdzenie w Dyspozytorni.",
       "finishedDone": "Gotowe",
-      "mockFinish": {
-        "odometer": "Stan licznika (km)",
-        "backToMocks": "Wszystkie makiety"
-      },
-      "mockStart": {
-        "historyEmpty": "W tej sesji makiety nie zakończono jeszcze żadnego kursu.",
-        "routes": {
-          "1": "Miasto",
-          "2": "Berlin",
-          "3": "Cottbus",
-          "4": "Słubice",
-          "5": "Sieraków",
-          "6": "Drezdenko",
-          "7": "Lubniewice",
-          "8": "Barlinek",
-          "9": "Dębno",
-          "10": "Samoobsługa"
-        }
-      },
-      "mockRun": {
-        "sampleData": "Makieta karty kierowcy z przykładowymi przystankami.",
-        "problemReported": "Zgłoszono w makiecie: {{problem}}",
-        "noTasks": "Potwierdź przystanek bez zadań.",
-        "afternoonDelivery": "Restauracja Bella (dostawa popołudniowa)",
-        "backEntrance": "Wejście z tyłu budynku, kod 4521",
-        "courtyardPickup": "Odbiór tylko z magazynu w podwórzu",
-        "tasks": { "dostawa": "Dostawa", "odbior": "Odbiór" },
-        "units": {
-          "trolleys_one": "{{count}} wózek",
-          "trolleys_few": "{{count}} wózki",
-          "trolleys_many": "{{count}} wózków",
-          "trolleys_other": "{{count}} wózka",
-          "towelTrolleys_one": "{{count}} wózek ręczników",
-          "towelTrolleys_few": "{{count}} wózki ręczników",
-          "towelTrolleys_many": "{{count}} wózków ręczników",
-          "towelTrolleys_other": "{{count}} wózka ręczników",
-          "apronTrolleys_one": "{{count}} wózek fartuchów",
-          "apronTrolleys_few": "{{count}} wózki fartuchów",
-          "apronTrolleys_many": "{{count}} wózków fartuchów",
-          "apronTrolleys_other": "{{count}} wózka fartuchów",
-          "bedding": "{{count}} kg pościeli",
-          "tablecloths": "{{count}} kg obrusów",
-          "aprons": "{{count}} kg fartuchów",
-          "napkins": "{{count}} kg serwetek"
-        }
-      },
       "printCard": "Drukuj kartę kursu",
       "courseHistory": "Historia kursów",
       "loadingCourse": "Ładowanie kursu…",
