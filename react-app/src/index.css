@@ -11836,25 +11836,24 @@ select.ap-input {
    Zasady: białe karty z cienką obwódką, bez kolorowego paska u góry i bez
    linii podziału; klienci jako spokojne szare kafelki. */
 @media screen {
-  /* Każda trasa ma własne „szkło”: półprzezroczysty gradient w kolorze trasy
-     (--route-color z JSX), rozmycie tła i jasna krawędź u góry. Czysty CSS,
-     bez WebGL. */
+  /* Każda trasa ma własny „szklany” wygląd: gradient w kolorze trasy
+     (--route-color z JSX), jasna krawędź u góry i miękki kolorowy cień.
+     Celowo bez rozmywania tła i bez półprzezroczystych warstw: pod kartami
+     jest jednolite tło, więc rozmycie nic nie dawało, a ~100 rozmywanych
+     elementów spowalniało przewijanie i przeciąganie. */
   .clients-routes-view .route-card {
-    border: 1px solid color-mix(in srgb, var(--route-color) 22%, rgba(255, 255, 255, .7)) !important;
+    border: 1px solid color-mix(in srgb, var(--route-color) 20%, #fff) !important;
     border-top-width: 1px !important;
     border-radius: 24px;
     padding: 14px;
     background:
-      radial-gradient(120% 70% at 0% 0%, color-mix(in srgb, var(--route-color) 26%, transparent) 0%, transparent 60%),
+      radial-gradient(120% 70% at 0% 0%, color-mix(in srgb, var(--route-color) 22%, transparent) 0%, transparent 60%),
       linear-gradient(165deg,
-        color-mix(in srgb, var(--route-color) 16%, rgba(255, 255, 255, .78)) 0%,
-        color-mix(in srgb, var(--route-color) 7%, rgba(255, 255, 255, .62)) 100%);
-    -webkit-backdrop-filter: blur(24px) saturate(170%);
-    backdrop-filter: blur(24px) saturate(170%);
+        color-mix(in srgb, var(--route-color) 15%, #fff) 0%,
+        color-mix(in srgb, var(--route-color) 6%, #fafafb) 100%);
     box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, .85),
-      inset 0 0 0 .5px rgba(255, 255, 255, .5),
-      0 10px 30px -12px color-mix(in srgb, var(--route-color) 45%, transparent);
+      inset 0 1px 0 #fff,
+      0 8px 24px -14px color-mix(in srgb, var(--route-color) 50%, transparent);
   }
   .clients-routes-view .route-card-header {
     margin: -14px -14px 10px;
@@ -11869,7 +11868,7 @@ select.ap-input {
     flex-basis: 30px;
     border: 0;
     border-radius: 999px;
-    background: rgba(255, 255, 255, .6);
+    background: color-mix(in srgb, var(--route-color) 4%, #fff);
     box-shadow: none;
   }
   .clients-routes-view .route-card-drag-handle:hover {
@@ -11891,7 +11890,7 @@ select.ap-input {
   }
   .clients-routes-view .route-service-summary {
     border: 0;
-    background: rgba(255, 255, 255, .6);
+    background: color-mix(in srgb, var(--route-color) 4%, #fff);
     color: var(--text-secondary);
     font-weight: 700;
     box-shadow: none;
@@ -11901,7 +11900,7 @@ select.ap-input {
     padding: 2px;
     border: 0;
     border-radius: 999px;
-    background: rgba(255, 255, 255, .6);
+    background: color-mix(in srgb, var(--route-color) 4%, #fff);
     box-shadow: none;
   }
   .clients-routes-view .route-header-actions .edit-icon {
@@ -11925,15 +11924,13 @@ select.ap-input {
     padding: 8px 10px;
     border: 0;
     border-radius: 14px;
-    background: rgba(255, 255, 255, .62);
-    -webkit-backdrop-filter: blur(12px);
-    backdrop-filter: blur(12px);
-    box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .8), 0 1px 2px rgba(15, 23, 42, .04);
+    background: color-mix(in srgb, var(--route-color) 3%, #fff);
+    box-shadow: 0 1px 2px rgba(15, 23, 42, .05);
   }
   .clients-routes-view .tag-client:hover {
     border: 0;
-    background: rgba(255, 255, 255, .86);
-    box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .9), 0 2px 8px rgba(15, 23, 42, .06);
+    background: #fff;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, .08);
   }
   .clients-routes-view .tag-client.draggable:active {
     border: 0;
@@ -12008,7 +12005,7 @@ select.ap-input {
     margin-top: 6px;
     border: 1.5px dashed color-mix(in srgb, var(--route-color) 35%, rgba(0, 0, 0, .1));
     border-radius: 14px;
-    background: rgba(255, 255, 255, .35);
+    background: transparent;
     color: var(--text-secondary);
     font-weight: 600;
   }
