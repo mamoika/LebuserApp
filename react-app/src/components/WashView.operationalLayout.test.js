@@ -3,18 +3,18 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const washView = await readFile(new URL('./WashView.jsx', import.meta.url), 'utf8');
-const styles = await readFile(new URL('../index.css', import.meta.url), 'utf8');
 const pl = JSON.parse(await readFile(new URL('../i18n/locales/pl.json', import.meta.url), 'utf8'));
 const de = JSON.parse(await readFile(new URL('../i18n/locales/de.json', import.meta.url), 'utf8'));
 
 test('laundry overview presents the day as one operational flow', () => {
-  assert.match(washView, /className="laundry-operations-overview"/);
+  assert.match(washView, /className="laundry-operations-overview[\s"]/);
   assert.match(washView, /wash\.flowOverview\.planned/);
   assert.match(washView, /wash\.flowOverview\.washed/);
   assert.match(washView, /wash\.flowOverview\.packed'\)\}\s+value=\{metrics\.packedKg\}/);
   assert.match(washView, /wash\.flowOverview\.departure/);
-  assert.match(washView, /className="laundry-fleet-summary"/);
-  assert.match(styles, /\.laundry-flow-metrics\s*{[^}]*grid-template-columns:\s*repeat\(4,/s);
+  assert.match(washView, /className="laundry-fleet-summary[\s"]/);
+  // Kafelki: 4 w rzędzie na średnich ekranach, 2 × 2 w bocznej kolumnie (xl).
+  assert.match(washView, /grid-cols-2[^"]*md:grid-cols-4[^"]*xl:grid-cols-2/);
 });
 
 test('new operational copy is complete in Polish and German', () => {
@@ -64,8 +64,8 @@ test('laundry list is at the top and operational plan with weights and trolleys 
   assert.equal(pl.wash.operationsPlan, 'Plan operacyjny');
   assert.equal(de.wash.operationsPlan, 'Operativer Plan');
   assert.ok(
-    washView.indexOf('className="laundry-work-list"')
-      < washView.indexOf('className="laundry-operations-overview"'),
+    washView.indexOf('className="laundry-work-list ')
+      < washView.indexOf('className="laundry-operations-overview '),
     'laundry-work-list must be rendered before laundry-operations-overview (top of page)',
   );
   assert.doesNotMatch(washView, /laundry-operations-head/);

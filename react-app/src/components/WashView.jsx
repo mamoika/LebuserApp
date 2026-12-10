@@ -1,5 +1,18 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import {
+  Button,
+  Chip,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+  Progress,
+  Tabs,
+  TabsList,
+  TabsTrigger,
+  Typography,
+} from '@holakirr/snow-ui';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   Archive,
@@ -201,29 +214,59 @@ function routeBadge(routeId, routeMap) {
   return `T${route.num}`;
 }
 
+// Kolory SnowUI dla etapów i kafelków planu operacyjnego. Paleta SnowUI jest
+// pastelowa, więc tekst i ikony dostają przyciemniony odcień (jak w Chip).
+const INK = {
+  green: 'text-[color-mix(in_srgb,var(--color-green),var(--color-black)_45%)]',
+  blue: 'text-[color-mix(in_srgb,var(--color-blue),var(--color-black)_45%)]',
+  orange: 'text-[color-mix(in_srgb,var(--color-orange),var(--color-black)_45%)]',
+  indigo: 'text-[color-mix(in_srgb,var(--color-indigo),var(--color-black)_45%)]',
+};
+
+const STAGE_CHIP_COLOR = {
+  pending: 'orange',
+  partial: 'blue',
+  washed: 'indigo',
+  ready: 'green',
+};
+
+const STAGE_ACCENT = {
+  pending: 'before:bg-orange',
+  partial: 'before:bg-blue',
+  washed: 'before:bg-indigo',
+  ready: 'before:bg-green',
+};
+
+const METRIC_TONE = {
+  planned: { icon: 'bg-black-4 text-black', bar: '' },
+  washed: { icon: `bg-green/15 ${INK.green}`, bar: '[--progress-fill:var(--color-green)]' },
+  packed: { icon: `bg-blue/15 ${INK.blue}`, bar: '[--progress-fill:var(--color-blue)]' },
+  departure: { icon: `bg-indigo/15 ${INK.indigo}`, bar: '' },
+};
+
 function FlowMetric({ icon: Icon, label, value, subtitle, tone, progress }) {
+  const toneClasses = METRIC_TONE[tone] || METRIC_TONE.planned;
+  const hasProgress = progress !== null && progress !== undefined;
   return (
-    <div className={`laundry-flow-metric tone-${tone}`}>
-      <div className="laundry-flow-metric-head">
-        <span className="laundry-flow-metric-icon">
-          <Icon size={17} aria-hidden="true" />
+    <div className="flex min-w-0 flex-col gap-3 p-4">
+      <div className="flex items-center gap-2">
+        <span className={`flex size-7 shrink-0 items-center justify-center rounded-8 ${toneClasses.icon}`}>
+          <Icon size={15} aria-hidden="true" />
         </span>
-        <span>{label}</span>
+        <Typography size={12} className="truncate text-text-secondary">{label}</Typography>
       </div>
-      <div className="laundry-flow-metric-value">
-        <strong className="tabular-nums">{value}</strong>
-        <span>kg</span>
+      <div className="flex items-baseline gap-1">
+        <Typography size={24} semibold className="tabular-nums">{value}</Typography>
+        <Typography size={12} className="text-black-40">kg</Typography>
       </div>
-      <div className="laundry-flow-metric-meta">
-        <span>{subtitle}</span>
-        {progress !== null && progress !== undefined && (
-          <strong className="tabular-nums">{progress}%</strong>
+      <div className="flex items-start justify-between gap-2">
+        <Typography size={12} className="text-black-40">{subtitle}</Typography>
+        {hasProgress && (
+          <Typography size={12} semibold className="tabular-nums">{progress}%</Typography>
         )}
       </div>
-      {progress !== null && progress !== undefined && (
-        <div className="laundry-flow-metric-progress" aria-hidden="true">
-          <span style={{ width: `${progress}%` }} />
-        </div>
+      {hasProgress && (
+        <Progress value={progress} thickness={4} aria-label={label} className={toneClasses.bar} />
       )}
     </div>
   );
@@ -234,9 +277,23 @@ function StagePill({ stage }) {
   const conf = stageConfig(stage, t);
   const Icon = conf.Icon;
   return (
-    <span className={`laundry-stage-pill tone-${conf.tone}`}>
-      <Icon size={14} aria-hidden="true" />
+    <Chip color={STAGE_CHIP_COLOR[conf.tone] || 'grey'} className="gap-1">
+      <Icon size={12} aria-hidden="true" />
       {conf.label}
+    </Chip>
+  );
+}
+
+function MetaItem({ icon: Icon, tone = 'muted', children }) {
+  const toneClass = {
+    muted: 'text-text-secondary',
+    success: INK.green,
+    warning: INK.orange,
+  }[tone];
+  return (
+    <span className={`inline-flex items-center gap-1 text-12 ${toneClass}`}>
+      {Icon && <Icon size={12} aria-hidden="true" className="shrink-0" />}
+      {children}
     </span>
   );
 }
@@ -682,77 +739,100 @@ export default function WashView() {
   if (loading) return <div className="loader">{t('wash.loading')}</div>;
   if (error) return <DataError onRetry={refetch} />;
 
+  const currentView = showingHistory ? 'history' : showingInventory ? 'inventory' : 'plan';
+
   const toolbar = (
-      <div className="laundry-toolbar">
-        <div className="laundry-title-group">
-          <h1>{t('wash.kicker')}</h1>
+      <div className="snow flex flex-wrap items-center justify-between gap-4">
+        <div className="flex min-w-0 max-w-full flex-wrap items-center gap-x-5 gap-y-3">
+          <Typography asChild size={32} semibold className="tracking-tight max-sm:text-24">
+            <h1>{t('wash.kicker')}</h1>
+          </Typography>
           {(canViewHistory || hasWashRole || trolleyInventory || showingInventory) && (
-            <nav className="laundry-view-nav" aria-label={t('wash.viewSelector')}>
-              <Link to="." aria-current={showingPlan ? 'page' : undefined}>{t('wash.title')}</Link>
-              {canViewHistory && <Link to="?view=history" aria-current={showingHistory ? 'page' : undefined}>{t('wash.history.title')}</Link>}
-              {(hasWashRole || trolleyInventory || showingInventory) && (
-                <Link to={INVENTORY_VIEW} aria-current={showingInventory ? 'page' : undefined}>{t('wash.fleet.inventory.title')}</Link>
-              )}
-            </nav>
+            <Tabs value={currentView} className="min-w-0 max-w-full">
+              <TabsList variant="solid" aria-label={t('wash.viewSelector')} className="max-w-full overflow-x-auto [scrollbar-width:none]">
+                <TabsTrigger value="plan" asChild>
+                  <Link to="." className="no-underline">{t('wash.title')}</Link>
+                </TabsTrigger>
+                {canViewHistory && (
+                  <TabsTrigger value="history" asChild>
+                    <Link to="?view=history" className="no-underline">{t('wash.history.title')}</Link>
+                  </TabsTrigger>
+                )}
+                {(hasWashRole || trolleyInventory || showingInventory) && (
+                  <TabsTrigger value="inventory" asChild>
+                    <Link to={INVENTORY_VIEW} className="no-underline">{t('wash.fleet.inventory.title')}</Link>
+                  </TabsTrigger>
+                )}
+              </TabsList>
+            </Tabs>
           )}
         </div>
-        {showingPlan && <div className="laundry-toolbar-actions">
-          <div className="laundry-date-nav apple-date-nav">
-            <button
-              type="button"
-              className="laundry-date-nav-btn"
+        {showingPlan && <div className="flex flex-wrap items-center justify-end gap-2 max-sm:w-full">
+          <div className="flex h-11 w-[300px] items-center gap-1 rounded-16 bg-background-1 p-1 inset-ring-[0.5px] inset-ring-black-10 max-sm:w-full">
+            <Button
+              variant="borderless"
+              size="md"
               onClick={() => setSelectedDate(addDays(selectedDate, -1))}
               title={t('wash.date.previous')}
               aria-label={t('wash.date.previous')}
             >
-              <ChevronLeft size={16} />
-            </button>
-            <label className="laundry-date-picker-label" title={t('wash.date.choose')}>
-              <Calendar size={14} className="laundry-date-icon" />
-              <span className="laundry-date-text">{formatDate(selectedDate)}</span>
+              <ChevronLeft size={16} aria-hidden="true" />
+            </Button>
+            <label
+              className="relative flex h-full min-w-0 flex-1 cursor-pointer items-center justify-center gap-2 rounded-12 px-2 text-14 font-semibold hover:bg-black-4 focus-within:ring-2 focus-within:ring-black-20"
+              title={t('wash.date.choose')}
+            >
+              <Calendar size={14} aria-hidden="true" className="shrink-0 text-black-40" />
+              <span className="truncate select-none">{formatDate(selectedDate)}</span>
               <input
                 type="date"
-                className="laundry-date-input"
+                className="absolute inset-0 size-full cursor-pointer opacity-0"
                 aria-label={t('wash.date.choose')}
                 value={selectedDate}
+                onClick={event => {
+                  try { event.currentTarget.showPicker?.(); } catch { /* przeglądarka bez showPicker */ }
+                }}
                 onChange={e => setSelectedDate(e.target.value || operationalYmd())}
               />
             </label>
-            <button
-              type="button"
-              className="laundry-date-nav-btn"
+            <Button
+              variant="borderless"
+              size="md"
               onClick={() => setSelectedDate(addDays(selectedDate, 1))}
               title={t('wash.date.next')}
               aria-label={t('wash.date.next')}
             >
-              <ChevronRight size={16} />
-            </button>
+              <ChevronRight size={16} aria-hidden="true" />
+            </Button>
           </div>
+          {selectedDate !== operationalYmd() && (
+            <Button variant="gray" size="md" className="h-11" onClick={() => setSelectedDate(operationalYmd())}>
+              {t('common.today')}
+            </Button>
+          )}
           {isAdmin && (
-            <button
-              type="button"
-              className="laundry-add-plan-btn"
+            <Button
+              variant="filled"
+              size="md"
+              className="h-11"
               onClick={() => setManualPlanOpen(true)}
               disabled={!canAddOnSelectedDate}
               title={!canAddOnSelectedDate ? t('wash.manualPlan.sundayUnavailable') : undefined}
+              startContent={<Plus size={16} aria-hidden="true" />}
             >
-              <Plus size={15} aria-hidden="true" />
-              <span>{t('wash.manualPlan.open')}</span>
-            </button>
+              {t('wash.manualPlan.open')}
+            </Button>
           )}
-          {selectedDate !== operationalYmd() && (
-            <button
-              type="button"
-              className="laundry-today-btn"
-              onClick={() => setSelectedDate(operationalYmd())}
-            >
-              {t('common.today')}
-            </button>
-          )}
-          <button className="laundry-refresh-btn" type="button" onClick={refreshAll} disabled={workflowLoading}>
-            <RefreshCw size={15} className={workflowLoading ? 'spin' : ''} />
-            <span>{t('common.refresh')}</span>
-          </button>
+          <Button
+            variant="outline"
+            size="md"
+            className="h-11 bg-background-1"
+            onClick={refreshAll}
+            disabled={workflowLoading}
+            startContent={<RefreshCw size={16} aria-hidden="true" className={workflowLoading ? 'animate-spin' : ''} />}
+          >
+            {t('common.refresh')}
+          </Button>
         </div>}
       </div>
   );
@@ -819,43 +899,44 @@ export default function WashView() {
   }
 
   return (
-    <div className="laundry-shell">
-      {toolbar}
+    <div className="grid grid-cols-1 items-start gap-6 px-1 pb-11 xl:grid-cols-[minmax(0,1fr)_clamp(320px,24vw,400px)] min-[1800px]:grid-cols-[minmax(0,1fr)_420px]">
+      <div className="xl:col-span-full">{toolbar}</div>
       {workflowError && (
-        <div className="laundry-warning">
+        <div className={`rounded-16 bg-orange/15 px-4 py-3 text-14 xl:col-span-full ${INK.orange}`} role="status">
           {t('wash.workflowWarning', { message: workflowError.message || t('wash.loadWorkflowError') })}
         </div>
       )}
 
-      <section className="laundry-section" aria-labelledby="laundry-plan-title">
+      <section className="snow flex min-w-0 flex-col gap-4" aria-labelledby="laundry-plan-title">
         <h2 className="sr-only" id="laundry-plan-title">{t('wash.title')}</h2>
-        <div className="laundry-section-head">
-          <span className="laundry-batch-count tabular-nums">{t('wash.batchCount', { count: filteredLaundryGroups.length })}</span>
-          <div className="laundry-filter-tabs" aria-label={t('wash.filterAria')}>
-            {WORK_FILTERS.map(filter => (
-              <button
-                key={filter.key}
-                type="button"
-                className={workFilter === filter.key ? 'is-active' : ''}
-                aria-pressed={workFilter === filter.key}
-                onClick={() => setWorkFilter(filter.key)}
-              >
-                <span>{t(filter.labelKey)}</span>
-                <strong>{filterCounts[filter.key] || 0}</strong>
-              </button>
-            ))}
-          </div>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Typography size={14} className="tabular-nums text-text-secondary">
+            {t('wash.batchCount', { count: filteredLaundryGroups.length })}
+          </Typography>
+          <Tabs value={workFilter} onValueChange={setWorkFilter} className="min-w-0 max-w-full">
+            <TabsList variant="solid" aria-label={t('wash.filterAria')} className="max-w-full overflow-x-auto [scrollbar-width:none]">
+              {WORK_FILTERS.map(filter => (
+                <TabsTrigger key={filter.key} value={filter.key}>
+                  {t(filter.labelKey)}
+                  <span className="ms-1 min-w-5 rounded-full bg-black-4 px-1.5 text-center text-12 tabular-nums">
+                    {filterCounts[filter.key] || 0}
+                  </span>
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </Tabs>
         </div>
 
-        <div className="laundry-work-list">
+        <div className="laundry-work-list flex flex-col gap-3">
           {filteredLaundryGroups.length === 0 && (
-            <div className="laundry-empty">
+            <div className="rounded-20 bg-background-1 px-6 py-10 text-center text-14 text-text-secondary inset-ring-[0.5px] inset-ring-black-10">
               {t(laundryGroups.length === 0 ? 'wash.noLaundry' : 'wash.noFilterResults')}
             </div>
           )}
 
           {filteredLaundryGroups.map(group => {
             const route = routeBadge(group.routeId, routeMap);
+            const stageTone = stageConfig(group.stage, t).tone;
             const groupIssuedToDriver = group.issuedToDriver
               || group.allCycles.some(cycle => isRealTrolley(cycle) && (cycle.status === 'released' || getCycleTransportState(cycle, entryById, t).isIssuedToDriver));
             const canMarkWashed = hasWashRole && group.pendingIds.length > 0 && !group.hasInTransitLaundry;
@@ -870,7 +951,7 @@ export default function WashView() {
             const hasCorrections = canUnmarkWashed || cycleCorrections.length > 0;
             const primaryAction = canMarkWashed
               ? {
-                className: 'is-primary',
+                className: '',
                 Icon: CheckCircle2,
                 label: busyWashed ? t('wash.actions.savingShort') : t('wash.actions.washed'),
                 onClick: () => handleMarkWashed(group),
@@ -878,7 +959,7 @@ export default function WashView() {
               }
               : canPack
                 ? {
-                  className: 'is-pack',
+                  className: '',
                   Icon: Package,
                   label: busyPack ? t('wash.actions.opening') : t(group.cycles.length > 0 ? 'wash.actions.packMore' : 'wash.actions.pack'),
                   onClick: () => setPackingGroup(group),
@@ -886,85 +967,91 @@ export default function WashView() {
                 }
                 : canRepackLoose
                   ? {
-                    className: 'is-pack',
+                    className: '',
                     Icon: Package,
                     label: t('wash.actions.repackLoose'),
                     onClick: () => setPackingGroup({ ...group, packingMode: 'repack' }),
                     disabled: busyPack,
                   }
                   : null;
+            const packedPercent = group.kg > 0 ? Math.min(100, Math.max(0, (group.packedKg / group.kg) * 100)) : 0;
             return (
-              <article key={group.key} className={`laundry-work-row stage-${group.stage}`}>
-                <div className="laundry-work-main">
-                  <div className="laundry-client-line">
-                    {route && <span className="laundry-route-badge">{route}</span>}
-                    <h3>{group.clientName}</h3>
-                    <span className="laundry-batch-weight tabular-nums">
+              <article
+                key={group.key}
+                className={`relative flex flex-col gap-4 overflow-hidden rounded-20 bg-background-1 p-4 ps-5 inset-ring-[0.5px] inset-ring-black-10 before:absolute before:inset-y-0 before:start-0 before:w-1 ${STAGE_ACCENT[stageTone] || 'before:bg-black-10'} md:flex-row md:items-center md:justify-between md:gap-6 md:p-5 md:ps-6`}
+              >
+                <div className="flex min-w-0 flex-1 flex-col gap-3">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                    {route && <Chip color="blue" className="font-semibold tabular-nums">{route}</Chip>}
+                    <Typography asChild size={18} semibold className="min-w-0 break-words">
+                      <h3>{group.clientName}</h3>
+                    </Typography>
+                    <span className="inline-flex items-center gap-1 text-14 font-semibold tabular-nums text-text-secondary">
                       <Scale size={13} aria-hidden="true" />
                       {group.hasKnownWeight ? t('wash.weightKg', { weight: group.kg.toLocaleString(currentLocale()) }) : t('wash.unknownWeight')}
                     </span>
                     <StagePill stage={group.stage} />
                   </div>
-                  <div className="laundry-work-meta">
+
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
                     {group.hasArrivalTrolleys && (
-                      <span className={`laundry-meta-chip ${group.hasInTransitLaundry ? 'is-in-vehicle' : 'is-at-laundry'}`}>
-                        {group.hasInTransitLaundry ? <Truck size={12} /> : <WashingMachine size={12} />}
-                        <strong>
-                          {t(group.hasInTransitLaundry ? 'wash.locationStatus.inVehicle' : 'wash.locationStatus.atLaundry')}
-                        </strong>
-                      </span>
+                      <Chip color={group.hasInTransitLaundry ? 'orange' : 'grey'} className="gap-1 font-semibold">
+                        {group.hasInTransitLaundry ? <Truck size={12} aria-hidden="true" /> : <WashingMachine size={12} aria-hidden="true" />}
+                        {t(group.hasInTransitLaundry ? 'wash.locationStatus.inVehicle' : 'wash.locationStatus.atLaundry')}
+                      </Chip>
                     )}
                     {group.washDate && (
-                      <span className="laundry-meta-chip is-wash-date">
-                        <Calendar size={12} />
-                        <span>{t('wash.plannedWashDate', { date: formatDate(group.washDate) })}</span>
-                      </span>
+                      <MetaItem icon={Calendar}>{t('wash.plannedWashDate', { date: formatDate(group.washDate) })}</MetaItem>
                     )}
                     {group.departureDate && (
-                      <span className="laundry-meta-chip is-departure-date">
-                        <Truck size={12} />
-                        <span>{t('wash.plannedDepartureDate', { date: formatDate(group.departureDate) })}</span>
-                      </span>
+                      <MetaItem icon={Truck}>{t('wash.plannedDepartureDate', { date: formatDate(group.departureDate) })}</MetaItem>
                     )}
                     {group.packedKg > 0 && (
-                      <span className="laundry-meta-chip is-packed">
-                        <Package size={12} />
+                      <MetaItem icon={Package} tone="success">
                         <span className="tabular-nums">{t('wash.packedAmount', { packed: group.packedKg, total: group.kg })}</span>
-                      </span>
+                      </MetaItem>
                     )}
-                    {group.washedAt && <span className="laundry-meta-chip">{t('wash.washedAt', { time: fmtTimeForDay(group.washedAt, selectedDate) })}</span>}
-                    {group.packedAt && <span className="laundry-meta-chip">{t('wash.packedAt', { time: fmtTimeForDay(group.packedAt, selectedDate) })}</span>}
+                    {group.washedAt && (
+                      <MetaItem icon={CheckCircle2}>{t('wash.washedAt', { time: fmtTimeForDay(group.washedAt, selectedDate) })}</MetaItem>
+                    )}
+                    {group.packedAt && (
+                      <MetaItem icon={PackageCheck}>{t('wash.packedAt', { time: fmtTimeForDay(group.packedAt, selectedDate) })}</MetaItem>
+                    )}
                   </div>
-                  
+
                   {group.packedKg > 0 && group.packedKg < group.kg && (
-                    <div className="laundry-progress-track">
-                      <div
-                        className="laundry-progress-fill"
-                        style={{ width: `${Math.min(100, Math.max(0, (group.packedKg / group.kg) * 100))}%` }}
-                      />
-                    </div>
+                    <Progress
+                      value={packedPercent}
+                      thickness={4}
+                      className="max-w-md [--progress-fill:var(--color-blue)]"
+                      aria-label={t('wash.packedAmount', { packed: group.packedKg, total: group.kg })}
+                    />
                   )}
+
                   {(group.trolleyCount > 0 || group.cycles.length > 0) && (
-                    <div className="laundry-cycle-chips">
+                    <div className="flex flex-wrap gap-1.5">
                       {group.arrivalOnlyTrolleyNos.map(trolleyNo => (
-                        <span className="laundry-cycle-chip is-static tabular-nums" key={trolleyNo}>
+                        <Chip color="grey" big className="tabular-nums" key={trolleyNo}>
                           {t('wash.trolleyNumber', { number: trolleyNo })}
-                        </span>
+                        </Chip>
                       ))}
                       {group.cycles.map(cycle => (
-                        isRealTrolley(cycle) ? <button
-                          key={cycle.id}
-                          type="button"
-                          className="laundry-cycle-chip tabular-nums"
-                          onClick={() => {
-                            setHistoryTrolley(String(cycle.trolley_no));
-                            setTrolleysModalOpen(true);
-                          }}
-                          title={t('wash.fleet.openHistory')}
-                        >
-                          {t('wash.trolleyNumber', { number: cycle.trolley_no })}
-                        </button> : (
-                          <span className="laundry-cycle-chip is-static" key={cycle.id}>{t('wash.packing.loose')}</span>
+                        isRealTrolley(cycle) ? (
+                          <Button
+                            key={cycle.id}
+                            variant="gray"
+                            size="sm"
+                            className={`rounded-80 bg-blue/15 px-3 text-14 tabular-nums hover:bg-blue/25 ${INK.blue}`}
+                            onClick={() => {
+                              setHistoryTrolley(String(cycle.trolley_no));
+                              setTrolleysModalOpen(true);
+                            }}
+                            title={t('wash.fleet.openHistory')}
+                          >
+                            {t('wash.trolleyNumber', { number: cycle.trolley_no })}
+                          </Button>
+                        ) : (
+                          <Chip color="grey" big key={cycle.id}>{t('wash.packing.loose')}</Chip>
                         )
                       ))}
                     </div>
@@ -972,100 +1059,108 @@ export default function WashView() {
                 </div>
 
                 {!isReadOnly && (
-                <div className="laundry-work-actions">
-                  {primaryAction ? (
-                    <button
-                      type="button"
-                      className={`laundry-action-btn ${primaryAction.className}`}
-                      onClick={primaryAction.onClick}
-                      disabled={primaryAction.disabled}
-                    >
-                      <primaryAction.Icon size={16} />
-                      <span>{primaryAction.label}</span>
-                    </button>
-                  ) : group.hasInTransitLaundry && (
-                    <div className="laundry-work-state is-blocked">
-                      <Truck size={15} aria-hidden="true" />
-                      <span>{t('wash.actions.waitingForUnload')}</span>
-                    </div>
-                  )}
+                  <div className="flex flex-wrap items-center gap-2 md:shrink-0 md:justify-end">
+                    {primaryAction ? (
+                      <Button
+                        variant="filled"
+                        size="md"
+                        className={`h-10 ${primaryAction.className}`}
+                        onClick={primaryAction.onClick}
+                        disabled={primaryAction.disabled}
+                        startContent={<primaryAction.Icon size={16} aria-hidden="true" />}
+                      >
+                        {primaryAction.label}
+                      </Button>
+                    ) : group.hasInTransitLaundry && (
+                      <Chip color="orange" big className="max-w-full gap-1.5 whitespace-normal font-semibold">
+                        <Truck size={14} aria-hidden="true" className="shrink-0" />
+                        {t('wash.actions.waitingForUnload')}
+                      </Chip>
+                    )}
 
-                  {canEditEntryDetails && (
-                    <button
-                      type="button"
-                      className="laundry-edit-details-btn"
-                      onClick={() => openEntryEditor(group)}
-                    >
-                      <Pencil size={14} aria-hidden="true" />
-                      <span>{t('wash.actions.editDetails')}</span>
-                      {group.entries.length > 1 && (
-                        <strong className="tabular-nums">{group.entries.length}</strong>
-                      )}
-                    </button>
-                  )}
+                    {canEditEntryDetails && (
+                      <Button
+                        variant="outline"
+                        size="md"
+                        className="h-10"
+                        onClick={() => openEntryEditor(group)}
+                        startContent={<Pencil size={14} aria-hidden="true" />}
+                        endContent={group.entries.length > 1 ? (
+                          <span className="min-w-5 rounded-full bg-black-4 px-1.5 text-center text-12 tabular-nums">
+                            {group.entries.length}
+                          </span>
+                        ) : undefined}
+                      >
+                        {t('wash.actions.editDetails')}
+                      </Button>
+                    )}
 
-                  {(hasCorrections || canAddEmptyTrolleys) && (
-                    <details className="laundry-correction-menu">
-                      <summary title={t('wash.actions.more')} aria-label={t('wash.actions.more')}>
-                        <MoreHorizontal size={16} />
-                      </summary>
-                      <div className="laundry-correction-panel">
-                        {canAddEmptyTrolleys && (
-                          <button
-                            type="button"
-                            className="laundry-correction-btn"
-                            onClick={() => setPackingGroup({ ...group, packingMode: 'empty' })}
-                            disabled={busyPack}
+                    {(hasCorrections || canAddEmptyTrolleys) && (
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button
+                            variant="outline"
+                            size="md"
+                            className="size-10"
+                            title={t('wash.actions.more')}
+                            aria-label={t('wash.actions.more')}
                           >
-                            <Plus size={15} aria-hidden="true" />
-                            <span>{t('wash.actions.addEmptyTrolleys')}</span>
-                          </button>
-                        )}
-                        {canUnmarkWashed && (
-                          <button
-                            type="button"
-                            className="laundry-correction-btn is-danger"
-                            onClick={() => handleUnmarkWashed(group)}
-                            disabled={busyUnwashed}
-                            title={t('wash.actions.undoWashedTitle')}
-                          >
-                            <RotateCcw size={15} />
-                            <span>{busyUnwashed ? t('wash.actions.undoing') : t('wash.actions.undoWashed')}</span>
-                          </button>
-                        )}
-                        {cycleCorrections.map(action => (
-                          <button
-                            key={action.key}
-                            type="button"
-                            className="laundry-correction-btn is-danger"
-                            onClick={action.onClick}
-                            disabled={action.disabled}
-                          >
-                            <RotateCcw size={15} />
-                            <span>{action.label}</span>
-                          </button>
-                        ))}
-                      </div>
-                    </details>
-                  )}
-                </div>
-              )}
+                            <MoreHorizontal size={16} aria-hidden="true" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          {canAddEmptyTrolleys && (
+                            <DropdownMenuItem
+                              disabled={busyPack}
+                              onSelect={() => setPackingGroup({ ...group, packingMode: 'empty' })}
+                            >
+                              <Plus size={14} aria-hidden="true" />
+                              {t('wash.actions.addEmptyTrolleys')}
+                            </DropdownMenuItem>
+                          )}
+                          {canUnmarkWashed && (
+                            <DropdownMenuItem
+                              className="text-red-text"
+                              disabled={busyUnwashed}
+                              title={t('wash.actions.undoWashedTitle')}
+                              onSelect={() => handleUnmarkWashed(group)}
+                            >
+                              <RotateCcw size={14} aria-hidden="true" />
+                              {busyUnwashed ? t('wash.actions.undoing') : t('wash.actions.undoWashed')}
+                            </DropdownMenuItem>
+                          )}
+                          {cycleCorrections.map(action => (
+                            <DropdownMenuItem
+                              key={action.key}
+                              className="text-red-text"
+                              disabled={action.disabled}
+                              onSelect={action.onClick}
+                            >
+                              <RotateCcw size={14} aria-hidden="true" />
+                              {action.label}
+                            </DropdownMenuItem>
+                          ))}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    )}
+                  </div>
+                )}
               </article>
             );
           })}
         </div>
       </section>
 
-      <section className="laundry-section" aria-label={t('wash.operationsPlan')}>
-        <div className="laundry-section-head">
-          <div>
+      <section className="snow flex min-w-0 flex-col gap-4 xl:sticky xl:top-4" aria-label={t('wash.operationsPlan')}>
+        <div className="flex flex-col gap-0.5">
+          <Typography asChild size={18} semibold>
             <h2>{t('wash.operationsPlan')}</h2>
-            <span>{t('wash.operationsSubtitle')}</span>
-          </div>
+          </Typography>
+          <Typography size={12} className="text-text-secondary">{t('wash.operationsSubtitle')}</Typography>
         </div>
 
-        <div className="laundry-operations-overview" aria-label={t('wash.operationsPlan')}>
-          <div className="laundry-flow-metrics">
+        <div className="laundry-operations-overview flex flex-col gap-2 rounded-20 bg-background-1 p-2 inset-ring-[0.5px] inset-ring-black-10" aria-label={t('wash.operationsPlan')}>
+          <div className="grid grid-cols-2 gap-px overflow-hidden rounded-16 bg-black-4 md:grid-cols-4 xl:grid-cols-2 [&>*]:bg-background-1">
             <FlowMetric
               icon={WashingMachine}
               label={t('wash.flowOverview.planned')}
@@ -1100,20 +1195,24 @@ export default function WashView() {
 
           <button
             type="button"
-            className="laundry-fleet-summary"
+            className="laundry-fleet-summary flex w-full cursor-pointer items-center gap-3 rounded-16 bg-background-2 p-3 text-start transition-colors hover:bg-black-4 focus-ring"
             onClick={() => setTrolleysModalOpen(true)}
           >
-            <span className="laundry-fleet-summary-icon"><Archive size={19} aria-hidden="true" /></span>
-            <span className="laundry-fleet-summary-copy">
-              <strong>{t('wash.flowOverview.fleetTitle')}</strong>
-              <span>{Array.isArray(trolleyInventory?.expected_trolley_nos) && !trolleyInventory.completed_at
-                ? t('wash.fleet.inventory.foundCount', { count: trolleyInventoryFoundCount(trolleyInventory) })
-                : t('wash.flowOverview.fleetOccupied', { count: metrics.activeTrolleys, total: trolleyCount })}</span>
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-12 bg-background-1 inset-ring-[0.5px] inset-ring-black-10">
+              <Archive size={18} aria-hidden="true" />
             </span>
-            <strong className="laundry-fleet-summary-free tabular-nums">
+            <span className="flex min-w-0 flex-1 flex-col">
+              <Typography size={14} semibold>{t('wash.flowOverview.fleetTitle')}</Typography>
+              <Typography size={12} className="text-text-secondary">
+                {Array.isArray(trolleyInventory?.expected_trolley_nos) && !trolleyInventory.completed_at
+                  ? t('wash.fleet.inventory.foundCount', { count: trolleyInventoryFoundCount(trolleyInventory) })
+                  : t('wash.flowOverview.fleetOccupied', { count: metrics.activeTrolleys, total: trolleyCount })}
+              </Typography>
+            </span>
+            <Typography size={14} semibold className={`shrink-0 tabular-nums ${INK.green}`}>
               {t('wash.flowOverview.fleetFree', { count: freeTrolleyCount })}
-            </strong>
-            <Maximize2 size={16} aria-hidden="true" />
+            </Typography>
+            <Maximize2 size={16} aria-hidden="true" className="shrink-0 text-black-40" />
           </button>
         </div>
       </section>
