@@ -288,6 +288,12 @@ function blurAfterPointerClick(event) {
   if (event.detail > 0) event.currentTarget.blur();
 }
 
+// Kontrolka segmentowa w stylu iOS (wariant `pill` z SnowUI): szara szyna,
+// wybrana opcja jako biała, uniesiona pigułka. Wspólna dla zakładek, filtrów
+// i wyboru daty, żeby wszystkie wyglądały tak samo.
+const SEGMENTED_TRACK = 'rounded-full bg-black/6 p-1';
+const SEGMENTED_ITEMS = '[&>*]:rounded-full [&>*]:font-semibold [&>[data-state=active]]:bg-background-1 [&>[data-state=active]]:shadow-2';
+
 function MetaItem({ icon: Icon, tone = 'muted', children }) {
   const toneClass = {
     muted: 'text-text-secondary',
@@ -784,7 +790,7 @@ export default function WashView() {
           </div>
           {(canViewHistory || hasWashRole || trolleyInventory || showingInventory) && (
             <Tabs value={currentView} className="min-w-0 max-w-full max-sm:w-full">
-              <TabsList variant="solid" aria-label={t('wash.viewSelector')} className="max-w-full max-sm:flex max-sm:w-full max-sm:[&>*]:flex-1 max-sm:[&>*]:px-2 max-sm:[&>*]:text-[13px]">
+              <TabsList variant="pill" aria-label={t('wash.viewSelector')} className={`${SEGMENTED_TRACK} ${SEGMENTED_ITEMS} max-w-full max-sm:flex max-sm:w-full max-sm:[&>*]:flex-1 max-sm:[&>*]:px-2 max-sm:[&>*]:text-[13px]`}>
                 <TabsTrigger value="plan" asChild>
                   <Link to="." className="no-underline" onClick={blurAfterPointerClick}>{t('wash.title')}</Link>
                 </TabsTrigger>
@@ -803,11 +809,11 @@ export default function WashView() {
           )}
         </div>
         {showingPlan && <div className="flex flex-wrap items-center justify-end gap-2 max-sm:w-full max-sm:flex-nowrap">
-          <div className="flex h-11 w-[280px] items-center gap-1 rounded-16 bg-black-4 p-1 max-sm:h-10 max-sm:w-auto max-sm:min-w-0 max-sm:flex-1">
+          <div className="flex h-11 w-[280px] items-center gap-1 rounded-full bg-black/6 p-1 max-sm:h-10 max-sm:w-auto max-sm:min-w-0 max-sm:flex-1">
             <Button
               variant="borderless"
               size="md"
-              className="h-full w-9 shrink-0 rounded-12 p-0 hover:bg-white-80"
+              className="h-full w-9 shrink-0 rounded-full p-0 hover:bg-background-1"
               onClick={() => setSelectedDate(addDays(selectedDate, -1))}
               title={t('wash.date.previous')}
               aria-label={t('wash.date.previous')}
@@ -815,7 +821,7 @@ export default function WashView() {
               <ChevronLeft size={16} aria-hidden="true" />
             </Button>
             <label
-              className="relative flex h-full min-w-0 flex-1 cursor-pointer items-center justify-center gap-2 rounded-12 bg-white-80 px-3 text-14 font-semibold shadow-2 transition-colors hover:bg-background-1 focus-within:ring-4 focus-within:ring-primary/40"
+              className="relative flex h-full min-w-0 flex-1 cursor-pointer items-center justify-center gap-2 rounded-full bg-background-1 px-3 text-14 font-semibold shadow-2 transition-colors focus-within:ring-4 focus-within:ring-primary/40"
               title={t('wash.date.choose')}
             >
               <Calendar size={15} aria-hidden="true" className="shrink-0 text-primary" />
@@ -834,7 +840,7 @@ export default function WashView() {
             <Button
               variant="borderless"
               size="md"
-              className="h-full w-9 shrink-0 rounded-12 p-0 hover:bg-white-80"
+              className="h-full w-9 shrink-0 rounded-full p-0 hover:bg-background-1"
               onClick={() => setSelectedDate(addDays(selectedDate, 1))}
               title={t('wash.date.next')}
               aria-label={t('wash.date.next')}
@@ -951,7 +957,7 @@ export default function WashView() {
             {t('wash.batchCount', { count: filteredLaundryGroups.length })}
           </Typography>
           <Tabs value={workFilter} onValueChange={setWorkFilter} className="min-w-0 max-w-full max-sm:w-full">
-            <TabsList variant="solid" aria-label={t('wash.filterAria')} className="max-w-full max-sm:flex max-sm:w-full max-sm:justify-start max-sm:overflow-x-auto max-sm:[scrollbar-width:none] max-sm:[&>*]:shrink-0 max-sm:[&>*]:px-2.5 max-sm:[&>*]:text-[13px]">
+            <TabsList variant="pill" aria-label={t('wash.filterAria')} className={`${SEGMENTED_TRACK} ${SEGMENTED_ITEMS} max-w-full max-sm:flex max-sm:w-full max-sm:justify-start max-sm:overflow-x-auto max-sm:[scrollbar-width:none] max-sm:[&>*]:shrink-0 max-sm:[&>*]:px-2.5 max-sm:[&>*]:text-[13px]`}>
               {WORK_FILTERS.map(filter => (
                 <TabsTrigger key={filter.key} value={filter.key} onClick={blurAfterPointerClick}>
                   {t(filter.labelKey)}
