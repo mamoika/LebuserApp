@@ -214,13 +214,14 @@ function routeBadge(routeId, routeMap) {
   return `T${route.num}`;
 }
 
-// Kolory SnowUI dla etapów i kafelków planu operacyjnego. Paleta SnowUI jest
-// pastelowa, więc tekst i ikony dostają przyciemniony odcień (jak w Chip).
+// Kolory etapów i kafelków planu operacyjnego. Paleta SnowUI jest nadpisana
+// kolorami aplikacji (tailwind.css); tekst i ikony dostają lekko przyciemniony
+// odcień, żeby trzymać kontrast na jasnym tle.
 const INK = {
-  green: 'text-[color-mix(in_srgb,var(--color-green),var(--color-black)_45%)]',
-  blue: 'text-[color-mix(in_srgb,var(--color-blue),var(--color-black)_45%)]',
-  orange: 'text-[color-mix(in_srgb,var(--color-orange),var(--color-black)_45%)]',
-  indigo: 'text-[color-mix(in_srgb,var(--color-indigo),var(--color-black)_45%)]',
+  green: 'text-[color-mix(in_srgb,var(--color-green),var(--color-black)_30%)]',
+  blue: 'text-[color-mix(in_srgb,var(--color-blue),var(--color-black)_30%)]',
+  orange: 'text-[color-mix(in_srgb,var(--color-orange),var(--color-black)_30%)]',
+  indigo: 'text-[color-mix(in_srgb,var(--color-indigo),var(--color-black)_30%)]',
 };
 
 const STAGE_CHIP_COLOR = {
@@ -277,8 +278,8 @@ function StagePill({ stage }) {
   const conf = stageConfig(stage, t);
   const Icon = conf.Icon;
   return (
-    <Chip color={STAGE_CHIP_COLOR[conf.tone] || 'grey'} className="gap-1">
-      <Icon size={12} aria-hidden="true" />
+    <Chip color={STAGE_CHIP_COLOR[conf.tone] || 'grey'} big className="gap-1.5 font-semibold">
+      <Icon size={14} aria-hidden="true" />
       {conf.label}
     </Chip>
   );
@@ -291,8 +292,8 @@ function MetaItem({ icon: Icon, tone = 'muted', children }) {
     warning: INK.orange,
   }[tone];
   return (
-    <span className={`inline-flex items-center gap-1 text-12 ${toneClass}`}>
-      {Icon && <Icon size={12} aria-hidden="true" className="shrink-0" />}
+    <span className={`inline-flex items-center gap-1.5 text-[13px] ${toneClass}`}>
+      {Icon && <Icon size={14} aria-hidden="true" className="shrink-0" />}
       {children}
     </span>
   );
@@ -748,8 +749,8 @@ export default function WashView() {
             <h1>{t('wash.kicker')}</h1>
           </Typography>
           {(canViewHistory || hasWashRole || trolleyInventory || showingInventory) && (
-            <Tabs value={currentView} className="min-w-0 max-w-full">
-              <TabsList variant="solid" aria-label={t('wash.viewSelector')} className="max-w-full overflow-x-auto [scrollbar-width:none]">
+            <Tabs value={currentView} className="min-w-0 max-w-full max-sm:w-full">
+              <TabsList variant="solid" aria-label={t('wash.viewSelector')} className="max-w-full overflow-x-auto [scrollbar-width:none] max-sm:flex max-sm:w-full max-sm:[&>*]:flex-1 max-sm:[&>*]:px-2">
                 <TabsTrigger value="plan" asChild>
                   <Link to="." className="no-underline">{t('wash.title')}</Link>
                 </TabsTrigger>
@@ -768,7 +769,7 @@ export default function WashView() {
           )}
         </div>
         {showingPlan && <div className="flex flex-wrap items-center justify-end gap-2 max-sm:w-full">
-          <div className="flex h-11 w-[300px] items-center gap-1 rounded-16 bg-background-1 p-1 inset-ring-[0.5px] inset-ring-black-10 max-sm:w-full">
+          <div className="flex h-11 w-[300px] items-center gap-1 rounded-16 bg-background-1 p-1 inset-ring-[0.5px] inset-ring-black-20 max-sm:w-full">
             <Button
               variant="borderless"
               size="md"
@@ -814,7 +815,7 @@ export default function WashView() {
             <Button
               variant="filled"
               size="md"
-              className="h-11"
+              className="h-11 font-semibold"
               onClick={() => setManualPlanOpen(true)}
               disabled={!canAddOnSelectedDate}
               title={!canAddOnSelectedDate ? t('wash.manualPlan.sundayUnavailable') : undefined}
@@ -826,7 +827,7 @@ export default function WashView() {
           <Button
             variant="outline"
             size="md"
-            className="h-11 bg-background-1"
+            className="h-11 bg-background-1 inset-ring inset-ring-black-10"
             onClick={refreshAll}
             disabled={workflowLoading}
             startContent={<RefreshCw size={16} aria-hidden="true" className={workflowLoading ? 'animate-spin' : ''} />}
@@ -913,8 +914,8 @@ export default function WashView() {
           <Typography size={14} className="tabular-nums text-text-secondary">
             {t('wash.batchCount', { count: filteredLaundryGroups.length })}
           </Typography>
-          <Tabs value={workFilter} onValueChange={setWorkFilter} className="min-w-0 max-w-full">
-            <TabsList variant="solid" aria-label={t('wash.filterAria')} className="max-w-full overflow-x-auto [scrollbar-width:none]">
+          <Tabs value={workFilter} onValueChange={setWorkFilter} className="min-w-0 max-w-full max-sm:w-full">
+            <TabsList variant="solid" aria-label={t('wash.filterAria')} className="max-w-full overflow-x-auto [scrollbar-width:none] max-sm:grid max-sm:w-full max-sm:grid-cols-2">
               {WORK_FILTERS.map(filter => (
                 <TabsTrigger key={filter.key} value={filter.key}>
                   {t(filter.labelKey)}
@@ -978,11 +979,11 @@ export default function WashView() {
             return (
               <article
                 key={group.key}
-                className={`relative flex flex-col gap-4 overflow-hidden rounded-20 bg-background-1 p-4 ps-5 inset-ring-[0.5px] inset-ring-black-10 before:absolute before:inset-y-0 before:start-0 before:w-1 ${STAGE_ACCENT[stageTone] || 'before:bg-black-10'} md:flex-row md:items-center md:justify-between md:gap-6 md:p-5 md:ps-6`}
+                className={`relative flex flex-col gap-4 overflow-hidden rounded-20 bg-background-1 p-4 ps-5 inset-ring-[0.5px] inset-ring-black-20 before:absolute before:inset-y-0 before:start-0 before:w-1 ${STAGE_ACCENT[stageTone] || 'before:bg-black-10'} md:flex-row md:items-center md:justify-between md:gap-6 md:p-5 md:ps-6`}
               >
                 <div className="flex min-w-0 flex-1 flex-col gap-3">
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                    {route && <Chip color="blue" className="font-semibold tabular-nums">{route}</Chip>}
+                    {route && <Chip color="blue" className="px-2 text-[13px] font-semibold tabular-nums">{route}</Chip>}
                     <Typography asChild size={18} semibold className="min-w-0 break-words">
                       <h3>{group.clientName}</h3>
                     </Typography>
@@ -995,8 +996,8 @@ export default function WashView() {
 
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
                     {group.hasArrivalTrolleys && (
-                      <Chip color={group.hasInTransitLaundry ? 'orange' : 'grey'} className="gap-1 font-semibold">
-                        {group.hasInTransitLaundry ? <Truck size={12} aria-hidden="true" /> : <WashingMachine size={12} aria-hidden="true" />}
+                      <Chip color={group.hasInTransitLaundry ? 'orange' : 'grey'} className="gap-1.5 text-[13px] font-semibold">
+                        {group.hasInTransitLaundry ? <Truck size={14} aria-hidden="true" /> : <WashingMachine size={14} aria-hidden="true" />}
                         {t(group.hasInTransitLaundry ? 'wash.locationStatus.inVehicle' : 'wash.locationStatus.atLaundry')}
                       </Chip>
                     )}
@@ -1031,7 +1032,7 @@ export default function WashView() {
                   {(group.trolleyCount > 0 || group.cycles.length > 0) && (
                     <div className="flex flex-wrap gap-1.5">
                       {group.arrivalOnlyTrolleyNos.map(trolleyNo => (
-                        <Chip color="grey" big className="tabular-nums" key={trolleyNo}>
+                        <Chip color="grey" big className="h-9 px-3.5 tabular-nums" key={trolleyNo}>
                           {t('wash.trolleyNumber', { number: trolleyNo })}
                         </Chip>
                       ))}
@@ -1041,7 +1042,7 @@ export default function WashView() {
                             key={cycle.id}
                             variant="gray"
                             size="sm"
-                            className={`rounded-80 bg-blue/15 px-3 text-14 tabular-nums hover:bg-blue/25 ${INK.blue}`}
+                            className={`h-9 rounded-80 bg-blue/10 px-3.5 text-14 font-semibold tabular-nums hover:bg-blue/20 ${INK.blue}`}
                             onClick={() => {
                               setHistoryTrolley(String(cycle.trolley_no));
                               setTrolleysModalOpen(true);
@@ -1051,7 +1052,7 @@ export default function WashView() {
                             {t('wash.trolleyNumber', { number: cycle.trolley_no })}
                           </Button>
                         ) : (
-                          <Chip color="grey" big key={cycle.id}>{t('wash.packing.loose')}</Chip>
+                          <Chip color="grey" big className="h-9 px-3.5" key={cycle.id}>{t('wash.packing.loose')}</Chip>
                         )
                       ))}
                     </div>
@@ -1064,7 +1065,7 @@ export default function WashView() {
                       <Button
                         variant="filled"
                         size="md"
-                        className={`h-10 ${primaryAction.className}`}
+                        className={`h-11 font-semibold ${primaryAction.className}`}
                         onClick={primaryAction.onClick}
                         disabled={primaryAction.disabled}
                         startContent={<primaryAction.Icon size={16} aria-hidden="true" />}
@@ -1072,7 +1073,7 @@ export default function WashView() {
                         {primaryAction.label}
                       </Button>
                     ) : group.hasInTransitLaundry && (
-                      <Chip color="orange" big className="max-w-full gap-1.5 whitespace-normal font-semibold">
+                      <Chip color="orange" big className="min-h-11 max-w-full gap-1.5 whitespace-normal font-semibold">
                         <Truck size={14} aria-hidden="true" className="shrink-0" />
                         {t('wash.actions.waitingForUnload')}
                       </Chip>
@@ -1082,7 +1083,7 @@ export default function WashView() {
                       <Button
                         variant="outline"
                         size="md"
-                        className="h-10"
+                        className="h-11 bg-background-1 inset-ring inset-ring-black-10"
                         onClick={() => openEntryEditor(group)}
                         startContent={<Pencil size={14} aria-hidden="true" />}
                         endContent={group.entries.length > 1 ? (
@@ -1101,7 +1102,7 @@ export default function WashView() {
                           <Button
                             variant="outline"
                             size="md"
-                            className="size-10"
+                            className="size-11 bg-background-1 inset-ring inset-ring-black-10"
                             title={t('wash.actions.more')}
                             aria-label={t('wash.actions.more')}
                           >

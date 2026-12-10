@@ -90,6 +90,31 @@
 }
 
 /*
+ * Paleta SnowUI dopasowana do aplikacji: niebieski akcent zamiast czarnego
+ * i nasycone kolory systemowe (jak --accent-* w index.css) zamiast pasteli.
+ * Aplikacja nie używa zmiennych --color-*, więc nadpisanie na :root dotyczy
+ * tylko komponentów SnowUI (także tych w portalach: menu, dialogi).
+ * Ta sama specyficzność co reguły SnowUI w warstwie `base`, a ten plik jest
+ * później w kaskadzie — wygrywa.
+ */
+@layer base {
+  :root {
+    --color-primary: #006bd6;
+    --color-blue: #007aff;
+    --color-cyan: #32ade6;
+    --color-green: #34c759;
+    --color-mint: #00c7be;
+    --color-orange: #ff9500;
+    --color-yellow: #ffcc00;
+    --color-red: #ff3b30;
+    --color-red-text: #d70015;
+    --color-indigo: #5856d6;
+    --color-indigo-text: #5856d6;
+    --color-purple: #af52de;
+  }
+}
+
+/*
  * SnowUI ustawia `html { font-optical-sizing: none }` pod swój font Inter.
  * Aplikacja używa fontu systemowego (SF Pro), który na Apple dobiera wariant
  * Text/Display przez optical sizing — przywracamy domyślne zachowanie.
