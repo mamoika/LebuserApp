@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { History, IdCard, LoaderCircle, PlayCircle, Star, Truck, UserCheck } from 'lucide-react';
+import { Check, History, IdCard, Info, LoaderCircle, PlayCircle, Star, Truck, UserCheck } from 'lucide-react';
+import { Button, Typography } from '@holakirr/snow-ui';
 import { supabase } from '../../lib/supabaseClient';
 import { useAuth } from '../../context/AuthContext';
 import { useAppData } from '../../hooks/useAppData';
@@ -24,12 +25,36 @@ function isSamePersonName(nameA, nameB) {
   return a === b;
 }
 
-function StartSection({ label, children, hint }) {
+// Plakietka terminu karty kierowcy — kolor wg stanu z getDriverCardReminder.
+// Paleta SnowUI jest nadpisana kolorami aplikacji (tailwind.css); tekst dostaje
+// lekko przyciemniony odcień dla kontrastu. Klasy muszą być pełnymi napisami,
+// żeby Tailwind je wykrył.
+const DRIVER_CARD_TONE = {
+  ok: 'bg-green/15 text-[color-mix(in_srgb,var(--color-green),var(--color-black)_30%)]',
+  dueSoon: 'bg-orange/15 text-[color-mix(in_srgb,var(--color-orange),var(--color-black)_30%)]',
+  overdue: 'bg-red/15 text-[color-mix(in_srgb,var(--color-red),var(--color-black)_30%)]',
+  missing: 'bg-black-4 text-text-secondary',
+};
+
+function SelectedMark() {
   return (
-    <section className="live-start-section">
-      <h2 className="live-start-section-label">{label}</h2>
+    <span className="absolute end-1.5 top-1.5 flex size-5 items-center justify-center rounded-full bg-primary text-white">
+      <Check size={12} strokeWidth={3} aria-hidden="true" />
+    </span>
+  );
+}
+
+function StartSection({ label, children, hint, className = '' }) {
+  return (
+    <section className={`flex min-w-0 flex-col gap-3 ${className}`}>
+      <h2 className="text-12 font-semibold uppercase tracking-[0.06em] text-black-40">{label}</h2>
       {children}
-      {hint && <p className="live-start-section-hint">{hint}</p>}
+      {hint && (
+        <p className="flex items-center gap-1.5 text-12 text-text-secondary">
+          <Info size={13} aria-hidden="true" className="shrink-0" />
+          {hint}
+        </p>
+      )}
     </section>
   );
 }
@@ -201,135 +226,148 @@ export default function DriverCourseStart({ plannedTrip = null, onStarted, onHis
   const kicker = plannedTrip ? t('course.start.ready') : t('course.start.dayStart');
 
   return (
-    <section className="driver-phone live-driver-start" aria-labelledby="driver-start-title">
-      <header className="live-start-header">
-        <div className="live-start-heading-row">
-          <div>
-            <p className="live-start-kicker">{kicker}</p>
-            <h1 id="driver-start-title" className="live-start-title">{title}</h1>
-            {doneToday.length > 0 && (
-              <p className="live-start-subtitle">{t('course.start.doneToday', { count: doneToday.length })}</p>
-            )}
-          </div>
-          <div className="live-start-header-actions">
-            {driverCard && (
-              <button
-                type="button"
-                className={`live-start-card-btn state-${driverCard.state}`}
-                onClick={() => setDriverCardOpen(true)}
-                disabled={busy}
-                title={t('course.driverCard.tooltip', { dueOn: driverCard.dueOn || '—' })}
-              >
-                <IdCard size={17} aria-hidden="true" />
-                <span className="live-start-card-label">{t('course.driverCard.button')}</span>
-                <span className="live-start-card-badge">
-                  {driverCardBadgeText(driverCard, t)}
-                </span>
-              </button>
-            )}
-            <button type="button" className="live-start-history-btn" onClick={onHistory} disabled={busy}>
-              <History size={17} aria-hidden="true" />
-              <span>{t('course.driver.courseHistory')}</span>
-            </button>
-          </div>
+    <section className="snow driver-phone live-driver-start flex flex-col gap-4" aria-labelledby="driver-start-title">
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-12 font-semibold uppercase tracking-[0.08em] text-primary">{kicker}</p>
+          <Typography asChild size={32} semibold className="mt-1 tracking-tight max-sm:text-24">
+            <h1 id="driver-start-title">{title}</h1>
+          </Typography>
+          {doneToday.length > 0 && (
+            <Typography size={14} className="mt-1 block text-text-secondary">
+              {t('course.start.doneToday', { count: doneToday.length })}
+            </Typography>
+          )}
+        </div>
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          {driverCard && (
+            <Button
+              variant="outline"
+              size="md"
+              className={`h-11 gap-2 bg-background-1 inset-ring inset-ring-black-10 max-[430px]:px-3`}
+              onClick={() => setDriverCardOpen(true)}
+              disabled={busy}
+              title={t('course.driverCard.tooltip', { dueOn: driverCard.dueOn || '—' })}
+            >
+              <IdCard size={17} aria-hidden="true" />
+              <span className="max-[430px]:sr-only">{t('course.driverCard.button')}</span>
+              <span className={`rounded-8 px-1.5 py-0.5 text-12 font-semibold tabular-nums ${DRIVER_CARD_TONE[driverCard.state] || DRIVER_CARD_TONE.missing}`}>
+                {driverCardBadgeText(driverCard, t)}
+              </span>
+            </Button>
+          )}
+          <Button
+            variant="outline"
+            size="md"
+            className="h-11 gap-2 bg-background-1 inset-ring inset-ring-black-10 max-[430px]:w-11 max-[430px]:p-0"
+            onClick={onHistory}
+            disabled={busy}
+          >
+            <History size={17} aria-hidden="true" />
+            <span className="max-[430px]:sr-only">{t('course.driver.courseHistory')}</span>
+          </Button>
         </div>
       </header>
 
       {existingPlanned && !plannedTrip && (
-        <div className="live-start-banner is-planned" style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <UserCheck size={22} aria-hidden="true" style={{ color: 'var(--accent)', flexShrink: 0 }} />
-            <div>
-              <strong>{t('course.start.assignedRouteBanner', { route: routeNamesForTrip(existingPlanned, routeMap) })}</strong>
-              <p style={{ margin: '2px 0 0', fontSize: '13px', color: 'var(--text-secondary)' }}>{t('course.start.planningExists')}</p>
+        <div className="flex flex-col gap-3 rounded-20 bg-primary/8 p-4">
+          <div className="flex items-start gap-3">
+            <UserCheck size={22} aria-hidden="true" className="mt-0.5 shrink-0 text-primary" />
+            <div className="min-w-0">
+              <Typography size={14} semibold className="block">
+                {t('course.start.assignedRouteBanner', { route: routeNamesForTrip(existingPlanned, routeMap) })}
+              </Typography>
+              <Typography size={14} className="mt-0.5 block text-text-secondary">{t('course.start.planningExists')}</Typography>
             </div>
           </div>
-          <button
-            type="button"
-            className="driver-primary-btn"
-            style={{ width: 'auto', alignSelf: 'flex-start', padding: '7px 14px', fontSize: '13px' }}
+          <Button
+            variant="filled"
+            size="md"
+            className="h-10 self-start font-semibold"
             onClick={() => onStarted?.()}
             disabled={busy}
+            startContent={<PlayCircle size={16} aria-hidden="true" />}
           >
-            <PlayCircle size={16} aria-hidden="true" />
             {t('course.start.startAssigned')} ({routeNamesForTrip(existingPlanned, routeMap)})
-          </button>
+          </Button>
         </div>
       )}
 
       {plannedTrip && (
-        <div className="live-start-banner is-planned">
-          <UserCheck size={20} aria-hidden="true" />
-          <div>
-            <strong>{t('course.start.adminPlanned')}</strong>
-            <span>{t('course.start.adminPlannedHint')}</span>
+        <div className="flex items-start gap-3 rounded-20 bg-primary/8 p-4">
+          <UserCheck size={20} aria-hidden="true" className="mt-0.5 shrink-0 text-primary" />
+          <div className="min-w-0">
+            <Typography size={14} semibold className="block">{t('course.start.adminPlanned')}</Typography>
+            <Typography size={14} className="mt-0.5 block text-text-secondary">{t('course.start.adminPlannedHint')}</Typography>
           </div>
         </div>
       )}
 
-      <div style={{
-        margin: '10px 0 14px',
-        padding: '10px 14px',
-        background: 'rgba(255, 159, 10, 0.08)',
-        border: '1px solid rgba(255, 159, 10, 0.25)',
-        borderRadius: '12px',
-        fontSize: '13px',
-        lineHeight: 1.4,
-        color: 'var(--text-secondary)',
-        display: 'flex',
-        alignItems: 'center',
-        gap: '10px'
-      }}>
-        <span style={{ fontSize: '16px', flexShrink: 0 }}>ℹ️</span>
+      <div className="flex items-start gap-3 rounded-16 bg-black/6 px-4 py-3 text-14 text-text-secondary">
+        <Info size={18} aria-hidden="true" className="mt-px shrink-0 text-black-40" />
         <span>{t('course.start.mustFollowAssigned')}</span>
       </div>
 
       {handoverPool.length > 0 && (
-        <div className="driver-focus-card live-start-handover">
-          <div className="live-start-handover-title">{t('course.start.handoverPool', { count: handoverPool.length })}</div>
+        <div className="flex flex-col rounded-20 bg-background-1 p-4 inset-ring-[0.5px] inset-ring-black-20">
+          <h2 className="mb-2 text-12 font-semibold uppercase tracking-[0.06em] text-black-40">
+            {t('course.start.handoverPool', { count: handoverPool.length })}
+          </h2>
           {handoverPool.map(trip => (
-            <div className="live-start-handover-row" key={trip.id}>
-              <span className="live-start-handover-meta">
-                <Truck size={15} aria-hidden="true" />
-                {VEHICLE_LABELS[trip.car] || trip.car} · {routeNamesForTrip(trip, routeMap)}
+            <div className="flex items-center justify-between gap-3 border-t border-black-4 py-2.5 first-of-type:border-t-0" key={trip.id}>
+              <span className="inline-flex min-w-0 items-center gap-2 text-14 font-semibold text-text-secondary">
+                <Truck size={15} aria-hidden="true" className="shrink-0" />
+                <span className="truncate">{VEHICLE_LABELS[trip.car] || trip.car} · {routeNamesForTrip(trip, routeMap)}</span>
               </span>
-              <button type="button" className="live-start-claim-btn" onClick={() => claimTrip(trip)} disabled={busy}>
+              <Button variant="filled" size="md" className="h-10 shrink-0 font-semibold" onClick={() => claimTrip(trip)} disabled={busy}>
                 {t('course.start.claim')}
-              </button>
+              </Button>
             </div>
           ))}
         </div>
       )}
 
-      <div className="driver-focus-card live-start-card">
+      <div className="grid gap-6 rounded-20 bg-background-1 p-5 inset-ring-[0.5px] inset-ring-black-20 max-sm:gap-5 max-sm:p-4 sm:grid-cols-[minmax(0,.8fr)_minmax(0,1.2fr)] sm:gap-0">
         <StartSection
           label={t('course.start.carToday')}
           hint={!selectedCar ? t('course.start.selectCar') : null}
         >
-          <div className="live-start-car-grid" role="group" aria-label={t('course.start.carToday')}>
+          <div className="grid grid-cols-2 gap-2" role="group" aria-label={t('course.start.carToday')}>
             {VEHICLES.map(vehicle => {
               const active = selectedCar === vehicle.key;
               const occupied = carsInUse.get(vehicle.key);
               const locked = Boolean(plannedTrip && occupied);
               const isDefault = defaultCar === vehicle.key;
+              const tone = active
+                ? 'border-primary bg-primary/8 text-primary'
+                : locked
+                  ? 'cursor-not-allowed border-transparent bg-black-4 text-black-40'
+                  : occupied
+                    ? 'border-transparent bg-black-4 text-text-secondary hover:bg-black-10'
+                    : 'border-black-10 bg-background-1 text-black hover:bg-black-4';
               return (
                 <button
                   key={vehicle.key}
                   type="button"
-                  className={`live-start-car-chip ${active ? 'is-selected' : ''} ${locked ? 'is-locked' : ''}`}
+                  className={`relative flex min-h-16 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-16 border-2 px-2 py-2.5 text-center transition-colors focus-ring ${tone}`}
                   disabled={locked}
                   aria-pressed={active}
                   onClick={() => setSelectedCar(vehicle.key)}
                 >
-                  <span className="live-start-car-label">{vehicle.label}</span>
+                  <span className="text-14 font-semibold leading-tight">{vehicle.label}</span>
                   {isDefault && (
-                    <span className="live-start-default-mark" title={t('course.start.defaultCar')}>
-                      <Star size={11} aria-hidden="true" />
+                    <span className="absolute start-2 top-2 text-orange" title={t('course.start.defaultCar')}>
+                      <Star size={11} aria-hidden="true" fill="currentColor" />
                     </span>
                   )}
-                  {occupied && <span className="live-start-car-lock">{t('course.start.onRouteWithDriver', {
-                    driver: occupied.driver_name || t('course.start.otherDriver'),
-                  })}</span>}
+                  {active && <SelectedMark />}
+                  {occupied && (
+                    <span className="max-w-full truncate text-[11px] text-black-40">
+                      {t('course.start.onRouteWithDriver', {
+                        driver: occupied.driver_name || t('course.start.otherDriver'),
+                      })}
+                    </span>
+                  )}
                 </button>
               );
             })}
@@ -337,10 +375,11 @@ export default function DriverCourseStart({ plannedTrip = null, onStarted, onHis
         </StartSection>
 
         <StartSection
+          className="max-sm:border-t max-sm:border-black-4 max-sm:pt-5 sm:border-s sm:border-black-4 sm:ps-6"
           label={t('course.start.routesToday')}
           hint={selectedRoutes.size === 0 ? t('course.start.selectRoute') : null}
         >
-          <div className="live-start-route-grid" role="group" aria-label={t('course.start.routesToday')}>
+          <div className="grid grid-cols-2 gap-2" role="group" aria-label={t('course.start.routesToday')}>
             {allRoutes.map((route, index) => {
               const active = selectedRoutes.has(route.id);
               const display = index + 1;
@@ -349,18 +388,19 @@ export default function DriverCourseStart({ plannedTrip = null, onStarted, onHis
                 <button
                   key={route.id}
                   type="button"
-                  className={`live-start-route-chip ${active ? 'is-selected' : ''}`}
+                  className={`flex min-h-12 w-full cursor-pointer items-center gap-2 rounded-16 border-2 px-2.5 py-2 text-start transition-colors focus-ring max-sm:gap-1.5 max-sm:px-2 ${active ? 'text-black' : 'border-black-10 bg-background-1 text-text-secondary hover:bg-black-4'}`}
                   onClick={() => toggleRoute(route.id)}
                   aria-pressed={active}
                   style={active ? { borderColor: color, background: `${color}14` } : undefined}
                 >
                   <span
-                    className="live-start-route-num"
-                    style={active ? routeBadgeStyle(display) : undefined}
+                    className="inline-flex min-w-8 shrink-0 items-center justify-center rounded-full px-1.5 py-0.5 text-12 font-semibold tabular-nums max-sm:min-w-7 max-sm:px-1"
+                    style={routeBadgeStyle(display)}
                   >
                     T{display}
                   </span>
-                  <span className="live-start-route-name">{route.name}</span>
+                  <span className={`min-w-0 flex-1 truncate text-14 max-sm:text-[13px] ${active ? 'font-semibold' : 'font-medium'}`}>{route.name}</span>
+                  {active && <Check size={16} aria-hidden="true" className="shrink-0" style={{ color }} />}
                 </button>
               );
             })}
@@ -368,12 +408,18 @@ export default function DriverCourseStart({ plannedTrip = null, onStarted, onHis
         </StartSection>
       </div>
 
-      <button type="button" className="driver-primary-btn live-start-submit" onClick={startCourse} disabled={busy || !selectedCar || selectedRoutes.size === 0}>
-        <PlayCircle size={20} aria-hidden="true" />
+      <Button
+        variant="filled"
+        size="lg"
+        className="h-12 w-full max-w-[420px] self-center font-semibold disabled:text-black-40"
+        onClick={startCourse}
+        disabled={busy || !selectedCar || selectedRoutes.size === 0}
+        startContent={<PlayCircle size={20} aria-hidden="true" />}
+      >
         {existingPlanned && !plannedTrip
           ? t('course.start.startCustomRoute')
           : (plannedTrip ? t('course.start.beginCourse') : t('course.start.beginRoute'))}
-      </button>
+      </Button>
 
       {driverCard && (
         <DriverCardDddDialog

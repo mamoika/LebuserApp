@@ -2664,13 +2664,6 @@
   padding-top: 8px;
 }
 .live-start-header { margin-bottom: 18px; }
-.live-start-heading-row {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 20px;
-}
-.live-start-heading-row > div { min-width: 0; }
 .live-start-history-btn {
   flex: 0 0 auto;
   min-height: 42px;
@@ -2697,69 +2690,6 @@
 }
 .live-start-history-btn:active { transform: scale(.97); }
 .live-start-history-btn:disabled { opacity: .5; cursor: not-allowed; }
-.live-start-header-actions {
-  flex: 0 0 auto;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-}
-.live-start-card-btn {
-  flex: 0 0 auto;
-  min-height: 42px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  margin-top: 2px;
-  padding: 8px 12px 8px 13px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--bg-card-solid);
-  color: var(--text-secondary);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 750;
-  cursor: pointer;
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
-  transition: border-color 150ms ease, color 150ms ease, transform 150ms ease, background-color 150ms ease;
-}
-.live-start-card-btn:hover {
-  border-color: var(--accent-border);
-  color: var(--accent);
-}
-.live-start-card-btn:active { transform: scale(.97); }
-.live-start-card-btn:disabled { opacity: .5; cursor: not-allowed; }
-
-.live-start-card-badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 2px 7px;
-  border-radius: 6px;
-  font-size: 11px;
-  font-weight: 750;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.2;
-}
-
-.live-start-card-btn.state-ok .live-start-card-badge {
-  background: rgba(52, 199, 89, 0.12);
-  color: #248a3d;
-}
-.live-start-card-btn.state-dueSoon .live-start-card-badge {
-  background: rgba(255, 149, 0, 0.14);
-  color: #b45309;
-}
-.live-start-card-btn.state-overdue .live-start-card-badge {
-  background: rgba(255, 59, 48, 0.14);
-  color: #d92d20;
-}
-.live-start-card-btn.state-missing .live-start-card-badge {
-  background: rgba(142, 142, 147, 0.12);
-  color: #636366;
-}
 .live-start-kicker {
   margin: 0 0 6px;
   color: #005FCC;
@@ -2797,36 +2727,6 @@
 .live-start-banner > div { display: grid; gap: 3px; min-width: 0; }
 .live-start-banner strong { font-size: 14px; font-weight: 800; color: var(--text-primary); }
 .live-start-banner span { font-size: 13px; color: var(--text-secondary); line-height: 1.4; }
-.live-start-handover {
-  margin-bottom: 14px;
-  padding: 16px 18px;
-}
-.live-start-handover-title {
-  margin-bottom: 10px;
-  color: var(--text-quaternary);
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-.live-start-handover-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 10px 0;
-  border-top: 1px solid var(--border);
-}
-.live-start-handover-row:first-of-type { border-top: 0; padding-top: 0; }
-.live-start-handover-meta {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  font-size: 13px;
-  font-weight: 650;
-  color: var(--text-secondary);
-}
 .live-start-claim-btn {
   flex-shrink: 0;
   min-height: 40px;
@@ -2841,170 +2741,20 @@
   cursor: pointer;
 }
 .live-start-claim-btn:disabled { opacity: .5; cursor: not-allowed; }
-.live-start-card {
-  display: grid;
-  grid-template-columns: minmax(220px, .8fr) minmax(300px, 1.2fr);
-  gap: 0 24px;
-  padding: 22px;
-  margin-bottom: 16px;
-}
-.live-start-section + .live-start-section {
-  margin-top: 0;
-  padding-top: 0;
-  padding-left: 24px;
-  border-top: 0;
-  border-left: 1px solid var(--border);
-}
-.live-start-section-label {
-  margin: 0 0 12px;
-  color: var(--text-tertiary);
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-.live-start-section-hint {
-  margin: 10px 0 0;
-  color: var(--accent-orange-text);
-  font-size: 12px;
-  font-weight: 650;
-  line-height: 1.4;
-}
-.live-start-car-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-.live-start-car-chip {
-  position: relative;
-  min-height: 52px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  padding: 12px 8px;
-  border: 2px solid var(--border);
-  border-radius: 12px;
-  background: var(--bg-card-solid);
-  color: var(--text-secondary);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 750;
-  cursor: pointer;
-  transition: border-color 150ms ease, background 150ms ease, color 150ms ease;
-}
-.live-start-car-chip.is-selected {
-  border-color: var(--accent);
-  background: var(--accent-light);
-  color: var(--accent);
-  box-shadow: 0 0 0 1px var(--accent-border);
-}
-.live-start-car-chip.is-locked {
-  border-color: var(--border);
-  background: var(--bg-tertiary);
-  color: var(--text-quaternary);
-  cursor: not-allowed;
-}
-.live-start-car-label { line-height: 1.2; }
-.live-start-default-mark {
-  position: absolute;
-  top: 6px;
-  right: 7px;
-  color: var(--accent-orange-text);
-}
-.live-start-car-lock {
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 10px;
-  font-weight: 650;
-  color: var(--text-quaternary);
-}
-.live-start-route-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-.live-start-route-chip {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 8px 12px;
-  border: 2px solid var(--border);
-  border-radius: 12px;
-  background: var(--bg-card-solid);
-  color: var(--text-secondary);
-  font: inherit;
-  cursor: pointer;
-  transition: border-color 150ms ease, background 150ms ease;
-}
-.live-start-route-chip.is-selected { color: var(--text-primary); font-weight: 700; }
-.live-start-route-num {
-  flex-shrink: 0;
-  min-width: 28px;
-  padding: 3px 7px;
-  border-radius: 999px;
-  background: var(--bg-tertiary);
-  color: var(--text-tertiary);
-  font-size: 11px;
-  font-weight: 800;
-  text-align: center;
-}
-.live-start-route-chip.is-selected .live-start-route-num { color: inherit; }
-.live-start-route-name {
-  font-size: 13px;
-  font-weight: 650;
-  line-height: 1.2;
-  text-align: left;
-}
-.live-start-submit {
-  max-width: 420px;
-  margin: 2px auto 0;
-}
 
 @media (max-width: 700px) {
   .live-driver-start {
     max-width: 430px;
     padding-top: 4px;
   }
-  .live-start-card {
-    display: block;
-    padding: 20px 18px;
-  }
-  .live-start-section + .live-start-section {
-    margin-top: 20px;
-    padding-top: 20px;
-    padding-left: 0;
-    border-top: 1px solid var(--border);
-    border-left: 0;
-  }
-  .live-start-submit { max-width: none; }
 }
 
 @media (max-width: 430px) {
-  .live-start-heading-row { gap: 12px; }
-  .live-start-header-actions { gap: 6px; }
   .live-start-history-btn {
     width: 42px;
     padding: 0;
   }
   .live-start-history-btn span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
-  }
-  .live-start-card-btn {
-    padding: 0 10px;
-    gap: 6px;
-  }
-  .live-start-card-btn .live-start-card-label {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -3418,7 +3168,6 @@
 .live-all-stops-done .driver-primary-btn { margin-top: 16px; width: 100%; }
 
 @media (max-width: 380px) {
-  .live-start-car-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .live-load-actions { grid-template-columns: 1fr; }
   .live-load-loaded-row { grid-template-columns: 1fr; }
 }
@@ -3896,29 +3645,9 @@
   max-width: var(--kiosk-content-width);
 }
 
-.app-shell--kiosk .live-start-heading-row {
-  flex-wrap: wrap;
-}
-
 .app-shell--kiosk .live-stop-tasks {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
   align-items: start;
 }
 
-@media screen and (min-width: 640px) {
-  .app-shell--kiosk .live-start-card {
-    display: grid;
-    grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr);
-  }
 
-  .app-shell--kiosk .live-start-section + .live-start-section {
-    margin-top: 0;
-    padding: 0 0 0 clamp(12px, 2vw, 24px);
-    border-top: 0;
-    border-left: 1px solid var(--border);
-  }
-
-  .app-shell--kiosk .live-start-submit {
-    max-width: 420px;
-  }
-}

@@ -27,6 +27,7 @@
 /* Nowy kod pisany klasami Tailwinda / komponentami SnowUI. */
 @source "./ui";
 @source "./components/WashView.jsx";
+@source "./components/courses/DriverCourseStart.jsx";
 
 /*
  * Zawężony preflight dla SnowUI.

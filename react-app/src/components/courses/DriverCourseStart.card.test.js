@@ -3,21 +3,17 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
 const startSource = await readFile(new URL('./DriverCourseStart.jsx', import.meta.url), 'utf8');
-const styles = await readFile(new URL('../mockups/mockups.css', import.meta.url), 'utf8');
 const migration = await readFile(new URL('../../../db/migrations/20261111190000_driver_card_ddd_read_access.sql', import.meta.url), 'utf8');
 const plJson = JSON.parse(await readFile(new URL('../../i18n/locales/pl.json', import.meta.url), 'utf8'));
 const deJson = JSON.parse(await readFile(new URL('../../i18n/locales/de.json', import.meta.url), 'utf8'));
 
 test('driver course start renders driver card button with badge and opens read-only DDD dialog', () => {
   assert.match(startSource, /getDriverCardReminders\(sessionToken\)/);
-  assert.match(startSource, /className=\{`live-start-card-btn state-\$\{driverCard\.state\}`\}/);
+  // Plakietka terminu ma kolor zależny od stanu karty (ok / wkrótce / po terminie / brak).
+  assert.match(startSource, /DRIVER_CARD_TONE\[driverCard\.state\]/);
+  assert.match(startSource, /const DRIVER_CARD_TONE = \{[\s\S]*?ok:[\s\S]*?dueSoon:[\s\S]*?overdue:[\s\S]*?missing:/);
   assert.match(startSource, /driverCardBadgeText\(driverCard, t\)/);
   assert.match(startSource, /<DriverCardDddDialog[\s\S]*?canImportDdd=\{false\}[\s\S]*?presetDriver=\{driverCard\}/);
-  assert.match(styles, /\.live-start-card-btn/);
-  assert.match(styles, /\.live-start-card-badge/);
-  assert.match(styles, /\.live-start-card-btn\.state-ok/);
-  assert.match(styles, /\.live-start-card-btn\.state-dueSoon/);
-  assert.match(styles, /\.live-start-card-btn\.state-overdue/);
 });
 
 test('translations for driverCard button and states exist in pl and de', () => {
