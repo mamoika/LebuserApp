@@ -1926,6 +1926,10 @@
       "finishedTitle": "Kurs zakończony",
       "finishedHint": "Czeka na zatwierdzenie w Dyspozytorni.",
       "finishedDone": "Gotowe",
+      "mockFinish": {
+        "odometer": "Stan licznika (km)",
+        "backToMocks": "Wszystkie makiety"
+      },
       "printCard": "Drukuj kartę kursu",
       "courseHistory": "Historia kursów",
       "loadingCourse": "Ładowanie kursu…",

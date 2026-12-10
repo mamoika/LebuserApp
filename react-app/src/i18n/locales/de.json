@@ -1900,6 +1900,10 @@
       "finishedTitle": "Kurs beendet",
       "finishedHint": "Wartet auf Bestätigung in der Disposition.",
       "finishedDone": "Fertig",
+      "mockFinish": {
+        "odometer": "Kilometerstand (km)",
+        "backToMocks": "Alle Mockups"
+      },
       "printCard": "Kurskarte drucken",
       "courseHistory": "Kursverlauf",
       "loadingCourse": "Kurs wird geladen…",
