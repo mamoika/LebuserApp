@@ -803,10 +803,11 @@ export default function WashView() {
           )}
         </div>
         {showingPlan && <div className="flex flex-wrap items-center justify-end gap-2 max-sm:w-full max-sm:flex-nowrap">
-          <div className="flex h-11 w-[300px] items-center gap-1 rounded-16 bg-background-1 p-1 inset-ring-[0.5px] inset-ring-black-20 max-sm:h-10 max-sm:w-auto max-sm:min-w-0 max-sm:flex-1">
+          <div className="flex h-11 w-[280px] items-center gap-1 rounded-16 bg-black-4 p-1 max-sm:h-10 max-sm:w-auto max-sm:min-w-0 max-sm:flex-1">
             <Button
               variant="borderless"
               size="md"
+              className="h-full w-9 shrink-0 rounded-12 p-0 hover:bg-white-80"
               onClick={() => setSelectedDate(addDays(selectedDate, -1))}
               title={t('wash.date.previous')}
               aria-label={t('wash.date.previous')}
@@ -814,10 +815,10 @@ export default function WashView() {
               <ChevronLeft size={16} aria-hidden="true" />
             </Button>
             <label
-              className="relative flex h-full min-w-0 flex-1 cursor-pointer items-center justify-center gap-2 rounded-12 px-2 text-14 font-semibold hover:bg-black-4 focus-within:ring-2 focus-within:ring-black-20"
+              className="relative flex h-full min-w-0 flex-1 cursor-pointer items-center justify-center gap-2 rounded-12 bg-white-80 px-3 text-14 font-semibold shadow-2 transition-colors hover:bg-background-1 focus-within:ring-4 focus-within:ring-primary/40"
               title={t('wash.date.choose')}
             >
-              <Calendar size={14} aria-hidden="true" className="shrink-0 text-black-40" />
+              <Calendar size={15} aria-hidden="true" className="shrink-0 text-primary" />
               <span className="truncate select-none">{formatDate(selectedDate)}</span>
               <input
                 type="date"
@@ -833,6 +834,7 @@ export default function WashView() {
             <Button
               variant="borderless"
               size="md"
+              className="h-full w-9 shrink-0 rounded-12 p-0 hover:bg-white-80"
               onClick={() => setSelectedDate(addDays(selectedDate, 1))}
               title={t('wash.date.next')}
               aria-label={t('wash.date.next')}
@@ -1123,8 +1125,11 @@ export default function WashView() {
                       </Button>
                     )}
 
+                    {/* modal={false}: bez blokady przewijania — tryb modalny zmieniał
+                        style <body> (overflow, margines za pasek przewijania)
+                        i strona robiła się szersza po otwarciu menu. */}
                     {(hasCorrections || canAddEmptyTrolleys) && (
-                      <DropdownMenu>
+                      <DropdownMenu modal={false}>
                         <DropdownMenuTrigger asChild>
                           <Button
                             variant="outline"
@@ -1136,7 +1141,7 @@ export default function WashView() {
                             <MoreHorizontal size={16} aria-hidden="true" />
                           </Button>
                         </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
+                        <DropdownMenuContent align="end" collisionPadding={12}>
                           {canAddEmptyTrolleys && (
                             <DropdownMenuItem
                               disabled={busyPack}
