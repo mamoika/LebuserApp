@@ -1,9 +1,11 @@
 @import "tailwindcss/theme.css" layer(theme);
 @source "../liquid-glass/glass-action-button.tsx";
+@source "../liquid-glass/glass-button.tsx";
 @source "../liquid-glass/glass-layer.tsx";
+@source inline("rounded-xl");
 
-/* Keep the vendor utilities inside the confirmation and omit Tailwind Preflight. */
-.mock-driver-finish-actions {
+/* Keep the vendor utilities inside the driver prototype and omit Tailwind Preflight. */
+.mock-driver-glass {
   @tailwind utilities source(none);
 }
 
@@ -61,24 +63,8 @@
   outline-offset: 3px;
 }
 
-.mock-driver-finish-actions .ap-btn {
-  min-height: 48px;
-  padding-block: 10px;
-  color: var(--accent);
-}
-
-.mock-driver-finish-actions .ap-btn:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .mock-driver-finish-sheet,
-  .mock-driver-finish-actions .ap-btn {
+  .mock-driver-finish-sheet {
     animation: none;
-    transition: none;
-  }
-  .mock-driver-finish-actions .ap-btn:active {
-    transform: none !important;
   }
 }

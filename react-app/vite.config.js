@@ -34,7 +34,7 @@ export default defineConfig({
           if (id.includes('@supabase')) return 'vendor-supabase';
           if (id.includes('i18next')) return 'vendor-i18n';
           if (id.includes('react-router')) return 'vendor-router';
-          if (id.includes('/react/') || id.includes('/react-dom/') || id.includes('/scheduler/')) return 'vendor-react';
+          if (['react', 'react-dom', 'scheduler'].some(name => id.includes(`/node_modules/${name}/`))) return 'vendor-react';
           return undefined;
         },
       },

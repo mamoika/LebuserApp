@@ -125,41 +125,35 @@ export const MOCK_TRIP_LOG = {
   ],
 };
 
-// Przystanki dla makiety kierowcy — kurs k3 (Strefa Przemysłowa), aktualnie przystanek 5 z 10.
+// Przystanki demonstracyjne do przejazdu w makiecie kierowcy.
 export const MOCK_DRIVER_COURSE = {
-  id: 'k3',
-  routeDisplay: 3,
-  routeName: 'Strefa Przemysłowa',
-  driverName: 'Marek Kowalski',
-  car: 'fiat',
-  startStopIndex: 4, // 0-based → „Przystanek 5 z 11"
   stops: [
     {
       id: 's1',
       name: 'Pralnia Chemiczna Wschód',
       address: 'ul. Przemysłowa 12, Bydgoszcz',
-      tasks: [{ type: 'odbior', qty: 3, unit: 'wózki' }],
+      tasks: [{ type: 'odbior', qty: 3, unit: 'trolleys' }],
       note: null,
     },
     {
       id: 's2',
       name: 'Hotel Merkury',
       address: 'ul. Focha 8, Bydgoszcz',
-      tasks: [{ type: 'dostawa', qty: 24, unit: 'kg pościel' }],
+      tasks: [{ type: 'dostawa', qty: 24, unit: 'bedding' }],
       note: null,
     },
     {
       id: 's3',
       name: 'Restauracja Bella',
       address: 'ul. Gdańska 44, Bydgoszcz',
-      tasks: [{ type: 'dostawa', qty: 8, unit: 'kg obrusy' }],
+      tasks: [{ type: 'dostawa', qty: 8, unit: 'tablecloths' }],
       note: null,
     },
     {
       id: 's4',
       name: 'Pensjonat Nad Stawem',
       address: 'ul. Jesionowa 3, Bydgoszcz',
-      tasks: [{ type: 'odbior', qty: 1, unit: 'wózek' }],
+      tasks: [{ type: 'odbior', qty: 1, unit: 'trolleys' }],
       note: null,
     },
     {
@@ -167,53 +161,45 @@ export const MOCK_DRIVER_COURSE = {
       name: 'Hotel Panorama',
       address: 'ul. Toruńska 120, Bydgoszcz',
       tasks: [
-        { type: 'dostawa', qty: 24, unit: 'kg pościel' },
-        { type: 'odbior', qty: 2, unit: 'wózki ręczniki' },
+        { type: 'dostawa', qty: 24, unit: 'bedding' },
+        { type: 'odbior', qty: 2, unit: 'towelTrolleys' },
       ],
-      note: 'Wejście z tyłu budynku, kod 4521',
+      note: 'backEntrance',
     },
     {
       id: 's6',
       name: 'Salon Fryzjerski Venus',
       address: 'ul. Kwiatowa 9, Bydgoszcz',
-      tasks: [{ type: 'dostawa', qty: 5, unit: 'kg fartuchy' }],
+      tasks: [{ type: 'dostawa', qty: 5, unit: 'aprons' }],
       note: null,
     },
     {
       id: 's7',
       name: 'Restauracja Stary Port',
       address: 'ul. Nadrzeczna 2, Bydgoszcz',
-      tasks: [{ type: 'odbior', qty: 2, unit: 'wózki' }],
+      tasks: [{ type: 'odbior', qty: 2, unit: 'trolleys' }],
       note: null,
     },
     {
       id: 's8',
       name: 'Hotel Astoria',
       address: 'ul. Focha 15, Bydgoszcz',
-      tasks: [{ type: 'dostawa', qty: 40, unit: 'kg pościel' }],
+      tasks: [{ type: 'dostawa', qty: 40, unit: 'bedding' }],
       note: null,
     },
     {
       id: 's9',
       name: 'Klinika Zdrowie',
       address: 'ul. Lekarska 6, Bydgoszcz',
-      tasks: [{ type: 'odbior', qty: 4, unit: 'wózki fartuchy' }],
-      note: 'Odbiór tylko z magazynu w podwórzu',
+      tasks: [{ type: 'odbior', qty: 4, unit: 'apronTrolleys' }],
+      note: 'courtyardPickup',
     },
     {
       id: 's10',
-      name: 'Restauracja Bella (dostawa popołudniowa)',
+      nameKey: 'afternoonDelivery',
       address: 'ul. Gdańska 44, Bydgoszcz',
-      tasks: [{ type: 'dostawa', qty: 3, unit: 'kg serwetki' }],
+      tasks: [{ type: 'dostawa', qty: 3, unit: 'napkins' }],
       note: null,
     },
   ],
 };
-
-export const PROBLEM_OPTIONS = [
-  { key: 'partial', label: 'Częściowy odbiór', hint: 'Odebrano mniej niż zaplanowano' },
-  { key: 'closed', label: 'Klient zamknięty / nieobecny', hint: 'Nie udało się zrealizować przystanku' },
-  { key: 'extra', label: 'Dodatkowy postój', hint: 'Postój poza planem trasy' },
-  { key: 'car', label: 'Zmiana auta', hint: 'Zamyka bieżący odcinek, otwiera nowy' },
-  { key: 'handoff', label: 'Przekaż kierowcy', hint: 'Kurs zostaje ten sam, zmienia się wykonujący' },
-];

@@ -14,6 +14,8 @@
     "@hello-pangea/dnd": "^18.0.1",
     "@sentry/react": "^10.62.0",
     "@supabase/supabase-js": "^2.106.2",
+    "@ui-sdk/core": "0.1.0-beta.13",
+    "@ui-sdk/react": "0.1.0-beta.13",
     "i18next": "^26.3.1",
     "i18next-browser-languagedetector": "^8.2.1",
     "jsbarcode": "^3.12.3",
