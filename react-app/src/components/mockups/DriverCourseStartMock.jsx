@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, Check, History, Info, PlayCircle } from 'lucide-react';
+import { SegmentedControl, SegmentedControlItem } from '@ui-sdk/react/segmented-control';
+import { ArrowLeft, History, Info, PlayCircle } from 'lucide-react';
 import { VEHICLES, VEHICLE_LABELS } from '../../lib/vehicles';
+import { Checkbox } from '../liquid-glass/controls/Checkbox';
 import { GlassButton } from '../liquid-glass/glass-button';
+import { GlassLens } from '../liquid-glass/glass-lens';
 
 const ROUTES = Array.from({ length: 10 }, (_, index) => index + 1);
 
@@ -22,7 +25,7 @@ function RouteTag({ route }) {
 export default function DriverCourseStartMock({ history, onStart }) {
   const { t } = useTranslation();
   const [view, setView] = useState('start');
-  const [car, setCar] = useState('');
+  const [car, setCar] = useState(null);
   const [routes, setRoutes] = useState([]);
   const start = useRef(null);
   const heading = useRef(null);
@@ -39,10 +42,10 @@ export default function DriverCourseStartMock({ history, onStart }) {
     setView(next);
   };
 
-  const toggleRoute = route => {
-    setRoutes(current => current.includes(route)
-      ? current.filter(selected => selected !== route)
-      : [...current, route].sort((a, b) => a - b));
+  const changeRoute = (route, checked) => {
+    setRoutes(current => checked
+      ? [...new Set([...current, route])].sort((a, b) => a - b)
+      : current.filter(selected => selected !== route));
   };
 
   if (view !== 'start') {
@@ -100,16 +103,16 @@ export default function DriverCourseStartMock({ history, onStart }) {
           <p className="mock-driver-start-kicker">{t('course.start.dayStart')}</p>
           <h1 id="mock-driver-start-heading" className="mock-driver-start-title">{t('course.start.beginCourse')}</h1>
         </div>
-        <DriverMockButton
+        <button
+          type="button"
           className="mock-driver-history-button"
-          icon={<History aria-hidden="true" />}
-          iconPosition="start"
           aria-label={t('course.driver.courseHistory')}
           data-start-action="history"
           onClick={() => open('history')}
         >
+          <History size={17} aria-hidden="true" />
           <span className="mock-driver-history-label">{t('course.driver.courseHistory')}</span>
-        </DriverMockButton>
+        </button>
       </header>
 
       <p className="mock-driver-start-note">
@@ -120,40 +123,46 @@ export default function DriverCourseStartMock({ history, onStart }) {
       <div className="mock-driver-start-panel">
         <section aria-labelledby="mock-driver-cars-heading">
           <h2 id="mock-driver-cars-heading">{t('course.start.carToday')}</h2>
-          <div className="mock-driver-choices" role="group" aria-labelledby="mock-driver-cars-heading">
+          <SegmentedControl
+            className="mock-driver-choices mock-driver-car-choices"
+            aria-labelledby="mock-driver-cars-heading"
+            value={car}
+            onValueChange={setCar}
+            data-glass-host=""
+          >
+            <GlassLens value={car} />
             {VEHICLES.map(vehicle => {
               const occupied = vehicle.key === 'iveco';
-              const selected = vehicle.key === car;
               return (
-                <DriverMockButton
-                  key={vehicle.key}
-                  disabled={occupied}
-                  aria-pressed={selected}
-                  icon={selected ? <Check aria-hidden="true" /> : undefined}
-                  onClick={() => setCar(vehicle.key)}
-                >
-                  <span className="mock-driver-car-choice">
+                <SegmentedControlItem key={vehicle.key} value={vehicle.key} disabled={occupied} className="mock-driver-car-option">
+                  {car === vehicle.key && <span aria-hidden="true" data-glass-highlight="" />}
+                  <span className="mock-driver-car-label">
                     <span>{vehicle.label}</span>
                     {occupied && <small>{t('course.start.onRouteWithDriver', { driver: 'Tomasz' })}</small>}
                   </span>
-                </DriverMockButton>
+                </SegmentedControlItem>
               );
             })}
-          </div>
-          {car === '' && <p className="mock-driver-start-hint">{t('course.start.selectCar')}</p>}
+          </SegmentedControl>
+          <p className="mock-driver-start-hint">{!car && t('course.start.selectCar')}</p>
         </section>
 
         <section aria-labelledby="mock-driver-routes-heading">
           <h2 id="mock-driver-routes-heading">{t('course.start.routesToday')}</h2>
           <div className="mock-driver-choices mock-driver-route-choices" role="group" aria-labelledby="mock-driver-routes-heading">
             {ROUTES.map(route => (
-              <DriverMockButton key={route} className="mock-driver-route-choice" aria-pressed={routes.includes(route)} onClick={() => toggleRoute(route)}>
-                <RouteTag route={route} />
-                <span>{mockRouteName(t, route)}</span>
-              </DriverMockButton>
+              <div key={route} className="mock-driver-route-choice">
+                <span className="mock-driver-route-tag mock-driver-choice-tag" aria-hidden="true">T{route}</span>
+                <Checkbox
+                  label={mockRouteName(t, route)}
+                  checked={routes.includes(route)}
+                  onChange={checked => changeRoute(route, checked)}
+                  size="sm"
+                />
+              </div>
             ))}
           </div>
-          {routes.length === 0 && <p className="mock-driver-start-hint">{t('course.start.selectRoute')}</p>}
+          <p className="mock-driver-start-hint">{routes.length === 0 && t('course.start.selectRoute')}</p>
         </section>
       </div>
 
@@ -168,9 +177,7 @@ export default function DriverCourseStartMock({ history, onStart }) {
         {t('course.start.beginRoute')}
       </DriverMockButton>
       <footer className="mock-driver-start-footer">
-        <DriverMockButton asChild size="md" icon={<ArrowLeft aria-hidden="true" />} iconPosition="start">
-          <Link to="/mock">{t('course.driver.mockFinish.backToMocks')}</Link>
-        </DriverMockButton>
+        <Link to="/mock"><ArrowLeft size={16} aria-hidden="true" /> {t('course.driver.mockFinish.backToMocks')}</Link>
       </footer>
     </section>
   );

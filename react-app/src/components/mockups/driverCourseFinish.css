@@ -2,6 +2,9 @@
 @source "../liquid-glass/glass-action-button.tsx";
 @source "../liquid-glass/glass-button.tsx";
 @source "../liquid-glass/glass-layer.tsx";
+@source "../liquid-glass/glass-lens.tsx";
+@source "../liquid-glass/controls/Checkbox.tsx";
+@source "../liquid-glass/controls/shared.ts";
 @source inline("rounded-xl");
 
 /* Keep the vendor utilities inside the driver prototype and omit Tailwind Preflight. */

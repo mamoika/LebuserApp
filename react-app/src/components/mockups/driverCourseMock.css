@@ -12,9 +12,7 @@
   outline-offset: 3px;
 }
 
-.mock-driver-glass .mock-driver-control[aria-pressed='true'],
-.mock-driver-glass .mock-driver-run-primary,
-.mock-driver-glass .mock-driver-start-submit {
+.mock-driver-glass .mock-driver-run-primary {
   border-color: var(--accent);
   background: color-mix(in srgb, var(--accent) 23%, white);
 }
@@ -23,7 +21,17 @@
   display: flex;
   width: min(100%, 420px);
   margin: 20px auto 0;
+  border-color: var(--accent);
+  background: var(--accent);
+  color: white;
   font-weight: 750;
+}
+
+.mock-driver-glass .mock-driver-start-submit:disabled {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--accent) 30%, white);
+  color: var(--text-primary);
+  opacity: 1;
 }
 
 .mock-driver-start {
@@ -38,6 +46,23 @@
   justify-content: space-between;
   gap: 16px;
   margin-bottom: 20px;
+}
+
+.mock-driver-history-button {
+  display: inline-flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding-inline: 16px;
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  background: var(--bg-card-solid);
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 650;
+  cursor: pointer;
 }
 
 .mock-driver-start-kicker {
@@ -107,28 +132,125 @@
   gap: 12px;
 }
 
-.mock-driver-glass .mock-driver-choices .mock-driver-control {
-  padding-inline: 8px;
-  font-size: 14px;
+.mock-driver-car-choices {
+  position: relative;
+  isolation: isolate;
 }
 
-.mock-driver-car-choice {
+.mock-driver-car-option,
+.mock-driver-route-choice {
+  position: relative;
+  min-width: 0;
+  min-height: 48px;
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  background: var(--bg-card-solid);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.mock-driver-car-option {
+  cursor: pointer;
+}
+
+.mock-driver-car-option:disabled {
+  background: var(--bg-tertiary);
+  color: var(--text-secondary);
+  cursor: not-allowed;
+}
+
+.mock-driver-car-option[aria-checked='true'],
+.mock-driver-route-choice:has([aria-checked='true']) {
+  border-color: var(--accent);
+}
+
+.mock-driver-route-choice:has([aria-checked='true']),
+.mock-driver-car-option [data-glass-highlight] {
+  background: color-mix(in srgb, var(--accent) 8%, white);
+}
+
+.mock-driver-car-option [data-glass-highlight] {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.mock-driver-car-choices[data-glass-moving] [data-glass-highlight] {
+  opacity: 0;
+}
+
+.mock-driver-car-label {
+  position: relative;
+  z-index: 1;
   display: grid;
   justify-items: center;
   gap: 2px;
   line-height: 1.15;
 }
 
-.mock-driver-car-choice small {
+.mock-driver-car-label small {
   color: var(--text-secondary);
   font-size: 10px;
   line-height: 1.2;
 }
 
-.mock-driver-glass .mock-driver-choices .mock-driver-route-choice {
-  justify-content: flex-start;
+.mock-driver-route-choice {
+  display: flex;
+  align-items: center;
   padding-inline: 10px;
-  gap: 6px;
+}
+
+.mock-driver-glass .mock-driver-route-choice > div {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  width: 100%;
+}
+
+.mock-driver-glass .mock-driver-route-choice label {
+  position: absolute;
+  inset: 0;
+  justify-content: center;
+  padding-inline: 48px 34px;
+  align-items: flex-start;
+  white-space: nowrap;
+}
+
+.mock-driver-glass .mock-driver-route-choice label > span {
+  color: inherit;
+  font: inherit;
+  line-height: 1.15;
+}
+
+.mock-driver-glass .mock-driver-route-choice [role='checkbox'] {
+  z-index: 1;
+  border: 0;
+  background: var(--bg-tertiary);
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+}
+
+.mock-driver-glass .mock-driver-route-choice [aria-checked='true'] {
+  background: var(--accent);
+}
+
+.mock-driver-route-choice [aria-checked='true']::before {
+  position: absolute;
+  inset: 4px auto auto 6px;
+  width: 5px;
+  height: 8px;
+  transform: rotate(45deg);
+  border: solid white;
+  border-width: 0 2px 2px 0;
+  content: '';
+}
+
+.mock-driver-car-option:focus-visible,
+.mock-driver-history-button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
 }
 
 .mock-driver-route-tag {
@@ -144,12 +266,14 @@
   text-align: center;
 }
 
-[aria-pressed='true'] > .mock-driver-route-tag {
-  background: var(--accent);
-  color: white;
+.mock-driver-choice-tag {
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
 }
 
 .mock-driver-start-hint {
+  min-height: 1.4em;
   margin-top: 12px;
   color: var(--accent-orange-text);
   font-size: 13px;
@@ -160,6 +284,15 @@
   display: flex;
   justify-content: flex-start;
   margin-top: 20px;
+}
+
+.mock-driver-start-footer a {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-secondary);
+  font-size: 13px;
 }
 
 .mock-driver-plan-routes,
@@ -237,18 +370,25 @@
     display: none;
   }
 
-  .mock-driver-glass .mock-driver-choices .mock-driver-control {
+  .mock-driver-car-option {
     font-size: 13px;
   }
 
-  .mock-driver-glass .mock-driver-choices .mock-driver-route-choice {
-    padding-inline: 5px;
-    gap: 4px;
-    font-size: 12px;
+  .mock-driver-route-choice {
+    padding-inline: 8px;
+    font-size: 13px;
+  }
+
+  .mock-driver-glass .mock-driver-route-choice label {
+    padding-inline: 45px 32px;
+  }
+
+  .mock-driver-route-choice:nth-last-child(-n + 2) {
+    grid-column: 1 / -1;
   }
 }
 
-@media (max-width: 359px) {
+@media (max-width: 375px) {
   .mock-driver-route-choices {
     grid-template-columns: minmax(0, 1fr);
   }
