@@ -20,7 +20,7 @@ import {
   Search,
   X,
 } from 'lucide-react';
-import { Button } from '@holakirr/snow-ui';
+import { Button, Typography } from '@holakirr/snow-ui';
 import ServiceScheduleBuilder, {
   compactServiceScheduleSummary,
   serviceScheduleDaysSummary,
@@ -1218,7 +1218,13 @@ function ClientsRoutesBoard({ dataOverride = null, highlightedRouteId = null }) 
   return (
     <DragDropContext onDragEnd={onDragEnd}>
       <div className="clients-routes-view">
-        <div className="snow print-hide mb-4 flex flex-col gap-3">
+        <div className="snow print-hide mb-5 flex flex-col gap-4">
+          <div className="min-w-0">
+            <Typography asChild size={32} semibold className="tracking-tight max-sm:text-24">
+              <h1>{t('pages.clients.title')}</h1>
+            </Typography>
+            <Typography size={14} className="mt-0.5 block text-text-secondary">{t('pages.clients.subtitle')}</Typography>
+          </div>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex min-w-0 flex-1 flex-wrap items-center gap-3">
               <div className="relative flex h-11 w-full max-w-[420px] items-center">

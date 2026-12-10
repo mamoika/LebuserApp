@@ -11836,13 +11836,25 @@ select.ap-input {
    Zasady: białe karty z cienką obwódką, bez kolorowego paska u góry i bez
    linii podziału; klienci jako spokojne szare kafelki. */
 @media screen {
+  /* Każda trasa ma własne „szkło”: półprzezroczysty gradient w kolorze trasy
+     (--route-color z JSX), rozmycie tła i jasna krawędź u góry. Czysty CSS,
+     bez WebGL. */
   .clients-routes-view .route-card {
-    border: 0 !important;
-    border-top-width: 0 !important;
-    border-radius: 20px;
+    border: 1px solid color-mix(in srgb, var(--route-color) 22%, rgba(255, 255, 255, .7)) !important;
+    border-top-width: 1px !important;
+    border-radius: 24px;
     padding: 14px;
-    background: #fff;
-    box-shadow: inset 0 0 0 .5px rgba(0, 0, 0, .2);
+    background:
+      radial-gradient(120% 70% at 0% 0%, color-mix(in srgb, var(--route-color) 26%, transparent) 0%, transparent 60%),
+      linear-gradient(165deg,
+        color-mix(in srgb, var(--route-color) 16%, rgba(255, 255, 255, .78)) 0%,
+        color-mix(in srgb, var(--route-color) 7%, rgba(255, 255, 255, .62)) 100%);
+    -webkit-backdrop-filter: blur(24px) saturate(170%);
+    backdrop-filter: blur(24px) saturate(170%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, .85),
+      inset 0 0 0 .5px rgba(255, 255, 255, .5),
+      0 10px 30px -12px color-mix(in srgb, var(--route-color) 45%, transparent);
   }
   .clients-routes-view .route-card-header {
     margin: -14px -14px 10px;
@@ -11857,11 +11869,11 @@ select.ap-input {
     flex-basis: 30px;
     border: 0;
     border-radius: 999px;
-    background: rgba(0, 0, 0, .04);
+    background: rgba(255, 255, 255, .6);
     box-shadow: none;
   }
   .clients-routes-view .route-card-drag-handle:hover {
-    background: rgba(0, 0, 0, .08);
+    background: #fff;
     color: var(--text-primary);
     transform: none;
   }
@@ -11879,7 +11891,7 @@ select.ap-input {
   }
   .clients-routes-view .route-service-summary {
     border: 0;
-    background: rgba(0, 0, 0, .04);
+    background: rgba(255, 255, 255, .6);
     color: var(--text-secondary);
     font-weight: 700;
     box-shadow: none;
@@ -11889,7 +11901,7 @@ select.ap-input {
     padding: 2px;
     border: 0;
     border-radius: 999px;
-    background: rgba(0, 0, 0, .04);
+    background: rgba(255, 255, 255, .6);
     box-shadow: none;
   }
   .clients-routes-view .route-header-actions .edit-icon {
@@ -11913,13 +11925,15 @@ select.ap-input {
     padding: 8px 10px;
     border: 0;
     border-radius: 14px;
-    background: rgba(0, 0, 0, .04);
-    box-shadow: none;
+    background: rgba(255, 255, 255, .62);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .8), 0 1px 2px rgba(15, 23, 42, .04);
   }
   .clients-routes-view .tag-client:hover {
     border: 0;
-    background: rgba(0, 0, 0, .07);
-    box-shadow: none;
+    background: rgba(255, 255, 255, .86);
+    box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .9), 0 2px 8px rgba(15, 23, 42, .06);
   }
   .clients-routes-view .tag-client.draggable:active {
     border: 0;
@@ -11940,7 +11954,8 @@ select.ap-input {
     margin-right: 10px;
     border: 0;
     border-radius: 999px;
-    background: #fff;
+    background: color-mix(in srgb, var(--route-color) 14%, #fff);
+    color: color-mix(in srgb, var(--route-color) 60%, var(--text-primary));
     font-size: 11.5px;
     font-weight: 650;
   }
@@ -11991,9 +12006,9 @@ select.ap-input {
   .clients-routes-view .route-card .add-btn {
     min-height: 44px;
     margin-top: 6px;
-    border: 1.5px dashed rgba(0, 0, 0, .14);
+    border: 1.5px dashed color-mix(in srgb, var(--route-color) 35%, rgba(0, 0, 0, .1));
     border-radius: 14px;
-    background: transparent;
+    background: rgba(255, 255, 255, .35);
     color: var(--text-secondary);
     font-weight: 600;
   }
