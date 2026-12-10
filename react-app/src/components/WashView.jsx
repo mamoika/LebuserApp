@@ -231,12 +231,6 @@ const STAGE_CHIP_COLOR = {
   ready: 'green',
 };
 
-const STAGE_ACCENT = {
-  pending: 'before:bg-orange',
-  partial: 'before:bg-blue',
-  washed: 'before:bg-indigo',
-  ready: 'before:bg-green',
-};
 
 const METRIC_TONE = {
   planned: { icon: 'bg-black-4 text-black', bar: '' },
@@ -937,7 +931,6 @@ export default function WashView() {
 
           {filteredLaundryGroups.map(group => {
             const route = routeBadge(group.routeId, routeMap);
-            const stageTone = stageConfig(group.stage, t).tone;
             const groupIssuedToDriver = group.issuedToDriver
               || group.allCycles.some(cycle => isRealTrolley(cycle) && (cycle.status === 'released' || getCycleTransportState(cycle, entryById, t).isIssuedToDriver));
             const canMarkWashed = hasWashRole && group.pendingIds.length > 0 && !group.hasInTransitLaundry;
@@ -979,7 +972,7 @@ export default function WashView() {
             return (
               <article
                 key={group.key}
-                className={`relative flex flex-col gap-4 overflow-hidden rounded-20 bg-background-1 p-4 ps-5 inset-ring-[0.5px] inset-ring-black-20 before:absolute before:inset-y-0 before:start-0 before:w-1 ${STAGE_ACCENT[stageTone] || 'before:bg-black-10'} md:flex-row md:items-center md:justify-between md:gap-6 md:p-5 md:ps-6`}
+                className="flex flex-col gap-4 rounded-20 bg-background-1 p-4 inset-ring-[0.5px] inset-ring-black-20 md:flex-row md:items-center md:justify-between md:gap-6 md:p-5"
               >
                 <div className="flex min-w-0 flex-1 flex-col gap-3">
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
