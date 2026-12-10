@@ -17,7 +17,10 @@ import {
   Pencil,
   Printer,
   RotateCcw,
+  Search,
+  X,
 } from 'lucide-react';
+import { Button } from '@holakirr/snow-ui';
 import ServiceScheduleBuilder, {
   compactServiceScheduleSummary,
   serviceScheduleDaysSummary,
@@ -1215,55 +1218,90 @@ function ClientsRoutesBoard({ dataOverride = null, highlightedRouteId = null }) 
   return (
     <DragDropContext onDragEnd={onDragEnd}>
       <div className="clients-routes-view">
-        <div className="clients-header clients-searchbar print-hide">
-          <div className="clients-search-input-wrap">
-            <span className="clients-search-icon" aria-hidden="true">⌕</span>
-            <input
-              value={clientSearch}
-              onChange={e => setClientSearch(e.target.value)}
-              className="clients-search-input"
-              placeholder={t('clients.searchClient')}
-              autoComplete="off"
-            />
-            {clientSearch && (
-              <button
-                type="button"
-                className="clients-search-clear"
-                onClick={() => setClientSearch('')}
-                aria-label={t('clients.clearSearch')}
+        <div className="snow print-hide mb-4 flex flex-col gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-3">
+              <div className="relative flex h-11 w-full max-w-[420px] items-center">
+                <Search size={16} aria-hidden="true" className="pointer-events-none absolute start-4 text-black-40" />
+                <input
+                  value={clientSearch}
+                  onChange={e => setClientSearch(e.target.value)}
+                  className="h-full w-full rounded-full bg-background-1 ps-10 pe-10 text-14 outline-none inset-ring inset-ring-black-10 transition-shadow placeholder:text-black-40 focus:ring-4 focus:ring-primary/25"
+                  placeholder={t('clients.searchClient')}
+                  aria-label={t('clients.searchClient')}
+                  autoComplete="off"
+                />
+                {clientSearch && (
+                  <button
+                    type="button"
+                    className="absolute end-2 flex size-7 cursor-pointer items-center justify-center rounded-full text-text-secondary hover:bg-black-4 focus-ring"
+                    onClick={() => setClientSearch('')}
+                    aria-label={t('clients.clearSearch')}
+                  >
+                    <X size={15} aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+
+              {hasClientSearch && (
+                <span
+                  className={`rounded-full px-3 py-1 text-12 font-semibold ${matchingClientIds.size === 0
+                    ? 'bg-orange/15 text-[color-mix(in_srgb,var(--color-orange),var(--color-black)_30%)]'
+                    : 'bg-primary/10 text-primary'}`}
+                >
+                  {matchingClientIds.size === 0
+                    ? t('clients.searchNoResults')
+                    : t('clients.searchResults', { count: matchingClientIds.size })}
+                </span>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                variant="outline"
+                size="md"
+                className="h-10 bg-background-1 inset-ring inset-ring-black-10"
+                onClick={handlePrint}
+                title={t('clients.printTitle')}
+                startContent={<Printer size={15} aria-hidden="true" />}
               >
-                ×
-              </button>
-            )}
+                {t('clients.print')}
+              </Button>
+              {canManageClients && (
+                <>
+                  <Button
+                    variant="outline"
+                    size="md"
+                    className="h-10 bg-background-1 inset-ring inset-ring-black-10"
+                    onClick={openClientArchive}
+                    startContent={<Archive size={15} aria-hidden="true" />}
+                  >
+                    {t('clients.archive.open')}
+                  </Button>
+                  <Button variant="filled" size="md" className="h-10 font-semibold" onClick={() => setAddRouteOpen(true)}>
+                    {t('clients.newRouteBtn')}
+                  </Button>
+                </>
+              )}
+            </div>
           </div>
 
-          {hasClientSearch && (
-            <div className={`clients-search-status ${matchingClientIds.size === 0 ? 'is-empty' : ''}`}>
-              {matchingClientIds.size === 0
-                ? t('clients.searchNoResults')
-                : t('clients.searchResults', { count: matchingClientIds.size })}
-            </div>
-          )}
-
-          <div className="clients-header-actions">
-            <button className="add-route-btn" onClick={handlePrint} title={t('clients.printTitle')}>
-              <Printer size={15} /> {t('clients.print')}
-            </button>
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-12 text-text-secondary">
             {canManageClients && (
               <>
-              <button className="add-route-btn" onClick={() => setAddRouteOpen(true)}>{t('clients.newRouteBtn')}</button>
-              <button className="add-route-btn" onClick={openClientArchive}>
-                <Archive size={15} aria-hidden="true" /> {t('clients.archive.open')}
-              </button>
+                <span>{t('clients.dragHint')}</span>
+                <span aria-hidden="true" className="text-black-20">·</span>
               </>
             )}
-          </div>
-        </div>
-
-        <div className="clients-hint print-hide" style={{ marginBottom: '16px' }}>
-          {canManageClients && <span>{t('clients.dragHint')} &nbsp;·&nbsp;</span>}
-          <span style={{ display: 'inline-block', width: '7px', height: '7px', borderRadius: '50%', background: 'var(--accent-green)', verticalAlign: 'middle', margin: '0 2px' }} /> <span>{t('clients.hasGps')}</span> &nbsp;·&nbsp;
-          <span style={{ display: 'inline-block', width: '7px', height: '7px', borderRadius: '50%', background: 'var(--accent-orange)', verticalAlign: 'middle', margin: '0 2px', opacity: 0.6 }} /> <span>{t('clients.noGps')}</span>
+            <span className="inline-flex items-center gap-1.5">
+              <span aria-hidden="true" className="size-2 rounded-full bg-green" />
+              {t('clients.hasGps')}
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span aria-hidden="true" className="size-2 rounded-full bg-orange" />
+              {t('clients.noGps')}
+            </span>
+          </p>
         </div>
 
         <div className="clients-route-grid-scroll">
