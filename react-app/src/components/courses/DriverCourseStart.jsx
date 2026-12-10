@@ -222,6 +222,9 @@ export default function DriverCourseStart({ plannedTrip = null, onStarted, onHis
     );
   }
 
+  const selectedRouteBadges = allRoutes
+    .map((route, index) => ({ id: route.id, display: index + 1, name: route.name }))
+    .filter(route => selectedRoutes.has(route.id));
   const title = plannedTrip ? routeNamesForTrip(plannedTrip, routeMap) : t('course.start.beginCourse');
   const kicker = plannedTrip ? t('course.start.ready') : t('course.start.dayStart');
 
@@ -244,7 +247,7 @@ export default function DriverCourseStart({ plannedTrip = null, onStarted, onHis
             <Button
               variant="outline"
               size="md"
-              className={`h-11 gap-2 bg-background-1 inset-ring inset-ring-black-10 max-[430px]:px-3`}
+              className="h-10 gap-2 bg-background-1 inset-ring inset-ring-black-10 max-[430px]:px-3"
               onClick={() => setDriverCardOpen(true)}
               disabled={busy}
               title={t('course.driverCard.tooltip', { dueOn: driverCard.dueOn || '—' })}
@@ -259,7 +262,7 @@ export default function DriverCourseStart({ plannedTrip = null, onStarted, onHis
           <Button
             variant="outline"
             size="md"
-            className="h-11 gap-2 bg-background-1 inset-ring inset-ring-black-10 max-[430px]:w-11 max-[430px]:p-0"
+            className="h-10 gap-2 bg-background-1 inset-ring inset-ring-black-10 max-[430px]:w-10 max-[430px]:p-0"
             onClick={onHistory}
             disabled={busy}
           >
@@ -303,8 +306,8 @@ export default function DriverCourseStart({ plannedTrip = null, onStarted, onHis
         </div>
       )}
 
-      <div className="flex items-start gap-3 rounded-16 bg-black/6 px-4 py-3 text-14 text-text-secondary">
-        <Info size={18} aria-hidden="true" className="mt-px shrink-0 text-black-40" />
+      <div className="flex items-start gap-2.5 rounded-12 bg-black/6 px-3.5 py-2.5 text-[13px] leading-snug text-text-secondary">
+        <Info size={16} aria-hidden="true" className="mt-px shrink-0 text-black-40" />
         <span>{t('course.start.mustFollowAssigned')}</span>
       </div>
 
@@ -327,29 +330,30 @@ export default function DriverCourseStart({ plannedTrip = null, onStarted, onHis
         </div>
       )}
 
-      <div className="grid gap-6 rounded-20 bg-background-1 p-5 inset-ring-[0.5px] inset-ring-black-20 max-sm:gap-5 max-sm:p-4 sm:grid-cols-[minmax(0,.8fr)_minmax(0,1.2fr)] sm:gap-0">
+      <div className="flex flex-col rounded-20 bg-background-1 inset-ring-[0.5px] inset-ring-black-20">
+      <div className="grid gap-6 p-5 max-sm:gap-5 max-sm:p-4 sm:grid-cols-[minmax(0,.6fr)_minmax(0,1.4fr)] sm:gap-8">
         <StartSection
           label={t('course.start.carToday')}
           hint={!selectedCar ? t('course.start.selectCar') : null}
         >
-          <div className="grid grid-cols-2 gap-2" role="group" aria-label={t('course.start.carToday')}>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-1" role="group" aria-label={t('course.start.carToday')}>
             {VEHICLES.map(vehicle => {
               const active = selectedCar === vehicle.key;
               const occupied = carsInUse.get(vehicle.key);
               const locked = Boolean(plannedTrip && occupied);
               const isDefault = defaultCar === vehicle.key;
+              // Niewybrane: spokojne szare pole bez ramki; ramka tylko przy wyborze.
+              // Zajęte auto: przerywana ramka, bez wypełnienia.
               const tone = active
                 ? 'border-primary bg-primary/8 text-primary'
-                : locked
-                  ? 'cursor-not-allowed border-transparent bg-black-4 text-black-40'
-                  : occupied
-                    ? 'border-transparent bg-black-4 text-text-secondary hover:bg-black-10'
-                    : 'border-black-10 bg-background-1 text-black hover:bg-black-4';
+                : occupied
+                  ? `border-dashed border-black-10 bg-transparent text-black-40 ${locked ? 'cursor-not-allowed' : 'hover:bg-black-4'}`
+                  : 'border-transparent bg-black-4 text-black hover:bg-black-10';
               return (
                 <button
                   key={vehicle.key}
                   type="button"
-                  className={`relative flex min-h-16 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-16 border-2 px-2 py-2.5 text-center transition-colors focus-ring ${tone}`}
+                  className={`relative flex min-h-16 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-16 border-2 px-2 py-2.5 text-center transition-colors focus-ring sm:min-h-12 ${tone}`}
                   disabled={locked}
                   aria-pressed={active}
                   onClick={() => setSelectedCar(vehicle.key)}
@@ -375,7 +379,7 @@ export default function DriverCourseStart({ plannedTrip = null, onStarted, onHis
         </StartSection>
 
         <StartSection
-          className="max-sm:border-t max-sm:border-black-4 max-sm:pt-5 sm:border-s sm:border-black-4 sm:ps-6"
+          className="max-sm:border-t max-sm:border-black-4 max-sm:pt-5"
           label={t('course.start.routesToday')}
           hint={selectedRoutes.size === 0 ? t('course.start.selectRoute') : null}
         >
@@ -388,7 +392,7 @@ export default function DriverCourseStart({ plannedTrip = null, onStarted, onHis
                 <button
                   key={route.id}
                   type="button"
-                  className={`flex min-h-12 w-full cursor-pointer items-center gap-2 rounded-16 border-2 px-2.5 py-2 text-start transition-colors focus-ring max-sm:gap-1.5 max-sm:px-2 ${active ? 'text-black' : 'border-black-10 bg-background-1 text-text-secondary hover:bg-black-4'}`}
+                  className={`flex min-h-12 w-full cursor-pointer items-center gap-2 rounded-16 border-2 px-2.5 py-2 text-start transition-colors focus-ring max-sm:gap-1.5 max-sm:px-2 ${active ? 'text-black' : 'border-transparent bg-black-4 text-black hover:bg-black-10'}`}
                   onClick={() => toggleRoute(route.id)}
                   aria-pressed={active}
                   style={active ? { borderColor: color, background: `${color}14` } : undefined}
@@ -408,18 +412,40 @@ export default function DriverCourseStart({ plannedTrip = null, onStarted, onHis
         </StartSection>
       </div>
 
-      <Button
-        variant="filled"
-        size="lg"
-        className="h-12 w-full max-w-[420px] self-center font-semibold disabled:text-black-40"
-        onClick={startCourse}
-        disabled={busy || !selectedCar || selectedRoutes.size === 0}
-        startContent={<PlayCircle size={20} aria-hidden="true" />}
-      >
-        {existingPlanned && !plannedTrip
-          ? t('course.start.startCustomRoute')
-          : (plannedTrip ? t('course.start.beginCourse') : t('course.start.beginRoute'))}
-      </Button>
+        <div className="flex items-center justify-between gap-4 border-t border-black-4 px-5 py-4 max-sm:px-4">
+          {/* Podsumowanie wyboru (PC): auto + etykiety wybranych tras w kolorach tras. */}
+          <div className="flex min-w-0 flex-wrap items-center gap-1.5 max-sm:hidden" aria-hidden="true">
+            {selectedCar && (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-black-4 px-2.5 py-1 text-[13px] font-semibold">
+                <Truck size={14} aria-hidden="true" />
+                {VEHICLE_LABELS[selectedCar] || selectedCar}
+              </span>
+            )}
+            {selectedRouteBadges.map(({ id, display, name }) => (
+              <span
+                key={id}
+                className="rounded-full px-2 py-1 text-12 font-semibold tabular-nums"
+                style={routeBadgeStyle(display)}
+                title={name}
+              >
+                T{display}
+              </span>
+            ))}
+          </div>
+          <Button
+            variant="filled"
+            size="lg"
+            className="h-11 shrink-0 px-6 text-[15px] font-semibold disabled:text-black-40 max-sm:h-12 max-sm:w-full"
+            onClick={startCourse}
+            disabled={busy || !selectedCar || selectedRoutes.size === 0}
+            startContent={<PlayCircle size={20} aria-hidden="true" />}
+          >
+            {existingPlanned && !plannedTrip
+              ? t('course.start.startCustomRoute')
+              : (plannedTrip ? t('course.start.beginCourse') : t('course.start.beginRoute'))}
+          </Button>
+        </div>
+      </div>
 
       {driverCard && (
         <DriverCardDddDialog
