@@ -518,7 +518,6 @@
     "noFilterResults": "Brak pozycji w tym filtrze.",
     "unknownWeight": "waga nieznana",
     "enterUnknownWeight": "waga nieznana — wpisz kg",
-    "packedAmount": "spakowane {{packed}}/{{total}} kg",
     "remainingAmount": "zostało {{weight}} kg",
     "washedAt": "wyprane {{time}}",
     "packedAt": "spakowane {{time}}",

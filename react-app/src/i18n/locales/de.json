@@ -516,7 +516,6 @@
     "noFilterResults": "Keine Einträge für diesen Filter.",
     "unknownWeight": "Gewicht unbekannt",
     "enterUnknownWeight": "Gewicht unbekannt — kg eingeben",
-    "packedAmount": "{{packed}}/{{total}} kg gepackt",
     "remainingAmount": "noch {{weight}} kg",
     "washedAt": "gewaschen {{time}}",
     "packedAt": "gepackt {{time}}",
