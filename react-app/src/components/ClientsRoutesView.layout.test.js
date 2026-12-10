@@ -100,7 +100,7 @@ test('routes render in a four-column visual grid without legacy schedule groups'
   );
   assert.match(
     componentSource,
-    /className=\{`grid clients-route-grid[\s\S]*?routeGridPages\.map\(\(pageSlots, pageIndex\) => \{[\s\S]*?pageSlots\.map\(slot => \(/,
+    /className=\{`app-grid clients-route-grid[\s\S]*?routeGridPages\.map\(\(pageSlots, pageIndex\) => \{[\s\S]*?pageSlots\.map\(slot => \(/,
   );
   assert.match(
     routeGridStyle,

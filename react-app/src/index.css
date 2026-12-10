@@ -167,7 +167,12 @@
 
 
 
-*{box-sizing:border-box;margin:0;padding:0}
+/* W warstwie `base`: klasy Tailwinda / SnowUI (też w warstwach) muszą móc
+   nadpisać ten reset. Dla reszty aplikacji bez zmian — `*` i tak przegrywa
+   z każdym innym selektorem. */
+@layer base {
+  *{box-sizing:border-box;margin:0;padding:0}
+}
 html{
   font-size:16px;
   color-scheme: light;
@@ -1068,7 +1073,7 @@ label.weekly-plan-point-row{cursor:pointer}
 }
 
 /* ── KANBAN GRID ── */
-.grid{
+.app-grid{
   display:grid;
   grid-template-columns:repeat(5,minmax(180px,1fr));
   gap:12px;
@@ -1077,9 +1082,9 @@ label.weekly-plan-point-row{cursor:pointer}
   grid-template-columns:repeat(6,minmax(170px,1fr));
   align-items: start;
 }
-@media(max-width:1120px){.grid{grid-template-columns:repeat(3,minmax(180px,1fr))}}
-@media(max-width:720px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:380px){.grid{grid-template-columns:1fr}}
+@media(max-width:1120px){.app-grid{grid-template-columns:repeat(3,minmax(180px,1fr))}}
+@media(max-width:720px){.app-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:380px){.app-grid{grid-template-columns:1fr}}
 
 .col {
   background: #fff;
@@ -2567,7 +2572,7 @@ html.phone-layout .hist-grid {
   border-radius:var(--radius-lg);
   box-shadow:var(--shadow-sm);
 }
-.grid > .loader{grid-column:1 / -1}
+.app-grid > .loader{grid-column:1 / -1}
 
 /* ── TOAST ── */
 .toast {
@@ -3862,7 +3867,7 @@ html.phone-layout .section-heading{
   font-size:14px;
   margin:14px 0 8px 2px;
 }
-html.phone-layout .grid{
+html.phone-layout .app-grid{
   grid-template-columns:1fr;
   gap:10px;
 }
@@ -4139,7 +4144,7 @@ html.phone-layout .segmented-control { margin-bottom:6px; }
     grid-template-columns:1fr;
   }
   .section-heading{font-size:14px;margin:14px 0 8px 2px}
-  .grid{grid-template-columns:1fr;gap:10px}
+  .app-grid{grid-template-columns:1fr;gap:10px}
   .col{min-height:0;padding:10px 12px;gap:8px}
   .col-header{padding-bottom:8px}
   .col-day-name{font-size:15px;min-width:32px}

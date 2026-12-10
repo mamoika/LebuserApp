@@ -1,0 +1,98 @@
+/*
+ * Tailwind CSS v4 + SnowUI (@holakirr/snow-ui).
+ *
+ * Celowo BEZ preflightu (resetu CSS Tailwinda): reszta aplikacji ma własne
+ * style w index.css i reset zmieniłby wygląd istniejących widoków
+ * (nagłówki, przyciski, obrazki, listy).
+ *
+ * Wszystko siedzi w cascade layers, więc niewarstwowy CSS z index.css
+ * zawsze wygrywa z regułami Tailwinda / SnowUI o tej samej specyficzności.
+ *
+ * source(none): Tailwind NIE skanuje całego projektu. Istniejący kod używa
+ * nazw klas, które są też utilities Tailwinda (np. `hidden`, `container`,
+ * `flex`, `truncate`) — automatyczne skanowanie dokładałoby im style.
+ * Klasy Tailwinda generują się tylko z katalogów podanych w @source niżej
+ * oraz z komponentów SnowUI (theme.css dodaje własny @source).
+ *
+ * Uwaga: zmienne --radius-sm/md/lg/xl i --shadow-sm/md z index.css nadpisują
+ * domyślne tokeny Tailwinda, więc `rounded-md` / `shadow-sm` dają wartości
+ * aplikacji. Komponenty SnowUI ich nie używają (mają --radius-8, --shadow-1…).
+ */
+@layer theme, base, components, utilities;
+
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@import "@holakirr/snow-ui/theme.css";
+
+/* Nowy kod pisany klasami Tailwinda / komponentami SnowUI. */
+@source "./ui";
+
+/*
+ * Zawężony preflight dla SnowUI.
+ *
+ * Komponenty SnowUI zakładają reset Tailwinda (przyciski/pola bez natywnej
+ * ramki i tła, font dziedziczony). Globalnie by to zmieniło wygląd starych
+ * widoków, więc reset działa tylko:
+ *   - wewnątrz elementu z klasą `snow` (owijamy nim widoki na SnowUI),
+ *   - w portalach Radix, które SnowUI renderuje do <body>: popovery / menu /
+ *     tooltipy / selecty (`data-radix-popper-content-wrapper`) oraz
+ *     Dialog / AlertDialog / Sheet (role + id generowane przez Radix).
+ * Selektory w :where() — zerowa specyficzność, warstwa `base`, więc klasy
+ * SnowUI (warstwy components/utilities) zawsze go nadpisują.
+ * Ramki: longhandy, żeby nie skasować koloru ramek z theme.css SnowUI.
+ */
+@layer base {
+  :where(.snow, [data-radix-popper-content-wrapper], [role="dialog"][id^="radix-"], [role="alertdialog"][id^="radix-"]),
+  :where(.snow, [data-radix-popper-content-wrapper], [role="dialog"][id^="radix-"], [role="alertdialog"][id^="radix-"]) :where(*, ::before, ::after) {
+    border-width: 0;
+    border-style: solid;
+  }
+
+  :where(.snow, [data-radix-popper-content-wrapper], [role="dialog"][id^="radix-"], [role="alertdialog"][id^="radix-"]) :where(button, input, select, optgroup, textarea),
+  :where(.snow, [data-radix-popper-content-wrapper], [role="dialog"][id^="radix-"], [role="alertdialog"][id^="radix-"]) ::file-selector-button {
+    font: inherit;
+    font-feature-settings: inherit;
+    font-variation-settings: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+    border-radius: 0;
+    background-color: transparent;
+    opacity: 1;
+  }
+
+  :where(.snow, [data-radix-popper-content-wrapper], [role="dialog"][id^="radix-"], [role="alertdialog"][id^="radix-"]) :where(button, input:where([type="button"], [type="reset"], [type="submit"])) {
+    appearance: button;
+  }
+
+  :where(.snow, [data-radix-popper-content-wrapper], [role="dialog"][id^="radix-"], [role="alertdialog"][id^="radix-"]) ::placeholder {
+    opacity: 1;
+  }
+
+  :where(.snow, [data-radix-popper-content-wrapper], [role="dialog"][id^="radix-"], [role="alertdialog"][id^="radix-"]) :where(h1, h2, h3, h4, h5, h6) {
+    font-size: inherit;
+    font-weight: inherit;
+  }
+
+  :where(.snow, [data-radix-popper-content-wrapper], [role="dialog"][id^="radix-"], [role="alertdialog"][id^="radix-"]) :where(ol, ul, menu) {
+    list-style: none;
+  }
+
+  :where(.snow, [data-radix-popper-content-wrapper], [role="dialog"][id^="radix-"], [role="alertdialog"][id^="radix-"]) :where(img, svg, video, canvas) {
+    display: block;
+    vertical-align: middle;
+  }
+
+  :where(.snow, [data-radix-popper-content-wrapper], [role="dialog"][id^="radix-"], [role="alertdialog"][id^="radix-"]) :where(img, video) {
+    max-width: 100%;
+    height: auto;
+  }
+}
+
+/*
+ * SnowUI ustawia `html { font-optical-sizing: none }` pod swój font Inter.
+ * Aplikacja używa fontu systemowego (SF Pro), który na Apple dobiera wariant
+ * Text/Display przez optical sizing — przywracamy domyślne zachowanie.
+ */
+html {
+  font-optical-sizing: auto;
+}

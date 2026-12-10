@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@hello-pangea/dnd": "^18.0.1",
+    "@holakirr/snow-ui": "^5.3.7",
     "@sentry/react": "^10.62.0",
     "@supabase/supabase-js": "^2.106.2",
     "i18next": "^26.3.1",
@@ -21,6 +22,7 @@
     "lucide-react": "^1.17.0",
     "react": "^19.2.6",
     "react-dom": "^19.2.6",
+    "react-hook-form": "^7.93.0",
     "react-i18next": "^17.0.8",
     "react-leaflet": "^5.0.0",
     "react-router-dom": "^7.18.5",
@@ -29,6 +31,7 @@
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@sentry/vite-plugin": "^11.11.0",
+    "@tailwindcss/vite": "^4.3.5",
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^6.0.1",
@@ -36,6 +39,7 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.2",
     "globals": "^17.6.0",
+    "tailwindcss": "^4.3.5",
     "vite": "^8.0.12"
   },
   "overrides": {

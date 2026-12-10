@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+import tailwindcss from '@tailwindcss/vite'
 import { sentryVitePlugin } from '@sentry/vite-plugin'
 
 // Upload source map do Sentry tylko gdy KOMPLET jest ustawiony (token + org +
@@ -41,6 +42,7 @@ export default defineConfig({
   },
   plugins: [
     react(),
+    tailwindcss(),
     ...(sentryUpload
       ? [sentryVitePlugin({
           org: process.env.SENTRY_ORG,

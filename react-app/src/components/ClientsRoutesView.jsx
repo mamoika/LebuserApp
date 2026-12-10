@@ -1267,7 +1267,7 @@ function ClientsRoutesBoard({ dataOverride = null, highlightedRouteId = null }) 
         </div>
 
         <div className="clients-route-grid-scroll">
-          <div className={`grid clients-route-grid ${draggingRouteId ? 'is-route-dragging' : ''}`}>
+          <div className={`app-grid clients-route-grid ${draggingRouteId ? 'is-route-dragging' : ''}`}>
             {routeGridPages.map((pageSlots, pageIndex) => {
               const maxClientsOnPage = pageSlots.reduce((maxCount, slot) => {
                 if (!slot.route) return maxCount;

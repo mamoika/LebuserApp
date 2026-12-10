@@ -407,7 +407,7 @@ export default function ScheduleView() {
 
   const renderGrid = (monday, weekKey) => {
     return (
-      <div className="grid schedule-grid">
+      <div className="app-grid schedule-grid">
         {dayNamesFull().map((dayName, dayIndex) => {
           const dayDate = addDays(monday, dayIndex);
           return renderDayColumn(dayName, dayIndex, dayDate, weekKey);
@@ -417,7 +417,7 @@ export default function ScheduleView() {
   };
 
   const renderMobileGrid = () => (
-    <div className="grid schedule-grid schedule-mobile-grid">
+    <div className="app-grid schedule-grid schedule-mobile-grid">
       {mobileSlots.map(({ date, weekKey, dayIndex }) => (
         renderDayColumn(dayNamesFull()[dayIndex], dayIndex, date, weekKey)
       ))}
