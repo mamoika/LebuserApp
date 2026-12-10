@@ -58,6 +58,7 @@ import { activePhysicalTrolleyCycles, buildTrolleyOccupancy, canUseFreeTrolley, 
 import { formatTrolleyCode } from '../lib/trolleyCodes';
 import { calculateLaundryDayMetrics, isLaundryWashed, isReadyForDriver, laundryBatchKey } from '../lib/laundryDayPlan';
 import { arrivalDateOf, departureDateOf, plannedWashDateOf } from '../lib/laundryWashDates';
+import { routeBadgeStyle } from '../lib/visualSystem';
 const EMPTY_WORKFLOW_ROWS = [];
 const DEFAULT_TROLLEY_COUNT = 25;
 const INVENTORY_VIEW = '?view=inventory';
@@ -211,7 +212,8 @@ function getCycleTransportState(cycle, entryById, t) {
 function routeBadge(routeId, routeMap) {
   const route = routeMap.get(routeId);
   if (!route) return null;
-  return `T${route.num}`;
+  // Ten sam kolor trasy co w Harmonogramie, Historii i na mapie.
+  return { label: `T${route.num}`, style: routeBadgeStyle(route.num) };
 }
 
 // Kolory etapów i kafelków planu operacyjnego. Paleta SnowUI jest nadpisana
@@ -976,7 +978,14 @@ export default function WashView() {
               >
                 <div className="flex min-w-0 flex-1 flex-col gap-3">
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                    {route && <Chip color="blue" className="px-2 text-[13px] font-semibold tabular-nums">{route}</Chip>}
+                    {route && (
+                      <span
+                        className="inline-flex shrink-0 items-center rounded-4 px-2 py-0.5 text-[13px] font-semibold tabular-nums"
+                        style={route.style}
+                      >
+                        {route.label}
+                      </span>
+                    )}
                     <Typography asChild size={18} semibold className="min-w-0 break-words">
                       <h3>{group.clientName}</h3>
                     </Typography>
