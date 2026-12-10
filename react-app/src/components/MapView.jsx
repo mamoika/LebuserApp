@@ -8,6 +8,8 @@ import { useAppData } from '../hooks/useAppData';
 import DataError from './DataError';
 import { getRouteColorByIndex } from '../lib/visualSystem';
 import { buildGoogleMapsRouteSegments } from '../lib/googleMapsRoute';
+import { AlertTriangle, Eye, EyeOff, LocateFixed, Navigation } from 'lucide-react';
+import { Button, Typography } from '@holakirr/snow-ui';
 
 const BASE_LAT = 52.7229319;
 const BASE_LNG = 15.2520164;
@@ -136,77 +138,78 @@ export default function MapView() {
   if (loading) return <div className="loader">{t('schedule.loadingData')}</div>;
   if (error) return <DataError onRetry={refetch} />;
 
+  const missingGpsCount = clients.filter(c => !c.lat || !c.lng).length;
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: 'calc(100vh - 180px)', minHeight: '400px' }}>
+    <div className="flex h-[calc(100vh-180px)] min-h-[420px] flex-col gap-4 max-sm:h-[calc(100dvh-150px)] max-sm:gap-3">
+      <div className="snow flex flex-col gap-3">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div className="min-w-0">
+            <Typography asChild size={32} semibold className="tracking-tight max-sm:text-24">
+              <h1>{t('pages.map.title')}</h1>
+            </Typography>
+            <Typography size={14} className="mt-0.5 block text-text-secondary">{t('pages.map.subtitle')}</Typography>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="md"
+              className="h-9 bg-background-1 inset-ring inset-ring-black-10"
+              onClick={showAllRoutes}
+              startContent={<Eye size={15} aria-hidden="true" />}
+            >
+              {t('map.showAll')}
+            </Button>
+            <Button
+              variant="outline"
+              size="md"
+              className="h-9 bg-background-1 inset-ring inset-ring-black-10"
+              onClick={hideAllRoutes}
+              startContent={<EyeOff size={15} aria-hidden="true" />}
+            >
+              {t('map.hideAll')}
+            </Button>
+          </div>
+        </div>
 
-      {/* Legenda + kontrolki */}
-      <div style={{
-        display: 'flex', flexWrap: 'wrap', gap: '6px',
-        padding: '10px 16px', alignItems: 'center',
-        background: 'var(--bg-card)', borderBottom: '1px solid var(--border)',
-      }}>
-        <button
-          onClick={showAllRoutes}
-          style={{
-            background: 'var(--bg-secondary)', border: '1px solid var(--border)',
-            borderRadius: '8px', padding: '4px 10px', fontSize: '12px',
-            cursor: 'pointer', color: 'var(--text-secondary)', fontWeight: 500,
-          }}
-          title={t('map.showAll')}
-        >
-          {t('map.showAll')}
-        </button>
-
-        <button
-          onClick={hideAllRoutes}
-          style={{
-            background: 'var(--bg-secondary)', border: '1px solid var(--border)',
-            borderRadius: '8px', padding: '4px 10px', fontSize: '12px',
-            cursor: 'pointer', color: 'var(--text-secondary)', fontWeight: 500,
-          }}
-          title={t('map.hideAll')}
-        >
-          {t('map.hideAll')}
-        </button>
-
-        <div style={{ width: '1px', height: '20px', background: 'var(--border)', margin: '0 4px' }} />
-
-        {sortedRoutes.map((route, i) => {
-          const color = getRouteColorByIndex(i);
-          const hidden = hiddenRoutes.has(route.id);
-          const routeClients = clients
-            .filter(c => c.route_id === route.id && c.lat && c.lng)
-            .sort((a, b) => a.sort_order - b.sort_order);
-          const routeSegments = buildGoogleMapsRouteSegments(
-            { lat: BASE_LAT, lng: BASE_LNG },
-            routeClients,
-          );
-          const hasGps = routeClients.length > 0;
-          if (!hasGps) return null;
-          return (
-              <div key={route.id} style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+        {/* Filtry tras: kropka zawsze w kolorze trasy; włączona trasa ma kolorowe tło. */}
+        <div className="flex flex-wrap items-center gap-2 max-sm:-mx-4 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:px-4 max-sm:[scrollbar-width:none]">
+          {sortedRoutes.map((route, i) => {
+            const color = getRouteColorByIndex(i);
+            const hidden = hiddenRoutes.has(route.id);
+            const routeClients = clients
+              .filter(c => c.route_id === route.id && c.lat && c.lng)
+              .sort((a, b) => a.sort_order - b.sort_order);
+            const routeSegments = buildGoogleMapsRouteSegments(
+              { lat: BASE_LAT, lng: BASE_LNG },
+              routeClients,
+            );
+            const hasGps = routeClients.length > 0;
+            if (!hasGps) return null;
+            return (
+              <div
+                key={route.id}
+                className={`inline-flex shrink-0 items-center rounded-full transition-colors ${hidden ? 'bg-black-4' : ''}`}
+                style={hidden ? undefined : { background: `${color}1A`, boxShadow: `inset 0 0 0 1.5px ${color}` }}
+              >
                 <button
+                  type="button"
                   onClick={() => toggleRoute(route.id)}
-                  style={{
-                    display: 'flex', alignItems: 'center', gap: '6px',
-                    background: hidden ? 'var(--bg-secondary)' : color + '18',
-                    border: `1.5px solid ${hidden ? 'var(--border)' : color}`,
-                    borderRadius: '20px', padding: '4px 10px',
-                    fontSize: '12px', fontWeight: 600, cursor: 'pointer',
-                    color: hidden ? 'var(--text-tertiary)' : color,
-                    opacity: hidden ? 0.6 : 1,
-                    boxShadow: 'none',
-                    transition: 'all 0.15s',
-                  }}
+                  aria-pressed={!hidden}
+                  className={`inline-flex h-9 cursor-pointer items-center gap-2 rounded-full px-3.5 text-[13px] font-semibold transition-colors focus-ring ${hidden ? 'text-text-secondary hover:bg-black-4' : 'text-black'}`}
                 >
-                  <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: hidden ? 'var(--text-tertiary)' : color, flexShrink: 0 }} />
+                  <span
+                    aria-hidden="true"
+                    className={`size-2.5 shrink-0 rounded-full ${hidden ? 'opacity-50' : ''}`}
+                    style={{ background: color }}
+                  />
                   {route.name}
                 </button>
                 {!hidden && (
                   <div
                     role="group"
                     aria-label={t('map.googleMapsRouteParts', { count: routeSegments.length })}
-                    style={{ display: 'flex', gap: '4px' }}
+                    className="-ms-1 flex items-center gap-0.5 pe-1"
                   >
                     {routeSegments.map((segment, segmentIndex) => {
                       const partNumber = segmentIndex + 1;
@@ -228,27 +231,23 @@ export default function MapView() {
                           rel="noopener noreferrer"
                           title={title}
                           aria-label={title}
-                          style={{
-                            display: 'inline-flex', alignItems: 'center', gap: '3px',
-                            background: 'var(--bg-secondary)', border: '1px solid var(--border)',
-                            borderRadius: '8px', padding: '4px 6px', fontSize: '13px',
-                            cursor: 'pointer', color: 'var(--text-primary)', textDecoration: 'none',
-                          }}
+                          className="inline-flex h-7 min-w-7 items-center justify-center gap-1 rounded-full bg-background-1 px-1.5 text-12 font-semibold text-black no-underline shadow-1 transition-colors hover:bg-white-80 focus-ring"
                         >
-                          <span aria-hidden="true">🗺️</span>
-                          {multipleParts && <span>{partNumber}/{routeSegments.length}</span>}
+                          <Navigation size={13} aria-hidden="true" style={{ color }} />
+                          {multipleParts && <span className="tabular-nums">{partNumber}/{routeSegments.length}</span>}
                         </a>
                       );
                     })}
                   </div>
                 )}
               </div>
-          );
-        })}
+            );
+          })}
+        </div>
       </div>
 
-      {/* Mapa */}
-      <div style={{ flex: 1, position: 'relative' }}>
+      {/* Mapa (bez klasy `snow` — zawężony reset nie może dotykać DOM-u Leafleta) */}
+      <div className="relative min-h-0 flex-1 overflow-hidden rounded-20 inset-ring-[0.5px] inset-ring-black-20">
         <MapContainer
           ref={mapRef}
           center={[BASE_LAT, BASE_LNG]}
@@ -333,20 +332,12 @@ export default function MapView() {
         <UserLocationButton mapRef={mapRef} onLocate={setUserPos} />
       </div>
 
-      {/* Info o brakujących GPS */}
-      {(() => {
-        const missing = clients.filter(c => !c.lat || !c.lng).length;
-        if (missing === 0) return null;
-        return (
-          <div style={{
-            padding: '8px 16px', fontSize: '12px',
-            color: 'var(--text-tertiary)', background: 'var(--bg-secondary)',
-            borderTop: '1px solid var(--border)',
-          }}>
-            {t('map.missingGps', { count: missing })}
-          </div>
-        );
-      })()}
+      {missingGpsCount > 0 && (
+        <div className="snow flex items-center gap-2 text-[13px] text-text-secondary">
+          <AlertTriangle size={15} aria-hidden="true" className="shrink-0 text-[color-mix(in_srgb,var(--color-orange),var(--color-black)_30%)]" />
+          <span>{t('map.missingGps', { count: missingGpsCount })}</span>
+        </div>
+      )}
     </div>
   );
 }
@@ -355,12 +346,11 @@ export default function MapView() {
 function UserLocationButton({ mapRef, onLocate }) {
   const { t } = useTranslation();
   return (
-    <div
-      style={{
-        position: 'absolute', bottom: '24px', right: '10px', zIndex: 1000,
-      }}
-    >
-      <button
+    <div className="snow absolute bottom-6 end-3 z-[1000]">
+      <Button
+        variant="filled"
+        size="md"
+        className="h-11 rounded-full px-4 font-semibold shadow-glass-2"
         onClick={() => {
           const map = mapRef.current;
           if (!map) return;
@@ -371,16 +361,10 @@ function UserLocationButton({ mapRef, onLocate }) {
           });
           map.once('locationerror', () => alert(t('map.locationDenied')));
         }}
-        style={{
-          background: '#007AFF', color: '#fff',
-          border: 'none', borderRadius: '12px',
-          padding: '10px 16px', fontSize: '13px', fontWeight: 600,
-          cursor: 'pointer', boxShadow: '0 4px 12px rgba(0,122,255,0.4)',
-          display: 'flex', alignItems: 'center', gap: '6px',
-        }}
+        startContent={<LocateFixed size={17} aria-hidden="true" />}
       >
-        📍 {t('map.myLocation')}
-      </button>
+        {t('map.myLocation')}
+      </Button>
     </div>
   );
 }
