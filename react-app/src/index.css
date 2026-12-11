@@ -2912,9 +2912,6 @@ html.phone-layout .hist-grid {
   border-color: var(--accent);
   background: var(--bg-card-solid);
 }
-.clients-routes-view .route-card.has-search-match {
-  background:linear-gradient(180deg, rgba(0,122,255,0.08) 0%, var(--bg-card-solid) 28%);
-}
 .clients-routes-view .tag-client.is-search-dimmed {
   opacity:0.42;
 }
@@ -11957,7 +11954,7 @@ select.ap-input {
      jest jednolite tło, więc rozmycie nic nie dawało, a ~100 rozmywanych
      elementów spowalniało przewijanie i przeciąganie. */
   .clients-routes-view .route-card {
-    border: 1px solid color-mix(in srgb, var(--route-color) 20%, #fff) !important;
+    border: 1px solid color-mix(in srgb, var(--route-color) var(--route-card-border-strength, 20%), #fff) !important;
     border-top-width: 1px !important;
     border-radius: 24px;
     padding: 14px;
@@ -11967,6 +11964,9 @@ select.ap-input {
         color-mix(in srgb, var(--route-color) 15%, #fff) 0%,
         color-mix(in srgb, var(--route-color) 6%, #fafafb) 100%);
     box-shadow: 0 8px 24px -14px color-mix(in srgb, var(--route-color) 50%, transparent);
+  }
+  .clients-routes-view .route-card.has-search-match {
+    --route-card-border-strength: 60%;
   }
   .clients-routes-view .route-card-header {
     margin: -14px -14px 10px;

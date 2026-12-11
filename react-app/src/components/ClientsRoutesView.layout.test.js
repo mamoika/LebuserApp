@@ -29,6 +29,12 @@ test('the shared transport header contains the client search and route actions',
   assert.match(header, /onClick=\{handlePrint\}[\s\S]*?onClick=\{openClientArchive\}[\s\S]*?onClick=\{\(\) => setAddRouteOpen\(true\)\}/);
 });
 
+test('a route card with a search match keeps its route background', () => {
+  const searchStyle = stylesSource.match(/\.clients-routes-view \.route-card\.has-search-match\s*\{([^}]+)\}/)?.[1];
+  assert.ok(searchStyle);
+  assert.doesNotMatch(searchStyle, /\bbackground(?:-image|-color)?\s*:/);
+});
+
 test('client name and service schedule share one flexible details column', () => {
   assert.match(
     componentSource,

@@ -1003,8 +1003,6 @@ function ClientsRoutesBoard({ dataOverride = null, highlightedRouteId = null }) 
         style={{
           '--route-color': routeColor,
           borderTopColor: routeColor,
-          borderColor: routeHasSearchMatch ? 'var(--accent)' : undefined,
-          boxShadow: routeHasSearchMatch ? '0 0 0 2px rgba(0,122,255,0.18), 0 10px 24px rgba(0,0,0,0.08)' : undefined,
         }}
       >
         <div className="col-header route-card-header">
