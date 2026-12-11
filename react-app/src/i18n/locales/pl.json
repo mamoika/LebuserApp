@@ -278,6 +278,7 @@
     "backToAdmin": "Wróć do admina ({{name}})"
   },
   "pages": {
+    "transportKicker": "Operacje transportowe",
     "home": { "title": "Harmonogram", "subtitle": "Zarządzanie logistyką" },
     "route": { "title": "Moja trasa", "subtitle": "Dostawy, odbiory i licznik" },
     "routes": { "title": "Dyspozytornia", "subtitle": "Planowanie i bieżący przebieg kursów kierowców" },
@@ -1194,7 +1195,7 @@
     "noDrivers": "Brak kierowców w bazie",
     "saveChanges": "Zapisz zmiany",
     "newRoute": "Nowa trasa",
-    "newRouteBtn": "＋ Nowa trasa",
+    "newRouteBtn": "Nowa trasa",
     "routeName": "Nazwa trasy",
     "scheduleLabel": "Harmonogram",
     "routeNamePlaceholder": "np. Trasa Północna",
@@ -1615,7 +1616,6 @@
       "brought": "Przywiózł"
     },
     "board": {
-      "kicker": "Operacje transportowe",
       "titleDay": "Dyspozytornia dnia",
       "titleArchive": "Archiwum kursów",
       "viewDay": "Dzień",

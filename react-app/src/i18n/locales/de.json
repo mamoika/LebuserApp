@@ -278,6 +278,7 @@
     "backToAdmin": "Zurück zum Admin ({{name}})"
   },
   "pages": {
+    "transportKicker": "Transportbetrieb",
     "home": { "title": "Wochenplan", "subtitle": "Logistikverwaltung" },
     "route": { "title": "Meine Route", "subtitle": "Lieferungen, Abholungen und Zähler" },
     "routes": { "title": "Disposition", "subtitle": "Planung und aktueller Verlauf der Fahrerkurse" },
@@ -1182,7 +1183,7 @@
     "noDrivers": "Keine Fahrer in der Datenbank",
     "saveChanges": "Änderungen speichern",
     "newRoute": "Neue Route",
-    "newRouteBtn": "＋ Neue Route",
+    "newRouteBtn": "Neue Route",
     "routeName": "Routenname",
     "scheduleLabel": "Zeitplan",
     "routeNamePlaceholder": "z. B. Nordroute",
@@ -1603,7 +1604,6 @@
       "brought": "Geliefert"
     },
     "board": {
-      "kicker": "Transportbetrieb",
       "titleDay": "Tagesdisposition",
       "titleArchive": "Kursarchiv",
       "viewDay": "Tag",

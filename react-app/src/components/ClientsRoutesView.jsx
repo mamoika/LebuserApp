@@ -15,12 +15,13 @@ import {
   GripVertical,
   Navigation2,
   Pencil,
+  Plus,
   Printer,
   RotateCcw,
   Search,
   X,
 } from 'lucide-react';
-import { Button, Typography } from '@holakirr/snow-ui';
+import { Button } from '@holakirr/snow-ui';
 import ServiceScheduleBuilder, {
   compactServiceScheduleSummary,
   serviceScheduleDaysSummary,
@@ -1218,21 +1219,20 @@ function ClientsRoutesBoard({ dataOverride = null, highlightedRouteId = null }) 
   return (
     <DragDropContext onDragEnd={onDragEnd}>
       <div className="clients-routes-view">
-        <div className="snow print-hide mb-5 flex flex-col gap-4">
-          <div className="min-w-0">
-            <Typography asChild size={32} semibold className="tracking-tight max-sm:text-24">
-              <h1>{t('pages.clients.title')}</h1>
-            </Typography>
-            <Typography size={14} className="mt-0.5 block text-text-secondary">{t('pages.clients.subtitle')}</Typography>
-          </div>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-3">
-              <div className="relative flex h-11 w-full max-w-[420px] items-center">
+        <header className="transport-page-header snow print-hide">
+          <div className="transport-page-toolbar clients-header-toolbar">
+            <div className="min-w-0">
+              <p className="transport-page-kicker">{t('pages.transportKicker')}</p>
+              <h1 className="transport-page-title">{t('pages.clients.title')}</h1>
+              <p className="clients-header-subtitle">{t('pages.clients.subtitle')}</p>
+            </div>
+            <div className="clients-header-controls">
+              <div className="clients-header-search relative flex h-11 min-w-0 items-center">
                 <Search size={16} aria-hidden="true" className="pointer-events-none absolute start-4 text-black-40" />
                 <input
                   value={clientSearch}
                   onChange={e => setClientSearch(e.target.value)}
-                  className="h-full w-full rounded-full bg-background-1 ps-10 pe-10 text-14 outline-none inset-ring inset-ring-black-10 transition-shadow placeholder:text-black-40 focus:ring-4 focus:ring-primary/25"
+                  className="h-full w-full rounded-[12px] bg-background-1 ps-10 pe-10 text-14 outline-none inset-ring inset-ring-black-10 transition-shadow placeholder:text-black-40 focus:ring-4 focus:ring-primary/25"
                   placeholder={t('clients.searchClient')}
                   aria-label={t('clients.searchClient')}
                   autoComplete="off"
@@ -1249,50 +1249,44 @@ function ClientsRoutesBoard({ dataOverride = null, highlightedRouteId = null }) 
                 )}
               </div>
 
-              {hasClientSearch && (
-                <span
-                  className={`rounded-full px-3 py-1 text-12 font-semibold ${matchingClientIds.size === 0
-                    ? 'bg-orange/15 text-[color-mix(in_srgb,var(--color-orange),var(--color-black)_30%)]'
-                    : 'bg-primary/10 text-primary'}`}
+              <div className="clients-header-actions flex min-w-0 flex-wrap items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="md"
+                  onClick={handlePrint}
+                  title={t('clients.printTitle')}
+                  startContent={<Printer size={15} aria-hidden="true" />}
                 >
-                  {matchingClientIds.size === 0
-                    ? t('clients.searchNoResults')
-                    : t('clients.searchResults', { count: matchingClientIds.size })}
-                </span>
-              )}
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                variant="outline"
-                size="md"
-                className="h-10 bg-background-1 inset-ring inset-ring-black-10"
-                onClick={handlePrint}
-                title={t('clients.printTitle')}
-                startContent={<Printer size={15} aria-hidden="true" />}
-              >
-                {t('clients.print')}
-              </Button>
-              {canManageClients && (
-                <>
-                  <Button
-                    variant="outline"
-                    size="md"
-                    className="h-10 bg-background-1 inset-ring inset-ring-black-10"
-                    onClick={openClientArchive}
-                    startContent={<Archive size={15} aria-hidden="true" />}
-                  >
-                    {t('clients.archive.open')}
-                  </Button>
-                  <Button variant="filled" size="md" className="h-10 font-semibold" onClick={() => setAddRouteOpen(true)}>
-                    {t('clients.newRouteBtn')}
-                  </Button>
-                </>
-              )}
+                  {t('clients.print')}
+                </Button>
+                {canManageClients && (
+                  <>
+                    <Button
+                      variant="outline"
+                      size="md"
+                      onClick={openClientArchive}
+                      startContent={<Archive size={15} aria-hidden="true" />}
+                    >
+                      {t('clients.archive.open')}
+                    </Button>
+                    <Button
+                      variant="filled"
+                      size="md"
+                      className="clients-header-primary"
+                      onClick={() => setAddRouteOpen(true)}
+                      startContent={<Plus size={15} aria-hidden="true" />}
+                    >
+                      {t('clients.newRouteBtn')}
+                    </Button>
+                  </>
+                )}
+              </div>
             </div>
           </div>
+        </header>
 
-          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-12 text-text-secondary">
+        <div className="snow print-hide mb-4 flex flex-wrap items-center justify-between gap-2 text-12 text-text-secondary">
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
             {canManageClients && (
               <>
                 <span>{t('clients.dragHint')}</span>
@@ -1308,6 +1302,19 @@ function ClientsRoutesBoard({ dataOverride = null, highlightedRouteId = null }) 
               {t('clients.noGps')}
             </span>
           </p>
+          <div role="status" className="empty:absolute">
+            {hasClientSearch && (
+              <span
+                className={`block rounded-full px-3 py-1 font-semibold ${matchingClientIds.size === 0
+                  ? 'bg-orange/15 text-[color-mix(in_srgb,var(--color-orange),var(--color-black)_30%)]'
+                  : 'bg-primary/10 text-primary'}`}
+              >
+                {matchingClientIds.size === 0
+                  ? t('clients.searchNoResults')
+                  : t('clients.searchResults', { count: matchingClientIds.size })}
+              </span>
+            )}
+          </div>
         </div>
 
         <div className="clients-route-grid-scroll">

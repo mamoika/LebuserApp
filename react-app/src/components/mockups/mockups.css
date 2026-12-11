@@ -1239,13 +1239,6 @@
 /* ══════════════════════════════════════════════════════════════
    Produkcyjna Dyspozytornia i Karta kursu
    ══════════════════════════════════════════════════════════════ */
-.live-board-toolbar {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 20px;
-  margin-bottom: 18px;
-}
 .live-board-date-label { color: var(--text-tertiary); font-size: 13px; font-weight: 650; text-transform: capitalize; }
 .live-board-actions { display: flex; align-items: flex-end; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
 .live-board-actions > label { display: grid; gap: 5px; color: var(--text-tertiary); font-size: 11px; font-weight: 750; }
@@ -3179,7 +3172,6 @@
 }
 
 @media (max-width: 700px) {
-  .live-board-toolbar { align-items: stretch; flex-direction: column; }
   .live-board-actions { justify-content: flex-start; }
   .live-board-actions > label { flex: 1 1 160px; }
   .live-board-actions input { width: 100%; }
@@ -3215,32 +3207,8 @@
   min-width: 0;
   font-variant-numeric: tabular-nums;
 }
-.live-dispatch .live-board-header {
-  overflow: hidden;
-  margin-bottom: 16px;
-  border: 1px solid rgba(0, 0, 0, 0.06);
-  border-radius: 18px;
-  background: var(--bg-card-solid);
-  box-shadow: 0 8px 28px rgba(15, 23, 42, 0.055);
-}
-.live-dispatch .live-board-toolbar {
-  align-items: center;
-  gap: 24px;
-  margin: 0;
-  padding: 18px 20px 16px;
-}
+.live-dispatch .transport-page-header { overflow: hidden; }
 .live-board-heading { min-width: 210px; }
-.live-dispatch .mock-kicker {
-  margin-bottom: 5px;
-  font-size: 10.5px;
-  letter-spacing: 0.105em;
-}
-.live-dispatch .mock-page-title {
-  margin-bottom: 4px;
-  font-size: clamp(25px, 2.1vw, 32px);
-  font-weight: 760;
-  letter-spacing: -0.035em;
-}
 .live-dispatch .live-board-meta {
   display: flex;
   flex-wrap: wrap;
@@ -3609,13 +3577,11 @@
 }
 
 @media (max-width: 1280px) {
-  .live-dispatch .live-board-toolbar { align-items: flex-start; flex-direction: column; gap: 14px; }
+  .live-dispatch .transport-page-toolbar { align-items: flex-start; flex-direction: column; gap: 14px; }
   .live-dispatch .live-board-actions { width: 100%; justify-content: flex-start; }
 }
 
 @media (max-width: 760px) {
-  .live-dispatch .live-board-header { border-radius: 15px; }
-  .live-dispatch .live-board-toolbar { padding: 16px; }
   .live-dispatch .live-board-actions { align-items: stretch; flex-wrap: wrap; }
   .live-dispatch .live-view-toggle { width: 100%; margin: 0; }
   .live-dispatch .live-view-toggle .seg-btn { flex: 1; }

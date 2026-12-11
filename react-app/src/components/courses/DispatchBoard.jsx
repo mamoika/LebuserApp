@@ -762,11 +762,11 @@ export default function DispatchBoard() {
 
   return (
     <section className="dispatch-mock-root live-dispatch" aria-labelledby="dispatch-title">
-      <div className="live-board-header">
-        <div className="live-board-toolbar">
+      <header className="transport-page-header">
+        <div className="transport-page-toolbar">
           <div className="live-board-heading">
-            <div className="mock-kicker">{t('course.board.kicker')}</div>
-            <h1 id="dispatch-title" className="mock-page-title">
+            <p className="transport-page-kicker">{t('pages.transportKicker')}</p>
+            <h1 id="dispatch-title" className="transport-page-title">
               {viewMode === 'day' ? t('course.board.titleDay') : t('course.board.titleArchive')}
             </h1>
             {viewMode === 'day' && (
@@ -806,7 +806,7 @@ export default function DispatchBoard() {
             )}
           </div>
         </div>
-      </div>
+      </header>
 
       {viewMode === 'archive' ? (
         <DispatchTripArchive

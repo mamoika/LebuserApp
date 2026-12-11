@@ -4,16 +4,17 @@ import test from 'node:test';
 
 const source = readFileSync(new URL('./DispatchBoard.jsx', import.meta.url), 'utf8');
 const styles = readFileSync(new URL('../mockups/mockups.css', import.meta.url), 'utf8');
+const sharedStyles = readFileSync(new URL('../../index.css', import.meta.url), 'utf8');
 
 test('dispatch controls and summary share one compact header surface', () => {
   assert.match(
     source,
-    /className="live-board-header"[\s\S]*?className="live-board-toolbar"[\s\S]*?className="live-board-meta"[\s\S]*?className="dispatch-summary"/,
+    /className="transport-page-header"[\s\S]*?className="transport-page-toolbar"[\s\S]*?className="live-board-meta"[\s\S]*?className="dispatch-summary"/,
     'the date and daily summary should sit directly under the title instead of in a separate band',
   );
   assert.match(
-    styles,
-    /\.live-dispatch \.live-board-header\s*\{[\s\S]*?border-radius:\s*18px;[\s\S]*?background:\s*var\(--bg-card-solid\);/,
+    sharedStyles,
+    /\.transport-page-header\s*\{[^}]*border-radius:\s*18px;[^}]*background:\s*var\(--bg-card-solid\);/,
     'the header should use the shared raised Apple-style surface',
   );
 });

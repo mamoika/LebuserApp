@@ -22,6 +22,13 @@ const routeHeaderStart = componentSource.indexOf('<div className="col-header rou
 const routeHeaderEnd = componentSource.indexOf('<Droppable', routeHeaderStart);
 const routeHeaderSource = componentSource.slice(routeHeaderStart, routeHeaderEnd);
 
+test('the shared transport header contains the client search and route actions', () => {
+  const header = componentSource.match(/<header className="transport-page-header snow print-hide">[\s\S]*?<\/header>/)?.[0];
+  assert.ok(header);
+  assert.match(header, /t\('pages\.clients\.title'\)[\s\S]*?value=\{clientSearch\}/);
+  assert.match(header, /onClick=\{handlePrint\}[\s\S]*?onClick=\{openClientArchive\}[\s\S]*?onClick=\{\(\) => setAddRouteOpen\(true\)\}/);
+});
+
 test('client name and service schedule share one flexible details column', () => {
   assert.match(
     componentSource,
