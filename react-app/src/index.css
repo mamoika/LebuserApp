@@ -10371,9 +10371,23 @@ select.ap-input {
 
   .app-navigation.is-collapsed .app-navigation-group + .app-navigation-group { margin-block-start: 6px; }
 
+  .app-navigation.is-collapsed {
+    --app-nav-rail-width: 71px;
+  }
+
+  .app-navigation.is-collapsed .app-navigation-scroller {
+    max-inline-size: var(--app-nav-rail-width);
+    padding-inline: 4px;
+    scrollbar-gutter: stable both-edges;
+  }
+
   .app-navigation.is-collapsed .app-navigation-link {
+    inline-size: min(44px, 100%);
+    min-height: 44px;
+    margin-inline: auto;
+    justify-content: center;
     gap: 0;
-    padding-inline: 17px 0;
+    padding-inline: 0;
   }
 
   .app-navigation.is-collapsed .app-navigation-link span,
@@ -10384,7 +10398,15 @@ select.ap-input {
     opacity: 0;
   }
 
-  .app-navigation.is-collapsed .app-navigation-link.is-active::before { inset-block: 9px; }
+  .app-navigation.is-collapsed .app-navigation-link.is-active {
+    background: var(--laundry-wash-blue-soft);
+  }
+
+  .app-navigation.is-collapsed .app-navigation-link.is-active::before { content: none; }
+
+  .app-navigation.is-collapsed .app-navigation-link.is-active svg {
+    color: var(--laundry-wash-blue-ink);
+  }
 
   .app-navigation-rodo {
     flex: 1;
@@ -11326,7 +11348,7 @@ select.ap-input {
   }
 
   .app-navigation.is-collapsed .app-navigation-inner {
-    width: 71px;
+    width: var(--app-nav-rail-width);
   }
 }
 
