@@ -247,6 +247,7 @@ export default function PlanPickupSheet({
         selected={draft.selectedTrolleys}
         onSelectedChange={value => setField('selectedTrolleys', value)}
         disabled={busy}
+        scanWhenClosed
       />
       <label style={pfLabel} htmlFor="plan-weight">{t('course.sheets.planPickup.weight')}</label>
       <input id="plan-weight" className="ap-input" type="text" inputMode="decimal" value={draft.weight} onChange={event => setField('weight', event.target.value)} placeholder={t('entry.weightPlaceholder')} />

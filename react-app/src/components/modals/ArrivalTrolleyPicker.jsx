@@ -61,6 +61,8 @@ export default function ArrivalTrolleyPicker({
   triggerHint,
   activeTrolleyByNo: externalActiveTrolleyByNo,
   trolleyCount: externalTrolleyCount,
+  // Skaner działa też przy zamkniętym oknie wyboru: skan od razu dodaje/zdejmuje wózek.
+  scanWhenClosed = false,
 }) {
   const { t } = useTranslation();
   const titleId = useId();
@@ -73,7 +75,8 @@ export default function ArrivalTrolleyPicker({
   const [searchQuery, setSearchQuery] = useState('');
   const [requestedFilter, setRequestedFilter] = useState(null);
 
-  const { data: workflow, error: workflowError, refresh } = useLaundryWorkflow(sessionToken, pickerOpen);
+  const closedScanning = scanWhenClosed && !disabled && !pickerOpen;
+  const { data: workflow, error: workflowError, refresh } = useLaundryWorkflow(sessionToken, pickerOpen || closedScanning);
   const availabilityReady = Boolean(workflow) && !workflowError;
   const effectiveActiveTrolleyByNo = useMemo(() => workflow
     ? new Map(activePhysicalTrolleyCycles(workflow.trolleys || []).map(cycle => [String(cycle.trolley_no).trim().toLowerCase(), cycle]))
@@ -142,27 +145,49 @@ export default function ArrivalTrolleyPicker({
     setDraftSelected([]);
   };
 
+  // Co się stanie z wózkiem na liście: zdjęcie, dodanie albo błąd (zajęty).
+  const trolleyOutcome = (no, list) => {
+    if (list.includes(no)) return { kind: 'removed', next: list.filter(item => item !== no) };
+    if (stateByNo.get(no) === 'busy') {
+      const occupied = reservedTrolleyByNo.get(no.toLowerCase()) || effectiveActiveTrolleyByNo.get(no.toLowerCase());
+      return {
+        kind: 'error',
+        message: occupied
+          ? t('entry.trolleyBusy', { no, client: occupied.client_name || '?' })
+          : t('wash.fleet.inventory.unavailable', { trolley: formatTrolleyCode(no) }),
+      };
+    }
+    return { kind: 'added', next: [...list, no] };
+  };
+
   // Zwraca wynik (dla informacji zwrotnej skanera): 'added' | 'removed' | { error }.
   const toggleTrolley = (trolleyNo) => {
     const no = String(trolleyNo || '').trim();
     if (!no || disabled || !availabilityReady) return null;
-    if (draftSelected.includes(no)) {
-      setDraftSelected(current => current.filter(item => item !== no));
-      setError('');
-      return 'removed';
-    }
-    const state = stateByNo.get(no);
-    if (state === 'busy') {
-      const occupied = reservedTrolleyByNo.get(no.toLowerCase()) || effectiveActiveTrolleyByNo.get(no.toLowerCase());
-      const message = occupied
-        ? t('entry.trolleyBusy', { no, client: occupied.client_name || '?' })
-        : t('wash.fleet.inventory.unavailable', { trolley: formatTrolleyCode(no) });
-      setError(message);
-      return { error: message };
+    const outcome = trolleyOutcome(no, draftSelected);
+    if (outcome.kind === 'error') {
+      setError(outcome.message);
+      return { error: outcome.message };
     }
     setError('');
-    setDraftSelected(current => current.includes(no) ? current : [...current, no]);
-    return 'added';
+    setDraftSelected(outcome.next);
+    return outcome.kind;
+  };
+
+  // Skan przy zamkniętym oknie: zmienia od razu zapisany wybór.
+  const applyClosedScan = no => {
+    const outcome = trolleyOutcome(no, selected);
+    if (outcome.kind === 'error') {
+      setError(outcome.message);
+      return { error: outcome.message };
+    }
+    setError('');
+    onSelectedChange(outcome.next);
+    if (!hideModeSwitch) {
+      if (outcome.kind === 'added' && mode !== 'trolley') onModeChange('trolley');
+      if (outcome.kind === 'removed' && outcome.next.length === 0) onModeChange('none');
+    }
+    return outcome.kind;
   };
 
   const selectFilter = filter => {
@@ -189,8 +214,10 @@ export default function ArrivalTrolleyPicker({
   };
 
   useBarcodeScanner({
-    enabled: mode === 'trolley' && pickerOpen && availabilityReady && !disabled,
+    enabled: availabilityReady && !disabled && (pickerOpen ? mode === 'trolley' : scanWhenClosed),
     onScan: (scannedCode, event) => {
+      // Ten sam skan obsługuje tylko jedno miejsce na ekranie.
+      if (event.defaultPrevented) return;
       event.preventDefault();
       const no = parseTrolleyCode(scannedCode);
       const title = no ? formatTrolleyCode(no) : undefined;
@@ -206,7 +233,7 @@ export default function ArrivalTrolleyPicker({
         fail(t('entry.trolleyInvalid', { max: effectiveTrolleyCount }));
         return;
       }
-      const result = toggleTrolley(no);
+      const result = pickerOpen ? toggleTrolley(no) : applyClosedScan(no);
       if (result === 'added') notifyScan({ kind: 'success', title, message: t('scanFeedback.added') });
       else if (result === 'removed') notifyScan({ kind: 'removed', title, message: t('scanFeedback.removed') });
       else if (result?.error) notifyScan({ kind: 'error', title, message: result.error });

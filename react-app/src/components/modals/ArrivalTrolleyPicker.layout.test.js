@@ -31,7 +31,7 @@ test('the trolley grid shows occupied numbers as unavailable until washing', () 
 });
 
 test('arrival pickers use the live global reservation pool and keep their own reservation when editing', () => {
-  assert.match(pickerSource, /useLaundryWorkflow\(sessionToken, pickerOpen\)/);
+  assert.match(pickerSource, /useLaundryWorkflow\(sessionToken, pickerOpen \|\| closedScanning\)/);
   assert.match(workflowSource, /table: 'laundry_trolley_cycles'/);
   assert.match(workflowSource, /setInterval\(refreshWhenVisible, REFRESH_INTERVAL_MS\)/);
   assert.match(entryModalsSource, /entryId=\{targetEntry\.id\}/);

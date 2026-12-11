@@ -636,6 +636,7 @@ function EntryLaundryFields({ formId, client, routes, type, onTypeChange, includ
         <div className="add-entry-label" id={`${formId}-trolleys`}>{t(trolleyLabelKey)}</div>
         <ArrivalTrolleyPicker
           {...trolleyPicker}
+          scanWhenClosed
           modeLabelId={`${formId}-trolleys`}
           triggerLabel={t('entry.trolleyPickerTitle')}
         />
@@ -1730,6 +1731,7 @@ export function ViewEditEntryModal({ isOpen, onClose, entry, relatedEntries = []
               selected={selectedTrolleys}
               onSelectedChange={setSelectedTrolleys}
               disabled={loading}
+              scanWhenClosed
             />
 
             {isAdmin && (

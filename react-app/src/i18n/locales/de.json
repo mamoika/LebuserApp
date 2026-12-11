@@ -3149,6 +3149,8 @@
     "added": "Wagen hinzugefügt",
     "removed": "Wagen aus der Liste entfernt",
     "verified": "Anwesenheit gespeichert",
-    "alreadyVerified": "Anwesenheit war bereits gespeichert"
+    "alreadyVerified": "Anwesenheit war bereits gespeichert",
+    "addedEmpty": "Leerer Wagen hinzugefügt",
+    "alreadyDelivering": "Diesen Wagen lieferst du gerade aus"
   }
 }

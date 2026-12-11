@@ -3179,6 +3179,8 @@
     "added": "Dodano wózek",
     "removed": "Usunięto wózek z listy",
     "verified": "Obecność zapisana",
-    "alreadyVerified": "Obecność była już zapisana"
+    "alreadyVerified": "Obecność była już zapisana",
+    "addedEmpty": "Dodano pusty wózek",
+    "alreadyDelivering": "Ten wózek właśnie dostarczasz"
   }
 }

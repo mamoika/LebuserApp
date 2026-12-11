@@ -1,5 +1,20 @@
 import { useEffect, useRef } from 'react';
 
+// Skaner „pisze” jak klawiatura, więc kod trafia też do pola, w którym akurat
+// jest kursor (np. waga). Po rozpoznaniu skanu zdejmujemy go z tego pola.
+function removeScannedText(code) {
+  const element = document.activeElement;
+  const isInput = typeof HTMLInputElement !== 'undefined' && element instanceof HTMLInputElement;
+  const isTextArea = typeof HTMLTextAreaElement !== 'undefined' && element instanceof HTMLTextAreaElement;
+  if (!isInput && !isTextArea) return;
+  const value = element.value;
+  if (!value || !value.endsWith(code)) return;
+  const prototype = isTextArea ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+  // Natywny setter + zdarzenie input, żeby React zobaczył zmianę.
+  Object.getOwnPropertyDescriptor(prototype, 'value').set.call(element, value.slice(0, -code.length));
+  element.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
 export function useBarcodeScanner({ onScan, enabled = true }) {
   const buffer = useRef('');
   const lastKeyTime = useRef(Date.now());
@@ -31,6 +46,7 @@ export function useBarcodeScanner({ onScan, enabled = true }) {
           
           const scannedCode = buffer.current;
           buffer.current = '';
+          removeScannedText(scannedCode);
           
           // Allow focus to continue unless we specifically want to stop it
           onScan(scannedCode, e);

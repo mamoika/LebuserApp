@@ -7,7 +7,9 @@ import { buildTrolleyOccupancy, canUseFreeTrolley } from '../../../lib/trolleyOc
 import { laundryActionErrorMessage } from '../../../lib/laundryRpc';
 import { describeTrolleyActions } from '../../../lib/tripUiHelpers';
 import { deliveryTrolleyChoices } from '../../../lib/deliveryTrolleyChoices';
-import { formatTrolleyCode } from '../../../lib/trolleyCodes';
+import { formatTrolleyCode, parseTrolleyCode } from '../../../lib/trolleyCodes';
+import { useBarcodeScanner } from '../../../hooks/useBarcodeScanner';
+import { notifyScan } from '../../../lib/scanFeedback';
 import { toastError, toastSuccess } from '../../../lib/toast';
 import CourseSheet from '../CourseSheet';
 import '../../mockups/mockups.css';
@@ -50,6 +52,39 @@ export default function DeliverPromptSheet({ stop, pendingDelivery, sessionToken
         : [...current, trolleyNo]
     ));
   };
+
+  // Skan pustego wózka: przy otwartym oknie zmienia wybór w oknie, przy
+  // zamkniętym — od razu listę pustych wózków tej dostawy.
+  useBarcodeScanner({
+    enabled: !busy && !loadingTrolleys && !workflowError,
+    onScan: (scannedCode, event) => {
+      if (event.defaultPrevented) return;
+      event.preventDefault();
+      const no = parseTrolleyCode(scannedCode);
+      const title = no ? formatTrolleyCode(no) : undefined;
+      if (!no) {
+        notifyScan({ kind: 'error', message: t('entry.trolleyScanUnknown', { code: scannedCode }) });
+        return;
+      }
+      if (prompt.trolleys.some(trolley => String(trolley.trolleyNo) === no)) {
+        notifyScan({ kind: 'duplicate', title, message: t('scanFeedback.alreadyDelivering') });
+        return;
+      }
+      const list = trolleyPickerOpen ? trolleyPickerDraft : emptyTrolleys;
+      const setList = trolleyPickerOpen ? setTrolleyPickerDraft : setEmptyTrolleys;
+      if (list.includes(no)) {
+        setList(list.filter(number => number !== no));
+        notifyScan({ kind: 'removed', title, message: t('scanFeedback.removed') });
+        return;
+      }
+      if (!availableEmptyTrolleys.includes(no)) {
+        notifyScan({ kind: 'error', title, message: t('wash.fleet.inventory.unavailable', { trolley: title }) });
+        return;
+      }
+      setList([...list, no]);
+      notifyScan({ kind: 'success', title, message: t('scanFeedback.addedEmpty') });
+    },
+  });
 
   const saveTrolleyPicker = () => {
     if (workflowError || draftSelectionChanged) return;
