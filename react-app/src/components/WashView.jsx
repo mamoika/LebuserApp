@@ -761,6 +761,27 @@ export default function WashView() {
           <h1 className="transport-page-title">{t('pages.wash.title')}</h1>
           <p className="transport-page-subtitle">{t('pages.wash.subtitle')}</p>
         </div>
+        {showViewTabs && (
+          <div className="laundry-header-tabs">
+            <Tabs value={currentView} className="min-w-0 max-w-full max-sm:w-full">
+              <TabsList variant="pill" aria-label={t('wash.viewSelector')} className={`${SEGMENTED_TRACK} ${SEGMENTED_ITEMS} max-w-full max-sm:flex max-sm:w-full max-sm:overflow-x-auto max-sm:[scrollbar-width:none] max-sm:[&>*]:flex-[1_0_auto] max-sm:[&>*]:px-3 max-sm:[&>*]:text-[13px]`}>
+                <TabsTrigger value="plan" asChild>
+                  <Link to="." className="no-underline" onClick={blurAfterPointerClick}>{t('wash.title')}</Link>
+                </TabsTrigger>
+                {canViewHistory && (
+                  <TabsTrigger value="history" asChild>
+                    <Link to="?view=history" className="no-underline" onClick={blurAfterPointerClick}>{t('wash.history.title')}</Link>
+                  </TabsTrigger>
+                )}
+                {(hasWashRole || trolleyInventory || showingInventory) && (
+                  <TabsTrigger value="inventory" asChild>
+                    <Link to={INVENTORY_VIEW} className="no-underline" onClick={blurAfterPointerClick}>{t('wash.fleet.inventory.title')}</Link>
+                  </TabsTrigger>
+                )}
+              </TabsList>
+            </Tabs>
+          </div>
+        )}
         {showingPlan && (
           <div className="laundry-header-controls">
             <div className="laundry-date-nav">
@@ -828,27 +849,6 @@ export default function WashView() {
           </div>
         )}
       </div>
-      {showViewTabs && (
-        <div className="laundry-header-tabs">
-          <Tabs value={currentView} className="min-w-0 max-w-full max-sm:w-full">
-            <TabsList variant="pill" aria-label={t('wash.viewSelector')} className={`${SEGMENTED_TRACK} ${SEGMENTED_ITEMS} max-w-full max-sm:flex max-sm:w-full max-sm:overflow-x-auto max-sm:[scrollbar-width:none] max-sm:[&>*]:flex-[1_0_auto] max-sm:[&>*]:px-3 max-sm:[&>*]:text-[13px]`}>
-              <TabsTrigger value="plan" asChild>
-                <Link to="." className="no-underline" onClick={blurAfterPointerClick}>{t('wash.title')}</Link>
-              </TabsTrigger>
-              {canViewHistory && (
-                <TabsTrigger value="history" asChild>
-                  <Link to="?view=history" className="no-underline" onClick={blurAfterPointerClick}>{t('wash.history.title')}</Link>
-                </TabsTrigger>
-              )}
-              {(hasWashRole || trolleyInventory || showingInventory) && (
-                <TabsTrigger value="inventory" asChild>
-                  <Link to={INVENTORY_VIEW} className="no-underline" onClick={blurAfterPointerClick}>{t('wash.fleet.inventory.title')}</Link>
-                </TabsTrigger>
-              )}
-            </TabsList>
-          </Tabs>
-        </div>
-      )}
     </header>
   );
 
