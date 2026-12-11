@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CircleAlert, CircleCheck, CircleMinus, CircleX } from 'lucide-react';
-import { registerScanFeedbackHost } from '../lib/scanFeedback';
+import { installScanAudioUnlock, registerScanFeedbackHost } from '../lib/scanFeedback';
 import './ScanFeedbackHost.css';
 
 const ICONS = {
@@ -18,6 +18,7 @@ export default function ScanFeedbackHost() {
   const [feedback, setFeedback] = useState(null);
 
   useEffect(() => registerScanFeedbackHost(setFeedback), []);
+  useEffect(() => installScanAudioUnlock(), []);
 
   useEffect(() => {
     if (!feedback) return undefined;

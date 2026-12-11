@@ -16,20 +16,20 @@ const VIBRATION = { success: 40, removed: 30, duplicate: [60, 60, 60], error: [1
 // [częstotliwość Hz, start s, długość s, kształt fali, głośność, opcjonalnie częstotliwość końcowa]
 const TONES = {
   success: [
-    [1046.5, 0, 0.07, 'triangle', 0.22],
-    [1568, 0.075, 0.11, 'triangle', 0.22],
+    [1046.5, 0, 0.08, 'triangle', 0.45],
+    [1568, 0.085, 0.13, 'triangle', 0.45],
   ],
   removed: [
-    [784, 0, 0.08, 'sine', 0.2],
-    [523.25, 0.09, 0.12, 'sine', 0.2],
+    [784, 0, 0.09, 'sine', 0.42],
+    [523.25, 0.1, 0.14, 'sine', 0.42],
   ],
   duplicate: [
-    [659.25, 0, 0.07, 'triangle', 0.2],
-    [659.25, 0.14, 0.07, 'triangle', 0.2],
+    [659.25, 0, 0.08, 'triangle', 0.42],
+    [659.25, 0.15, 0.08, 'triangle', 0.42],
   ],
   error: [
-    [220, 0, 0.16, 'square', 0.13, 180],
-    [196, 0.22, 0.24, 'square', 0.13, 140],
+    [220, 0, 0.17, 'square', 0.28, 180],
+    [196, 0.23, 0.26, 'square', 0.28, 140],
   ],
 };
 
@@ -41,23 +41,29 @@ function getAudioContext() {
   if (typeof window === 'undefined') return null;
   const AudioContextClass = window.AudioContext || window.webkitAudioContext;
   if (!AudioContextClass) return null;
-  if (!audioContext) audioContext = new AudioContextClass();
-  if (audioContext.state === 'suspended') void audioContext.resume();
+  if (!audioContext) {
+    // iPhone: bez tego przełącznik wyciszenia ucisza dźwięki z Web Audio.
+    try {
+      if (navigator.audioSession) navigator.audioSession.type = 'playback';
+    } catch {
+      // Starsza przeglądarka.
+    }
+    audioContext = new AudioContextClass();
+  }
   return audioContext;
 }
 
-export function playScanSound(kind) {
+/** Planuje dźwięk danego rodzaju w podanym kontekście (też OfflineAudioContext). */
+export function scheduleScanTones(ctx, kind, startAt = ctx.currentTime + 0.01) {
   const tones = TONES[kind];
-  const ctx = tones && getAudioContext();
-  if (!ctx) return;
-  const start = ctx.currentTime + 0.01;
+  if (!tones) return;
   // Filtr łagodzi ostre harmoniczne fali prostokątnej (brzęczyk błędu).
   const filter = ctx.createBiquadFilter();
   filter.type = 'lowpass';
-  filter.frequency.value = 2400;
+  filter.frequency.value = 2600;
   filter.connect(ctx.destination);
   for (const [frequency, offset, length, type, volume, endFrequency] of tones) {
-    const at = start + offset;
+    const at = startAt + offset;
     const oscillator = ctx.createOscillator();
     const gain = ctx.createGain();
     oscillator.type = type;
@@ -71,6 +77,51 @@ export function playScanSound(kind) {
     oscillator.start(at);
     oscillator.stop(at + length + 0.02);
   }
+}
+
+/**
+ * Przeglądarki pozwalają włączyć dźwięk tylko w trakcie gestu użytkownika.
+ * Wynik skanu bywa po odpowiedzi serwera (już po geście), więc dźwięk
+ * odblokowujemy wcześniej: przy pierwszym kliknięciu, dotyku albo klawiszu
+ * (skaner też wysyła klawisze). Krótki, cichy bufor „budzi” Safari/iOS.
+ */
+export function unlockScanAudio() {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  if (ctx.state !== 'running') void ctx.resume().catch(() => {});
+  try {
+    const source = ctx.createBufferSource();
+    source.buffer = ctx.createBuffer(1, 1, 22050);
+    source.connect(ctx.destination);
+    source.start(0);
+  } catch {
+    // Bez znaczenia — następny gest spróbuje ponownie.
+  }
+}
+
+const UNLOCK_EVENTS = ['pointerdown', 'touchend', 'keydown', 'click'];
+
+/** Nasłuchuje pierwszego gestu i odblokowuje dźwięk; zwraca funkcję sprzątającą. */
+export function installScanAudioUnlock() {
+  if (typeof window === 'undefined') return () => {};
+  const remove = () => UNLOCK_EVENTS.forEach(type => window.removeEventListener(type, handler, true));
+  function handler() {
+    unlockScanAudio();
+    if (audioContext?.state === 'running') remove();
+  }
+  UNLOCK_EVENTS.forEach(type => window.addEventListener(type, handler, true));
+  return remove;
+}
+
+export function playScanSound(kind) {
+  const ctx = getAudioContext();
+  if (!ctx || !TONES[kind]) return;
+  if (ctx.state === 'running') {
+    scheduleScanTones(ctx, kind);
+    return;
+  }
+  // Zablokowany kontekst: najpierw wznowienie, dopiero potem dźwięk.
+  ctx.resume().then(() => scheduleScanTones(ctx, kind)).catch(() => {});
 }
 
 export function registerScanFeedbackHost(setter) {
