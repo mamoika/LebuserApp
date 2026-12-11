@@ -9713,8 +9713,8 @@ select.ap-input {
 .laundry-date-nav {
   display: flex;
   align-items: center;
-  gap: 4px;
-  width: 330px;
+  gap: 2px;
+  width: 296px;
   max-width: 100%;
   padding-inline-end: 4px;
   border: 1px solid var(--laundry-divider);
@@ -9724,7 +9724,7 @@ select.ap-input {
 }
 
 .laundry-date-nav .week-nav-btn {
-  width: 42px;
+  width: 34px;
   height: 44px;
   border: 0;
   background: transparent;
@@ -9798,7 +9798,7 @@ select.ap-input {
   display: flex;
   align-items: center;
   gap: 8px;
-  width: 200px;
+  width: 140px;
   padding: 0 12px;
   color: var(--text-tertiary);
   cursor: text;
@@ -9823,8 +9823,41 @@ select.ap-input {
 }
 
 .laundry-history-search-range input {
-  width: 145px;
-  padding: 0 10px;
+  width: 132px;
+  padding: 0 8px;
+  font-size: 13px;
+}
+
+/* Przyciski z samą ikoną w nagłówku (Odśwież, Szukaj) — kwadrat 44 px.
+   Napis jest dla czytników ekranu; na telefonie (dużo miejsca w pionie) widoczny. */
+.laundry-header-actions > .laundry-icon-button {
+  width: 44px;
+  min-width: 44px;
+  padding: 0;
+}
+
+.laundry-icon-button-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .laundry-header-actions > .laundry-icon-button {
+    width: auto;
+    gap: 6px;
+    padding-inline: 12px;
+  }
+  .laundry-icon-button-label {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip: auto;
+  }
 }
 
 .laundry-header-stat {
@@ -9862,11 +9895,11 @@ select.ap-input {
    - średnio: tytuł | … | zakładki, kontrolki w drugim wierszu po prawej;
    - wąsko: tytuł, zakładki, kontrolki jedno pod drugim. */
 .laundry-page-header {
-  --laundry-header-controls-width: 610px;
+  --laundry-header-controls-width: 490px;
   container-type: inline-size;
 }
 
-:lang(de) .laundry-page-header { --laundry-header-controls-width: 640px; }
+:lang(de) .laundry-page-header { --laundry-header-controls-width: 530px; }
 
 .laundry-header-toolbar {
   flex-direction: column;
@@ -9885,11 +9918,12 @@ select.ap-input {
 @container (min-width: 700px) {
   .laundry-header-toolbar {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 20px;
     align-items: center;
   }
   .laundry-header-heading { grid-area: 1 / 1; }
-  .laundry-header-tabs { grid-area: 1 / 3; }
+  .laundry-header-tabs { grid-area: 1 / 2; }
   .laundry-header-controls {
     grid-area: 2 / 1 / 3 / -1;
     justify-self: end;
@@ -9897,9 +9931,10 @@ select.ap-input {
   }
 }
 
-@container (min-width: 1380px) {
-  .laundry-header-toolbar { grid-template-columns: auto minmax(0, 1fr) auto auto; }
-  .laundry-header-controls { grid-area: 1 / 4; }
+/* Jedna linia: tytuł (podtytuł może się zawinąć) | zakładki | kontrolki. */
+@container (min-width: 1080px) {
+  .laundry-header-toolbar { grid-template-columns: minmax(170px, 1fr) auto auto; }
+  .laundry-header-controls { grid-area: 1 / 3; }
 }
 
 @media (max-width: 640px) {

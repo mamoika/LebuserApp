@@ -809,11 +809,13 @@ export default function WashView() {
         <Button
           variant="outline"
           size="md"
+          className="laundry-icon-button"
           onClick={refreshAll}
           disabled={workflowLoading}
-          startContent={<RefreshCw size={15} aria-hidden="true" className={workflowLoading ? 'animate-spin' : ''} />}
+          title={t('common.refresh')}
         >
-          {t('common.refresh')}
+          <RefreshCw size={17} aria-hidden="true" className={workflowLoading ? 'animate-spin' : ''} />
+          <span className="laundry-icon-button-label">{t('common.refresh')}</span>
         </Button>
       </div>
     </div>
@@ -830,7 +832,7 @@ export default function WashView() {
         {showViewTabs && (
           <div className="laundry-header-tabs">
             <Tabs value={currentView} className="min-w-0 max-w-full max-sm:w-full">
-              <TabsList variant="pill" aria-label={t('wash.viewSelector')} className={`${SEGMENTED_TRACK} ${SEGMENTED_ITEMS} max-w-full max-sm:flex max-sm:w-full max-sm:overflow-x-auto max-sm:[scrollbar-width:none] max-sm:[&>*]:flex-[1_0_auto] max-sm:[&>*]:px-3 max-sm:[&>*]:text-[13px]`}>
+              <TabsList variant="pill" aria-label={t('wash.viewSelector')} className={`${SEGMENTED_TRACK} ${SEGMENTED_ITEMS} max-w-full [&>*]:px-2.5 [&>*]:text-[13px] max-sm:flex max-sm:w-full max-sm:overflow-x-auto max-sm:[scrollbar-width:none] max-sm:[&>*]:flex-[1_0_auto]`}>
                 <TabsTrigger value="plan" asChild>
                   <Link to="." className="no-underline" onClick={blurAfterPointerClick}>{t('wash.title')}</Link>
                 </TabsTrigger>

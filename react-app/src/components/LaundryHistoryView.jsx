@@ -109,11 +109,12 @@ export default function LaundryHistoryView({ sessionToken, initialFrom, initialT
           type="submit"
           variant="filled"
           size="md"
-          className="transport-page-primary"
+          className="transport-page-primary laundry-icon-button"
           disabled={invalidRange}
-          startContent={<Search size={15} aria-hidden="true" />}
+          title={t('wash.history.search')}
         >
-          {t('wash.history.search')}
+          <Search size={17} aria-hidden="true" />
+          <span className="laundry-icon-button-label">{t('wash.history.search')}</span>
         </Button>
       </div>
     </form>
