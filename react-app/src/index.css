@@ -9854,36 +9854,55 @@ select.ap-input {
   .laundry-header-stat { align-items: flex-start; text-align: start; }
 }
 
-/* Układ nagłówka Pralni: zakładki zaraz za tytułem, w tej samej linii.
-   Tytuł jest taki sam we wszystkich widokach, więc zakładki nie skaczą przy
-   przełączaniu; kontrolki widoku idą na prawo, a gdy brak miejsca — do
-   następnego wiersza (też po prawej). Na telefonie zakładki pod tytułem. */
-.laundry-header-toolbar {
-  flex-wrap: wrap;
-  justify-content: flex-start;
-  column-gap: 40px;
+/* Układ nagłówka Pralni: zakładki stoją tuż przed kontrolkami widoku
+   (wybór dnia / wyszukiwanie / licznik). Kontrolki mają stałą szerokość —
+   tyle, ile najszersze z nich — więc zakładki są w tym samym miejscu na
+   każdej zakładce. Progi liczone od szerokości nagłówka (obok jest menu).
+   - szeroko: tytuł | … | zakładki | kontrolki — jeden wiersz;
+   - średnio: tytuł | … | zakładki, kontrolki w drugim wierszu po prawej;
+   - wąsko: tytuł, zakładki, kontrolki jedno pod drugim. */
+.laundry-page-header {
+  --laundry-header-controls-width: 610px;
+  container-type: inline-size;
 }
 
-.laundry-header-heading {
-  flex: none;
-  min-width: 0;
+:lang(de) .laundry-page-header { --laundry-header-controls-width: 640px; }
+
+.laundry-header-toolbar {
+  flex-direction: column;
+  align-items: stretch;
 }
+
+.laundry-header-heading { min-width: 0; }
 
 .laundry-header-tabs {
   display: flex;
-  flex: none;
   min-width: 0;
 }
 
-.laundry-header-controls {
-  margin-inline-start: auto;
-  justify-content: flex-end;
+.laundry-header-controls { justify-content: flex-end; }
+
+@container (min-width: 700px) {
+  .laundry-header-toolbar {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+  }
+  .laundry-header-heading { grid-area: 1 / 1; }
+  .laundry-header-tabs { grid-area: 1 / 3; }
+  .laundry-header-controls {
+    grid-area: 2 / 1 / 3 / -1;
+    justify-self: end;
+    width: var(--laundry-header-controls-width);
+  }
+}
+
+@container (min-width: 1380px) {
+  .laundry-header-toolbar { grid-template-columns: auto minmax(0, 1fr) auto auto; }
+  .laundry-header-controls { grid-area: 1 / 4; }
 }
 
 @media (max-width: 640px) {
-  .laundry-header-heading,
-  .laundry-header-tabs { flex: 1 0 100%; }
-
   .laundry-header-controls,
   .laundry-date-nav,
   .laundry-header-actions { width: 100%; }
