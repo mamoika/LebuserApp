@@ -39,8 +39,7 @@
     "refresh": "Aktualisieren",
     "today": "Heute",
     "search": "Suchen",
-    "clear": "Leeren",
-    "skipToContent": "Zum Hauptinhalt springen"
+    "clear": "Leeren"
   },
   "domainNotice": {
     "label": "Neue Adresse",

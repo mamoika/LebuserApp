@@ -144,8 +144,6 @@ export default function Dashboard() {
 
   return (
     <div className={`app-shell${user?.kiosk_mode ? ' app-shell--kiosk' : ''}${pageKey === 'map' ? ' app-shell--map' : ''}`}>
-      <a className="skip-link" href="#main-content">{t('common.skipToContent')}</a>
-
       {/* Baner impersonacji */}
       {isImpersonating && (
         <div className="impersonation-bar">
@@ -183,7 +181,7 @@ export default function Dashboard() {
           <h1 className="sr-only">{t(`pages.${pageKey}.title`)}</h1>
 
           {/* Kontent główny */}
-          <main id="main-content" className="app-main-content" tabIndex={-1}>
+          <main id="main-content" className="app-main-content">
             {!user?.kiosk_mode && <DomainNotice />}
             {user?.kiosk_mode && (
               <div className="kiosk-session">
