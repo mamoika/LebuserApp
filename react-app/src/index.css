@@ -11864,7 +11864,7 @@ select.ap-input {
    linii podziału; klienci jako spokojne szare kafelki. */
 @media screen {
   /* Każda trasa ma własny „szklany” wygląd: gradient w kolorze trasy
-     (--route-color z JSX), jasna krawędź u góry i miękki kolorowy cień.
+     (--route-color z JSX) i miękki kolorowy cień.
      Celowo bez rozmywania tła i bez półprzezroczystych warstw: pod kartami
      jest jednolite tło, więc rozmycie nic nie dawało, a ~100 rozmywanych
      elementów spowalniało przewijanie i przeciąganie. */
@@ -11878,9 +11878,7 @@ select.ap-input {
       linear-gradient(165deg,
         color-mix(in srgb, var(--route-color) 15%, #fff) 0%,
         color-mix(in srgb, var(--route-color) 6%, #fafafb) 100%);
-    box-shadow:
-      inset 0 1px 0 #fff,
-      0 8px 24px -14px color-mix(in srgb, var(--route-color) 50%, transparent);
+    box-shadow: 0 8px 24px -14px color-mix(in srgb, var(--route-color) 50%, transparent);
   }
   .clients-routes-view .route-card-header {
     margin: -14px -14px 10px;
