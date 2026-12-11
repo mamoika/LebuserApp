@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, ClipboardCopy, Clock3, Eye, EyeOff, ListChecks, Plus, Search, Settings2, Trash2, TriangleAlert, Truck, Users, X } from 'lucide-react';
+import { Check, ChevronDown, ChevronLeft, ChevronRight, ClipboardCopy, Clock3, Eye, EyeOff, ListChecks, Plus, Search, Settings2, Trash2, TriangleAlert, Truck, Users, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { effectiveRouteServiceRules, isRuleScheduledOnDate } from '../lib/serviceSchedule';
 import { VEHICLES, VEHICLE_LABELS, weeklyVehicleErrorMessage } from '../lib/vehicles';
@@ -568,32 +568,37 @@ export default function WeeklyRoutePlanView({ showBackLink = true, onRouteSelect
 
   return (
     <section className={`weekly-route-plan ${isDriverPlanView ? 'is-driver-plan' : ''}`} aria-labelledby="weekly-plan-title">
-      <header className="weekly-plan-header">
-        <div>
-          <div className="weekly-plan-kicker"><CalendarDays size={14} aria-hidden="true" /> {isAdminPlanView ? t('weeklyPlan.adminKicker') : t('weeklyPlan.driverKicker')}</div>
-          <h1 id="weekly-plan-title">{isAdminPlanView ? t('weeklyPlan.adminTitle') : t('weeklyPlan.driverTitle')}</h1>
-          <p>{isAdminPlanView ? t('weeklyPlan.adminDescription') : t('weeklyPlan.driverDescription')}</p>
-        </div>
-        {showBackLink && <Link className="weekly-plan-back" to="/clients">{t('weeklyPlan.backToRoutes')}</Link>}
-      </header>
-
-      <div className="weekly-plan-toolbar">
-        <div className="weekly-plan-navigation">
-          <button type="button" className="week-nav-btn" aria-label={t('weeklyPlan.previousWeek')} onClick={() => setWeekStart(value => addDays(value, -7))}><ChevronLeft size={19} /></button>
-          <div className="weekly-plan-week-label"><strong>{t('weeklyPlan.week')}</strong><span>{weekLabel}</span></div>
-          <button type="button" className="week-nav-btn" aria-label={t('weeklyPlan.nextWeek')} onClick={() => setWeekStart(value => addDays(value, 7))}><ChevronRight size={19} /></button>
-          <button type="button" className="week-today-btn" onClick={() => setWeekStart(mondayOf())}>{t('weeklyPlan.currentWeek')}</button>
-        </div>
-        {canManagePlan && (
-          <div className="weekly-plan-actions">
-            <button type="button" className="weekly-plan-action" onClick={() => setVisibilityOpen(true)} disabled={busy}>
-              <Settings2 size={15} /> {t('weeklyPlan.chooseRoutes')}
-              {hiddenRouteIds.size > 0 && <span className="weekly-plan-hidden-count">{hiddenRouteIds.size}</span>}
-            </button>
-            <button type="button" className="weekly-plan-action" onClick={copyPreviousWeek} disabled={busy}><ClipboardCopy size={15} /> {t('weeklyPlan.copyPrevious')}</button>
+      <header className="transport-page-header weekly-plan-header">
+        <div className="transport-page-toolbar weekly-plan-toolbar">
+          <div className="weekly-plan-heading">
+            <p className="transport-page-kicker">{isAdminPlanView ? t('weeklyPlan.adminKicker') : t('weeklyPlan.driverKicker')}</p>
+            <h1 id="weekly-plan-title" className="transport-page-title">{isAdminPlanView ? t('weeklyPlan.adminTitle') : t('weeklyPlan.driverTitle')}</h1>
+            <p className="transport-page-subtitle">{isAdminPlanView ? t('weeklyPlan.adminDescription') : t('weeklyPlan.driverDescription')}</p>
           </div>
-        )}
-      </div>
+          <div className="weekly-plan-controls">
+            <div className="weekly-plan-navigation">
+              <button type="button" className="week-nav-btn" aria-label={t('weeklyPlan.previousWeek')} onClick={() => setWeekStart(value => addDays(value, -7))}><ChevronLeft size={19} aria-hidden="true" /></button>
+              <div className="weekly-plan-week-label"><strong>{t('weeklyPlan.week')}</strong><span>{weekLabel}</span></div>
+              <button type="button" className="week-nav-btn" aria-label={t('weeklyPlan.nextWeek')} onClick={() => setWeekStart(value => addDays(value, 7))}><ChevronRight size={19} aria-hidden="true" /></button>
+              <button type="button" className="week-today-btn" onClick={() => setWeekStart(mondayOf())}>{t('weeklyPlan.currentWeek')}</button>
+            </div>
+            {(canManagePlan || showBackLink) && (
+              <div className="transport-page-actions weekly-plan-actions">
+                {canManagePlan && (
+                  <>
+                    <button type="button" onClick={() => setVisibilityOpen(true)} disabled={busy}>
+                      <Settings2 size={15} aria-hidden="true" /> {t('weeklyPlan.chooseRoutes')}
+                      {hiddenRouteIds.size > 0 && <span className="weekly-plan-hidden-count">{hiddenRouteIds.size}</span>}
+                    </button>
+                    <button type="button" onClick={copyPreviousWeek} disabled={busy}><ClipboardCopy size={15} aria-hidden="true" /> {t('weeklyPlan.copyPrevious')}</button>
+                  </>
+                )}
+                {showBackLink && <Link to="/clients">{t('weeklyPlan.backToRoutes')}</Link>}
+              </div>
+            )}
+          </div>
+        </div>
+      </header>
 
       {isAdminPlanView && (
         <div className="weekly-plan-summary" aria-label={t('weeklyPlan.summary')}>
