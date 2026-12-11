@@ -11489,6 +11489,47 @@ select.ap-input {
   }
 }
 
+body:has(.app-shell--map) { padding: 0; }
+
+.app-shell--map {
+  display: flex;
+  width: 100%;
+  min-height: 100dvh;
+  flex-direction: column;
+}
+
+.app-shell--map .app-frame {
+  flex: 1;
+  min-height: 0;
+}
+
+.app-shell--map .app-workspace,
+.app-shell--map .app-main-content {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.app-shell--map .app-main-content {
+  padding: clamp(10px, 1vw, 16px);
+}
+
+@media (max-width: 900px) {
+  .app-shell--map:not(.app-shell--kiosk) .app-frame {
+    display: flex;
+    flex-direction: column;
+    border: 0;
+  }
+}
+
+@media (max-width: 430px) {
+  .app-shell--map .transport-page-actions > button {
+    padding-inline: 8px;
+    font-size: 12px;
+  }
+}
+
 /* ── PLAN TRAS: pełna szerokość, niższe wiersze, spokojniejsze puste dni ── */
 .weekly-route-plan {
   max-width: none;

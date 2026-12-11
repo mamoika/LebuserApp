@@ -143,7 +143,7 @@ export default function Dashboard() {
   };
 
   return (
-    <div className={`app-shell${user?.kiosk_mode ? ' app-shell--kiosk' : ''}`}>
+    <div className={`app-shell${user?.kiosk_mode ? ' app-shell--kiosk' : ''}${pageKey === 'map' ? ' app-shell--map' : ''}`}>
       <a className="skip-link" href="#main-content">{t('common.skipToContent')}</a>
 
       {/* Baner impersonacji */}

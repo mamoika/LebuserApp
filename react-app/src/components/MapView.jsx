@@ -71,9 +71,17 @@ function makeUserIcon() {
 // blokady wywoływało nowe fitBounds() w trakcie animacji poprzedniego —
 // nakładające się animacje Leaflet potrafią zostawić marker bez _leaflet_pos
 // i wywalić się przy kolejnej klatce ("undefined is not an object").
-function FitBounds({ positions }) {
+function MapViewport({ positions }) {
   const map = useMap();
   const lastBoundsRef = useRef(null);
+
+  useEffect(() => {
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const observer = new ResizeObserver(() => map.invalidateSize({ debounceMoveend: true }));
+    observer.observe(map.getContainer());
+    return () => observer.disconnect();
+  }, [map]);
+
   useEffect(() => {
     if (!positions || positions.length === 0) return;
     if (positions.length === 1) {
@@ -141,7 +149,7 @@ export default function MapView() {
   const missingGpsCount = clients.filter(c => !c.lat || !c.lng).length;
 
   return (
-    <div className="flex h-[calc(100vh-180px)] min-h-[420px] flex-col gap-4 max-sm:h-[calc(100dvh-150px)] max-sm:gap-3">
+    <div className="flex flex-1 flex-col gap-3">
       <div className="snow">
         <header className="transport-page-header">
           <div className="transport-page-toolbar flex-wrap">
@@ -171,7 +179,7 @@ export default function MapView() {
         </header>
 
         {/* Filtry tras: kropka zawsze w kolorze trasy; włączona trasa ma kolorowe tło. */}
-        <div className="flex flex-wrap items-center gap-2 max-sm:-mx-4 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:px-4 max-sm:[scrollbar-width:none]">
+        <div className="flex flex-wrap items-center gap-2 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:[scrollbar-width:none]">
           {sortedRoutes.map((route, i) => {
             const color = getRouteColorByIndex(i);
             const hidden = hiddenRoutes.has(route.id);
@@ -245,12 +253,12 @@ export default function MapView() {
       </div>
 
       {/* Mapa (bez klasy `snow` — zawężony reset nie może dotykać DOM-u Leafleta) */}
-      <div className="relative min-h-0 flex-1 overflow-hidden rounded-20 inset-ring-[0.5px] inset-ring-black-20">
+      <div className="relative min-h-[min(320px,40dvh)] flex-1 overflow-hidden rounded-20 inset-ring-[0.5px] inset-ring-black-20">
         <MapContainer
           ref={mapRef}
           center={[BASE_LAT, BASE_LNG]}
           zoom={10}
-          style={{ height: '100%', width: '100%' }}
+          className="absolute inset-0"
           zoomControl={true}
         >
           <TileLayer
@@ -258,7 +266,7 @@ export default function MapView() {
             attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, &copy; <a href="https://carto.com/attributions">CARTO</a>'
           />
 
-          <FitBounds positions={allPositions} />
+          <MapViewport positions={allPositions} />
 
           {/* Marker bazy */}
           <Marker position={[BASE_LAT, BASE_LNG]} icon={makeBaseIcon()}>
