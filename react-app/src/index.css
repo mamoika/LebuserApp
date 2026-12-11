@@ -9714,7 +9714,7 @@ select.ap-input {
   display: flex;
   align-items: center;
   gap: 2px;
-  width: 296px;
+  width: 334px;
   max-width: 100%;
   padding-inline-end: 4px;
   border: 1px solid var(--laundry-divider);
@@ -9895,11 +9895,11 @@ select.ap-input {
    - średnio: tytuł | … | zakładki, kontrolki w drugim wierszu po prawej;
    - wąsko: tytuł, zakładki, kontrolki jedno pod drugim. */
 .laundry-page-header {
-  --laundry-header-controls-width: 490px;
+  --laundry-header-controls-width: 516px;
   container-type: inline-size;
 }
 
-:lang(de) .laundry-page-header { --laundry-header-controls-width: 530px; }
+:lang(de) .laundry-page-header { --laundry-header-controls-width: 560px; }
 
 .laundry-header-toolbar {
   flex-direction: column;
