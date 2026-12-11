@@ -1224,7 +1224,7 @@ function ClientsRoutesBoard({ dataOverride = null, highlightedRouteId = null }) 
             <div className="min-w-0">
               <p className="transport-page-kicker">{t('pages.transportKicker')}</p>
               <h1 className="transport-page-title">{t('pages.clients.title')}</h1>
-              <p className="clients-header-subtitle">{t('pages.clients.subtitle')}</p>
+              <p className="transport-page-subtitle">{t('pages.clients.subtitle')}</p>
             </div>
             <div className="clients-header-controls">
               <div className="clients-header-search relative flex h-11 min-w-0 items-center">

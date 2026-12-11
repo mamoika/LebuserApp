@@ -433,64 +433,69 @@ export default function ScheduleView() {
     ? mobileWindowLabel
     : `${formatDate(currentMonday)} – ${formatDate(w2End)}`;
 
+  const weekNavigation = (
+    <div className="week-nav">
+      <div className="week-nav-row">
+        <button
+          type="button"
+          className="week-nav-btn"
+          aria-label={t('schedule.previousPeriod')}
+          onClick={() => isMobileCompact ? setMobileDayOffset(v => v - 1) : setWeekOffset(weekOffset - 1)}
+        >
+          <ChevronLeft size={19} aria-hidden="true" />
+        </button>
+        <div className="week-label" id="weekLabel">
+          <span className="week-label-title">{t('schedule.twoWeekView')}</span>
+          <span className="week-label-range">{periodLabel}</span>
+        </div>
+        <button type="button" className="week-today-btn" onClick={resetToToday}>
+          <CalendarDays size={15} aria-hidden="true" />
+          {t('schedule.today')}
+        </button>
+        <button
+          type="button"
+          className="week-nav-btn"
+          aria-label={t('schedule.nextPeriod')}
+          onClick={() => isMobileCompact ? setMobileDayOffset(v => v + 1) : setWeekOffset(weekOffset + 1)}
+        >
+          <ChevronRight size={19} aria-hidden="true" />
+        </button>
+      </div>
+      {isPhone && (
+        <div className="schedule-mobile-range" aria-label={t('schedule.mobileRange')}>
+          {[
+            ['nearby', t('schedule.rangeNearby')],
+            ['two', t('schedule.rangeTwoDays')],
+            ['full', t('schedule.rangeFull')],
+          ].map(([mode, label]) => (
+            <button
+              key={mode}
+              type="button"
+              className={mobileMode === mode ? 'active' : ''}
+              onClick={() => setMobileMode(mode)}
+              aria-pressed={mobileMode === mode}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+
   return (
     <div id="mainView">
-      <header className="schedule-overview-header">
-        <div>
-          <span className="schedule-overview-kicker">{t('schedule.overviewKicker')}</span>
-          <h1>{t('schedule.overviewTitle')}</h1>
-          <p>{t('schedule.overviewDescription')}</p>
+      <header className="transport-page-header schedule-overview-header">
+        <div className="transport-page-toolbar schedule-overview-toolbar">
+          <div>
+            <p className="transport-page-kicker">{t('schedule.overviewKicker')}</p>
+            <h1 className="transport-page-title">{t('schedule.overviewTitle')}</h1>
+            <p className="transport-page-subtitle">{t('schedule.overviewDescription')}</p>
+          </div>
+          {!isPhone && weekNavigation}
         </div>
-        <span className="schedule-readonly-badge">{t('schedule.readOnly')}</span>
       </header>
-
-      <div className="week-nav">
-        <div className="week-nav-row">
-          <button
-            type="button"
-            className="week-nav-btn"
-            aria-label={t('schedule.previousPeriod')}
-            onClick={() => isMobileCompact ? setMobileDayOffset(v => v - 1) : setWeekOffset(weekOffset - 1)}
-          >
-            <ChevronLeft size={19} aria-hidden="true" />
-          </button>
-          <div className="week-label" id="weekLabel">
-            <span className="week-label-title">{t('schedule.twoWeekView')}</span>
-            <span className="week-label-range">{periodLabel}</span>
-          </div>
-          <button type="button" className="week-today-btn" onClick={resetToToday}>
-            <CalendarDays size={15} aria-hidden="true" />
-            {t('schedule.today')}
-          </button>
-          <button
-            type="button"
-            className="week-nav-btn"
-            aria-label={t('schedule.nextPeriod')}
-            onClick={() => isMobileCompact ? setMobileDayOffset(v => v + 1) : setWeekOffset(weekOffset + 1)}
-          >
-            <ChevronRight size={19} aria-hidden="true" />
-          </button>
-        </div>
-        {isPhone && (
-          <div className="schedule-mobile-range" aria-label={t('schedule.mobileRange')}>
-            {[
-              ['nearby', t('schedule.rangeNearby')],
-              ['two', t('schedule.rangeTwoDays')],
-              ['full', t('schedule.rangeFull')],
-            ].map(([mode, label]) => (
-              <button
-                key={mode}
-                type="button"
-                className={mobileMode === mode ? 'active' : ''}
-                onClick={() => setMobileMode(mode)}
-                aria-pressed={mobileMode === mode}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
+      {isPhone && weekNavigation}
 
       {isMobileCompact ? (
         <>
