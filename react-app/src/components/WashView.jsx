@@ -751,133 +751,105 @@ export default function WashView() {
 
   const currentView = showingHistory ? 'history' : showingInventory ? 'inventory' : 'plan';
 
+  const showViewTabs = canViewHistory || hasWashRole || trolleyInventory || showingInventory;
+
   const toolbar = (
-      <div className="snow flex flex-wrap items-center justify-between gap-4 max-sm:gap-3">
-        <div className="flex min-w-0 max-w-full flex-wrap items-center gap-x-5 gap-y-3 max-sm:w-full">
-          <div className="flex min-w-0 items-center justify-between gap-2 max-sm:w-full">
-            <Typography asChild size={32} semibold className="tracking-tight max-sm:text-24">
-              <h1>{t('wash.kicker')}</h1>
-            </Typography>
-            {showingPlan && (
-              // Telefon: akcje jako ikony w linii z tytułem, żeby nie zajmowały osobnego rzędu.
-              <div className="flex items-center gap-2 sm:hidden">
-                <Button
-                  variant="outline"
-                  size="md"
-                  className="size-10 p-0 bg-background-1 inset-ring inset-ring-black-10"
-                  onClick={refreshAll}
-                  disabled={workflowLoading}
-                  title={t('common.refresh')}
-                  aria-label={t('common.refresh')}
-                >
-                  <RefreshCw size={18} aria-hidden="true" className={workflowLoading ? 'animate-spin' : ''} />
-                </Button>
-                {isAdmin && (
-                  <Button
-                    variant="filled"
-                    size="md"
-                    className="size-10 p-0"
-                    onClick={() => setManualPlanOpen(true)}
-                    disabled={!canAddOnSelectedDate}
-                    title={canAddOnSelectedDate ? t('wash.manualPlan.open') : t('wash.manualPlan.sundayUnavailable')}
-                    aria-label={t('wash.manualPlan.open')}
-                  >
-                    <Plus size={18} aria-hidden="true" />
-                  </Button>
-                )}
-              </div>
-            )}
-          </div>
-          {(canViewHistory || hasWashRole || trolleyInventory || showingInventory) && (
-            <Tabs value={currentView} className="min-w-0 max-w-full max-sm:w-full">
-              <TabsList variant="pill" aria-label={t('wash.viewSelector')} className={`${SEGMENTED_TRACK} ${SEGMENTED_ITEMS} max-w-full max-sm:flex max-sm:w-full max-sm:[&>*]:flex-1 max-sm:[&>*]:px-2 max-sm:[&>*]:text-[13px]`}>
-                <TabsTrigger value="plan" asChild>
-                  <Link to="." className="no-underline" onClick={blurAfterPointerClick}>{t('wash.title')}</Link>
-                </TabsTrigger>
-                {canViewHistory && (
-                  <TabsTrigger value="history" asChild>
-                    <Link to="?view=history" className="no-underline" onClick={blurAfterPointerClick}>{t('wash.history.title')}</Link>
-                  </TabsTrigger>
-                )}
-                {(hasWashRole || trolleyInventory || showingInventory) && (
-                  <TabsTrigger value="inventory" asChild>
-                    <Link to={INVENTORY_VIEW} className="no-underline" onClick={blurAfterPointerClick}>{t('wash.fleet.inventory.title')}</Link>
-                  </TabsTrigger>
-                )}
-              </TabsList>
-            </Tabs>
-          )}
+    <header className="transport-page-header snow laundry-page-header">
+      <div className="transport-page-toolbar laundry-header-toolbar">
+        <div className="laundry-header-heading">
+          <p className="transport-page-kicker">{t('wash.headerKicker')}</p>
+          <h1 className="transport-page-title">{t('pages.wash.title')}</h1>
+          <p className="transport-page-subtitle">{t('pages.wash.subtitle')}</p>
         </div>
-        {showingPlan && <div className="flex flex-wrap items-center justify-end gap-2 max-sm:w-full max-sm:flex-nowrap">
-          <div className="flex h-11 w-[280px] items-center gap-1 rounded-full bg-black/6 p-1 max-sm:h-10 max-sm:w-auto max-sm:min-w-0 max-sm:flex-1">
-            <Button
-              variant="borderless"
-              size="md"
-              className="h-full w-9 shrink-0 rounded-full p-0 hover:bg-background-1"
-              onClick={() => setSelectedDate(addDays(selectedDate, -1))}
-              title={t('wash.date.previous')}
-              aria-label={t('wash.date.previous')}
-            >
-              <ChevronLeft size={16} aria-hidden="true" />
-            </Button>
-            <label
-              className="relative flex h-full min-w-0 flex-1 cursor-pointer items-center justify-center gap-2 rounded-full bg-background-1 px-3 text-14 font-semibold shadow-2 transition-colors focus-within:ring-4 focus-within:ring-primary/40"
-              title={t('wash.date.choose')}
-            >
-              <Calendar size={15} aria-hidden="true" className="shrink-0 text-primary" />
-              <span className="truncate select-none">{formatDate(selectedDate)}</span>
-              <input
-                type="date"
-                className="absolute inset-0 size-full cursor-pointer opacity-0"
-                aria-label={t('wash.date.choose')}
-                value={selectedDate}
-                onClick={event => {
-                  try { event.currentTarget.showPicker?.(); } catch { /* przeglądarka bez showPicker */ }
-                }}
-                onChange={e => setSelectedDate(e.target.value || operationalYmd())}
-              />
-            </label>
-            <Button
-              variant="borderless"
-              size="md"
-              className="h-full w-9 shrink-0 rounded-full p-0 hover:bg-background-1"
-              onClick={() => setSelectedDate(addDays(selectedDate, 1))}
-              title={t('wash.date.next')}
-              aria-label={t('wash.date.next')}
-            >
-              <ChevronRight size={16} aria-hidden="true" />
-            </Button>
+        {showingPlan && (
+          <div className="laundry-header-controls">
+            <div className="laundry-date-nav">
+              <button
+                type="button"
+                className="week-nav-btn"
+                onClick={() => setSelectedDate(addDays(selectedDate, -1))}
+                aria-label={t('wash.date.previous')}
+                title={t('wash.date.previous')}
+              >
+                <ChevronLeft size={19} aria-hidden="true" />
+              </button>
+              <label className="laundry-date-label" title={t('wash.date.choose')}>
+                <span className="week-label-title">{t('wash.date.label')}</span>
+                <span className="week-label-range">{formatDate(selectedDate)}</span>
+                <input
+                  type="date"
+                  className="laundry-date-input"
+                  aria-label={t('wash.date.choose')}
+                  value={selectedDate}
+                  onClick={event => {
+                    try { event.currentTarget.showPicker?.(); } catch { /* przeglądarka bez showPicker */ }
+                  }}
+                  onChange={e => setSelectedDate(e.target.value || operationalYmd())}
+                />
+              </label>
+              <button type="button" className="week-today-btn" onClick={() => setSelectedDate(operationalYmd())}>
+                <Calendar size={15} aria-hidden="true" />
+                {t('common.today')}
+              </button>
+              <button
+                type="button"
+                className="week-nav-btn"
+                onClick={() => setSelectedDate(addDays(selectedDate, 1))}
+                aria-label={t('wash.date.next')}
+                title={t('wash.date.next')}
+              >
+                <ChevronRight size={19} aria-hidden="true" />
+              </button>
+            </div>
+            <div className="transport-page-actions laundry-header-actions">
+              {isAdmin && (
+                <Button
+                  variant="filled"
+                  size="md"
+                  className="transport-page-primary"
+                  onClick={() => setManualPlanOpen(true)}
+                  disabled={!canAddOnSelectedDate}
+                  title={!canAddOnSelectedDate ? t('wash.manualPlan.sundayUnavailable') : undefined}
+                  startContent={<Plus size={15} aria-hidden="true" />}
+                >
+                  {t('wash.manualPlan.open')}
+                </Button>
+              )}
+              <Button
+                variant="outline"
+                size="md"
+                onClick={refreshAll}
+                disabled={workflowLoading}
+                startContent={<RefreshCw size={15} aria-hidden="true" className={workflowLoading ? 'animate-spin' : ''} />}
+              >
+                {t('common.refresh')}
+              </Button>
+            </div>
           </div>
-          {selectedDate !== operationalYmd() && (
-            <Button variant="gray" size="md" className="h-11 max-sm:h-10 max-sm:px-3" onClick={() => setSelectedDate(operationalYmd())}>
-              {t('common.today')}
-            </Button>
-          )}
-          {isAdmin && (
-            <Button
-              variant="filled"
-              size="md"
-              className="h-11 font-semibold max-sm:hidden"
-              onClick={() => setManualPlanOpen(true)}
-              disabled={!canAddOnSelectedDate}
-              title={!canAddOnSelectedDate ? t('wash.manualPlan.sundayUnavailable') : undefined}
-              startContent={<Plus size={16} aria-hidden="true" />}
-            >
-              {t('wash.manualPlan.open')}
-            </Button>
-          )}
-          <Button
-            variant="outline"
-            size="md"
-            className="h-11 bg-background-1 inset-ring inset-ring-black-10 max-sm:hidden"
-            onClick={refreshAll}
-            disabled={workflowLoading}
-            startContent={<RefreshCw size={16} aria-hidden="true" className={workflowLoading ? 'animate-spin' : ''} />}
-          >
-            {t('common.refresh')}
-          </Button>
-        </div>}
+        )}
       </div>
+      {showViewTabs && (
+        <div className="laundry-header-tabs">
+          <Tabs value={currentView} className="min-w-0 max-w-full max-sm:w-full">
+            <TabsList variant="pill" aria-label={t('wash.viewSelector')} className={`${SEGMENTED_TRACK} ${SEGMENTED_ITEMS} max-w-full max-sm:flex max-sm:w-full max-sm:overflow-x-auto max-sm:[scrollbar-width:none] max-sm:[&>*]:flex-[1_0_auto] max-sm:[&>*]:px-3 max-sm:[&>*]:text-[13px]`}>
+              <TabsTrigger value="plan" asChild>
+                <Link to="." className="no-underline" onClick={blurAfterPointerClick}>{t('wash.title')}</Link>
+              </TabsTrigger>
+              {canViewHistory && (
+                <TabsTrigger value="history" asChild>
+                  <Link to="?view=history" className="no-underline" onClick={blurAfterPointerClick}>{t('wash.history.title')}</Link>
+                </TabsTrigger>
+              )}
+              {(hasWashRole || trolleyInventory || showingInventory) && (
+                <TabsTrigger value="inventory" asChild>
+                  <Link to={INVENTORY_VIEW} className="no-underline" onClick={blurAfterPointerClick}>{t('wash.fleet.inventory.title')}</Link>
+                </TabsTrigger>
+              )}
+            </TabsList>
+          </Tabs>
+        </div>
+      )}
+    </header>
   );
 
   const fleetModal = trolleysModalOpen && (

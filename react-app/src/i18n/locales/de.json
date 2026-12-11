@@ -462,6 +462,7 @@
     "operationFailed": "Vorgang fehlgeschlagen",
     "loading": "Wäscherei wird geladen…",
     "kicker": "Wäscherei",
+    "headerKicker": "Wäschereibetrieb",
     "title": "Wäscheplan",
     "viewSelector": "Ansichten der Wäscherei",
     "history": {
@@ -485,6 +486,7 @@
     },
     "weightKg": "{{weight}} kg",
     "date": {
+      "label": "Waschtag",
       "previous": "Vorheriger Tag",
       "next": "Nächster Tag",
       "choose": "Datum auswählen"

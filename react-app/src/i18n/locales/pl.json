@@ -462,6 +462,7 @@
     "operationFailed": "Operacja nie powiodła się",
     "loading": "Ładowanie pralni…",
     "kicker": "Pralnia",
+    "headerKicker": "Operacje pralni",
     "title": "Plan prania",
     "viewSelector": "Widoki pralni",
     "history": {
@@ -485,6 +486,7 @@
     },
     "weightKg": "{{weight}} kg",
     "date": {
+      "label": "Dzień prania",
       "previous": "Poprzedni dzień",
       "next": "Następny dzień",
       "choose": "Wybierz datę"
