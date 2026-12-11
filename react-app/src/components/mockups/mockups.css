@@ -2654,7 +2654,6 @@
 /* ── Kierowca: start dnia ── */
 .live-driver-start {
   max-width: 760px;
-  padding-top: 8px;
 }
 .live-start-header { margin-bottom: 18px; }
 .live-start-history-btn {
@@ -2738,7 +2737,6 @@
 @media (max-width: 700px) {
   .live-driver-start {
     max-width: 430px;
-    padding-top: 4px;
   }
 }
 

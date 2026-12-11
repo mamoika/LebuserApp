@@ -1249,7 +1249,7 @@ function ClientsRoutesBoard({ dataOverride = null, highlightedRouteId = null }) 
                 )}
               </div>
 
-              <div className="clients-header-actions flex min-w-0 flex-wrap items-center gap-2">
+              <div className="transport-page-actions flex min-w-0 flex-wrap items-center gap-2">
                 <Button
                   variant="outline"
                   size="md"
@@ -1272,7 +1272,7 @@ function ClientsRoutesBoard({ dataOverride = null, highlightedRouteId = null }) 
                     <Button
                       variant="filled"
                       size="md"
-                      className="clients-header-primary"
+                      className="transport-page-primary"
                       onClick={() => setAddRouteOpen(true)}
                       startContent={<Plus size={15} aria-hidden="true" />}
                     >

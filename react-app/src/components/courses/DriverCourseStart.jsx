@@ -230,45 +230,43 @@ export default function DriverCourseStart({ plannedTrip = null, onStarted, onHis
 
   return (
     <section className="snow driver-phone live-driver-start flex flex-col gap-4" aria-labelledby="driver-start-title">
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-12 font-semibold uppercase tracking-[0.08em] text-primary">{kicker}</p>
-          <Typography asChild size={32} semibold className="mt-1 tracking-tight max-sm:text-24">
-            <h1 id="driver-start-title">{title}</h1>
-          </Typography>
-          {doneToday.length > 0 && (
-            <Typography size={14} className="mt-1 block text-text-secondary">
-              {t('course.start.doneToday', { count: doneToday.length })}
-            </Typography>
-          )}
-        </div>
-        <div className="flex flex-wrap items-center justify-end gap-2">
-          {driverCard && (
+      <header className="transport-page-header">
+        <div className="transport-page-toolbar driver-start-toolbar">
+          <div className="min-w-0">
+            <p className="transport-page-kicker">{kicker}</p>
+            <h1 id="driver-start-title" className="transport-page-title">{title}</h1>
+            {doneToday.length > 0 && (
+              <p className="transport-page-subtitle">{t('course.start.doneToday', { count: doneToday.length })}</p>
+            )}
+          </div>
+          <div className="transport-page-actions ms-auto flex flex-wrap items-center justify-end gap-2">
+            {driverCard && (
+              <Button
+                variant="outline"
+                size="md"
+                className="gap-2 max-[430px]:px-3"
+                onClick={() => setDriverCardOpen(true)}
+                disabled={busy}
+                title={t('course.driverCard.tooltip', { dueOn: driverCard.dueOn || '—' })}
+              >
+                <IdCard size={17} aria-hidden="true" />
+                <span className="max-[430px]:sr-only">{t('course.driverCard.button')}</span>
+                <span className={`rounded-8 px-1.5 py-0.5 text-12 font-semibold tabular-nums ${DRIVER_CARD_TONE[driverCard.state] || DRIVER_CARD_TONE.missing}`}>
+                  {driverCardBadgeText(driverCard, t)}
+                </span>
+              </Button>
+            )}
             <Button
               variant="outline"
               size="md"
-              className="h-10 gap-2 bg-background-1 inset-ring inset-ring-black-10 max-[430px]:px-3"
-              onClick={() => setDriverCardOpen(true)}
+              className="gap-2 max-[430px]:w-11 max-[430px]:p-0"
+              onClick={onHistory}
               disabled={busy}
-              title={t('course.driverCard.tooltip', { dueOn: driverCard.dueOn || '—' })}
             >
-              <IdCard size={17} aria-hidden="true" />
-              <span className="max-[430px]:sr-only">{t('course.driverCard.button')}</span>
-              <span className={`rounded-8 px-1.5 py-0.5 text-12 font-semibold tabular-nums ${DRIVER_CARD_TONE[driverCard.state] || DRIVER_CARD_TONE.missing}`}>
-                {driverCardBadgeText(driverCard, t)}
-              </span>
+              <History size={17} aria-hidden="true" />
+              <span className="max-[430px]:sr-only">{t('course.driver.courseHistory')}</span>
             </Button>
-          )}
-          <Button
-            variant="outline"
-            size="md"
-            className="h-10 gap-2 bg-background-1 inset-ring inset-ring-black-10 max-[430px]:w-10 max-[430px]:p-0"
-            onClick={onHistory}
-            disabled={busy}
-          >
-            <History size={17} aria-hidden="true" />
-            <span className="max-[430px]:sr-only">{t('course.driver.courseHistory')}</span>
-          </Button>
+          </div>
         </div>
       </header>
 
