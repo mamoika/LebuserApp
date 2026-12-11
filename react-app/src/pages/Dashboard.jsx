@@ -8,6 +8,7 @@ import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import RodoNotice from './RodoNotice';
 
 import ToastContainer from '../components/ToastContainer';
+import ScanFeedbackHost from '../components/ScanFeedbackHost';
 import { importWithChunkReload } from '../lib/chunkReload';
 
 // Widoki ładowane leniwie (code-splitting) — ciężkie biblioteki, np. mapa i
@@ -227,6 +228,7 @@ export default function Dashboard() {
       </div>
       {needsPrivacyNotice && <PrivacyNoticeModal />}
       <ToastContainer />
+      <ScanFeedbackHost />
     </div>
   );
 }

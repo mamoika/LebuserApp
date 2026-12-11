@@ -6,6 +6,7 @@ import { useBarcodeScanner } from '../hooks/useBarcodeScanner';
 import { currentLocale } from '../lib/dateUtils';
 import { finishTrolleyInventory, recordTrolleyInventoryObservation, startTrolleyInventory } from '../lib/laundryRpc';
 import { formatTrolleyCode, parseTrolleyCode } from '../lib/trolleyCodes';
+import { notifyScan } from '../lib/scanFeedback';
 import { trolleyInventoryFoundCount, trolleyInventoryRoundStatus } from '../lib/trolleyOccupancy';
 import './TrolleyInventoryView.css';
 
@@ -109,9 +110,10 @@ export default function TrolleyInventoryView({
     }
   };
 
-  const saveObservation = async (no, status) => {
+  // fromScan: skan lub wpisany numer — wtedy dźwięk i komunikat na środku ekranu.
+  const saveObservation = async (no, status, fromScan = false) => {
     if (!canRecord || actionRef.current === 'round') return;
-    pendingScansRef.current.push({ no, status, inventoryId: round.id });
+    pendingScansRef.current.push({ no, status, inventoryId: round.id, fromScan });
     setSelectedNo(no);
     setScan('');
     setError('');
@@ -124,8 +126,11 @@ export default function TrolleyInventoryView({
         try {
           await recordTrolleyInventoryObservation(sessionToken, next.inventoryId, next.no, next.status);
           setFeedback(next);
+          if (next.fromScan) notifyScan({ kind: 'success', title: formatTrolleyCode(next.no), message: t('scanFeedback.verified') });
         } catch (error) {
-          setError(inventoryErrorMessage(error, t));
+          const message = inventoryErrorMessage(error, t);
+          setError(message);
+          if (next.fromScan) notifyScan({ kind: 'error', title: formatTrolleyCode(next.no), message });
           if (error?.message === 'trolley_inventory_changed') pendingScansRef.current = [];
         }
         if (!pendingScansRef.current.length) await onRefresh();
@@ -139,8 +144,27 @@ export default function TrolleyInventoryView({
   const readTrolleyNumber = input => {
     const no = parseTrolleyCode(input);
     if (no && round.trolley_nos.includes(no)) return no;
-    setError(t(`${INVENTORY_KEY}.numberNotFound`));
+    const message = t(`${INVENTORY_KEY}.numberNotFound`);
+    setError(message);
+    notifyScan({ kind: 'error', title: no ? formatTrolleyCode(no) : String(input).trim(), message });
     return null;
+  };
+
+  const isAlreadyVerified = no => (
+    round.observations[no]?.status === 'present' && !round.observations[no].movement_since_check
+  );
+
+  // Skan / wpisany numer w trakcie liczenia: już potwierdzony wózek nie jest
+  // zapisywany drugi raz (jak wyszarzony przycisk „Jest”), tylko sygnalizowany.
+  const recordScan = no => {
+    if (isAlreadyVerified(no)) {
+      setSelectedNo(no);
+      setScan('');
+      setError('');
+      notifyScan({ kind: 'duplicate', title: formatTrolleyCode(no), message: t('scanFeedback.alreadyVerified') });
+      return;
+    }
+    void saveObservation(no, 'present', true);
   };
 
   useBarcodeScanner({
@@ -149,7 +173,7 @@ export default function TrolleyInventoryView({
       const no = readTrolleyNumber(code);
       if (!no) return;
       event.preventDefault();
-      void saveObservation(no, 'present');
+      recordScan(no);
     },
   });
 
@@ -208,7 +232,7 @@ export default function TrolleyInventoryView({
                 event.preventDefault();
                 const no = readTrolleyNumber(scan);
                 if (!no) return;
-                if (canRecord) void saveObservation(no, 'present');
+                if (canRecord) recordScan(no);
                 else {
                   setSelectedNo(no);
                   setError('');

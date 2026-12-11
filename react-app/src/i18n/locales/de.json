@@ -3138,5 +3138,17 @@
       "nobodyAbsent": "Heute ist niemand abwesend.",
       "groupSummary": "{{working}} im Dienst · {{planned}} geplant · {{total}} gesamt"
     }
+  },
+  "scanFeedback": {
+    "titles": {
+      "success": "Erledigt",
+      "removed": "Entfernt",
+      "duplicate": "Bereits gescannt",
+      "error": "Scanfehler"
+    },
+    "added": "Wagen hinzugefügt",
+    "removed": "Wagen aus der Liste entfernt",
+    "verified": "Anwesenheit gespeichert",
+    "alreadyVerified": "Anwesenheit war bereits gespeichert"
   }
 }

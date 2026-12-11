@@ -1,0 +1,87 @@
+/* Komunikat wyniku skanu — na środku ekranu, nad oknami dialogowymi. */
+.scan-feedback-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 100000;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  pointer-events: none;
+}
+
+.scan-feedback {
+  --scan-feedback-color: #1f8f3a;
+  --scan-feedback-soft: rgba(52, 199, 89, 0.14);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: min(420px, 100%);
+  padding: 28px 28px 24px;
+  border: 2px solid var(--scan-feedback-color);
+  border-radius: 24px;
+  background: var(--bg-card-solid, #fff);
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.22), 0 0 0 8px var(--scan-feedback-soft);
+  color: var(--text-primary, #1d1d1f);
+  text-align: center;
+  animation: scan-feedback-in 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.scan-feedback--removed {
+  --scan-feedback-color: #5f5f64;
+  --scan-feedback-soft: rgba(95, 95, 100, 0.12);
+}
+
+.scan-feedback--duplicate {
+  --scan-feedback-color: #b25000;
+  --scan-feedback-soft: rgba(255, 149, 0, 0.16);
+}
+
+.scan-feedback--error {
+  --scan-feedback-color: #d70015;
+  --scan-feedback-soft: rgba(255, 59, 48, 0.16);
+  animation: scan-feedback-in 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), scan-feedback-shake 0.36s ease-in-out 0.22s;
+}
+
+.scan-feedback-icon {
+  display: grid;
+  width: 72px;
+  height: 72px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--scan-feedback-soft);
+  color: var(--scan-feedback-color);
+}
+
+.scan-feedback-title {
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+
+.scan-feedback-message {
+  margin: 0;
+  color: var(--text-secondary, #5f5f64);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+@keyframes scan-feedback-in {
+  from { opacity: 0; transform: scale(0.9); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes scan-feedback-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-8px); }
+  50% { transform: translateX(7px); }
+  75% { transform: translateX(-4px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scan-feedback,
+  .scan-feedback--error { animation: none; }
+}

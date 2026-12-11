@@ -14,6 +14,7 @@ import {
 import { useBarcodeScanner } from '../../hooks/useBarcodeScanner';
 import { laundryActionErrorMessage } from '../../lib/laundryRpc';
 import { canUseFreeTrolley } from '../../lib/trolleyOccupancy';
+import { notifyScan } from '../../lib/scanFeedback';
 import { formatTrolleyCode, parseTrolleyCode } from '../../lib/trolleyCodes';
 import ArrivalTrolleyPicker from './ArrivalTrolleyPicker';
 
@@ -47,33 +48,38 @@ export default function PackingModal({
     enabled: packMode === 'trolley' && workflowAvailable && !isPacking && !trolleyPickerOpen,
     onScan: (scannedCode) => {
       const trolleyNo = parseTrolleyCode(scannedCode);
+      const fail = (message, kind = 'error') => {
+        setError(message);
+        notifyScan({ kind, title: trolleyNo ? formatTrolleyCode(trolleyNo) : undefined, message });
+      };
       if (!trolleyNo) {
-        setError(t('wash.packing.unknownCode', { code: scannedCode }));
+        fail(t('wash.packing.unknownCode', { code: scannedCode }));
         return;
       }
       
       if (!trolleyNumbers.includes(trolleyNo)) {
-        setError(t('wash.packing.missingTrolley', { trolley: trolleyNo }));
+        fail(t('wash.packing.missingTrolley', { trolley: trolleyNo }));
         return;
       }
       
       const activeCycle = activeTrolleyByNo.get(trolleyNo.toLowerCase());
       if (activeCycle) {
-        setError(t('wash.packing.occupied', { trolley: trolleyNo, client: activeCycle.client_name }));
+        fail(t('wash.packing.occupied', { trolley: trolleyNo, client: activeCycle.client_name }));
         return;
       }
       if (!canUseFreeTrolley(trolleyNo, activeCycle, trolleyInventory)) {
-        setError(t('wash.fleet.inventory.unavailable', { trolley: formatTrolleyCode(trolleyNo) }));
+        fail(t('wash.fleet.inventory.unavailable', { trolley: formatTrolleyCode(trolleyNo) }));
         return;
       }
 
       if (scannedTrolleys.includes(trolleyNo)) {
-        setError(t('wash.packing.duplicate', { trolley: trolleyNo }));
+        fail(t('wash.packing.duplicate', { trolley: trolleyNo }), 'duplicate');
         return;
       }
       
       setError('');
       setScannedTrolleys(prev => [...prev, trolleyNo]);
+      notifyScan({ kind: 'success', title: formatTrolleyCode(trolleyNo), message: t('scanFeedback.added') });
     }
   });
 

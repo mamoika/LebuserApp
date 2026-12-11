@@ -7,6 +7,7 @@ import { activePhysicalTrolleyCycles, canUseFreeTrolley } from '../../lib/trolle
 import { trolleyCellState } from '../../lib/arrivalTrolleyAvailability';
 import { useBarcodeScanner } from '../../hooks/useBarcodeScanner';
 import { formatTrolleyCode, parseTrolleyCode } from '../../lib/trolleyCodes';
+import { notifyScan } from '../../lib/scanFeedback';
 import './ArrivalTrolleyPicker.css';
 
 const DEFAULT_TROLLEY_COUNT = 25;
@@ -141,24 +142,27 @@ export default function ArrivalTrolleyPicker({
     setDraftSelected([]);
   };
 
+  // Zwraca wynik (dla informacji zwrotnej skanera): 'added' | 'removed' | { error }.
   const toggleTrolley = (trolleyNo) => {
     const no = String(trolleyNo || '').trim();
-    if (!no || disabled || !availabilityReady) return;
+    if (!no || disabled || !availabilityReady) return null;
     if (draftSelected.includes(no)) {
       setDraftSelected(current => current.filter(item => item !== no));
       setError('');
-      return;
+      return 'removed';
     }
     const state = stateByNo.get(no);
     if (state === 'busy') {
       const occupied = reservedTrolleyByNo.get(no.toLowerCase()) || effectiveActiveTrolleyByNo.get(no.toLowerCase());
-      setError(occupied
+      const message = occupied
         ? t('entry.trolleyBusy', { no, client: occupied.client_name || '?' })
-        : t('wash.fleet.inventory.unavailable', { trolley: formatTrolleyCode(no) }));
-      return;
+        : t('wash.fleet.inventory.unavailable', { trolley: formatTrolleyCode(no) });
+      setError(message);
+      return { error: message };
     }
     setError('');
     setDraftSelected(current => current.includes(no) ? current : [...current, no]);
+    return 'added';
   };
 
   const selectFilter = filter => {
@@ -189,15 +193,23 @@ export default function ArrivalTrolleyPicker({
     onScan: (scannedCode, event) => {
       event.preventDefault();
       const no = parseTrolleyCode(scannedCode);
+      const title = no ? formatTrolleyCode(no) : undefined;
+      const fail = message => {
+        setError(message);
+        notifyScan({ kind: 'error', title, message });
+      };
       if (!no) {
-        setError(t('entry.trolleyScanUnknown', { code: scannedCode }));
+        fail(t('entry.trolleyScanUnknown', { code: scannedCode }));
         return;
       }
       if (!trolleyNumbers.includes(no)) {
-        setError(t('entry.trolleyInvalid', { max: effectiveTrolleyCount }));
+        fail(t('entry.trolleyInvalid', { max: effectiveTrolleyCount }));
         return;
       }
-      toggleTrolley(no);
+      const result = toggleTrolley(no);
+      if (result === 'added') notifyScan({ kind: 'success', title, message: t('scanFeedback.added') });
+      else if (result === 'removed') notifyScan({ kind: 'removed', title, message: t('scanFeedback.removed') });
+      else if (result?.error) notifyScan({ kind: 'error', title, message: result.error });
     },
   });
 

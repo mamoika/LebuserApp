@@ -3168,5 +3168,17 @@
       "nobodyAbsent": "Nikt dziś nie jest nieobecny.",
       "groupSummary": "{{working}} w pracy · {{planned}} planowanych · {{total}} razem"
     }
+  },
+  "scanFeedback": {
+    "titles": {
+      "success": "Gotowe",
+      "removed": "Usunięto",
+      "duplicate": "Już zeskanowany",
+      "error": "Błąd skanowania"
+    },
+    "added": "Dodano wózek",
+    "removed": "Usunięto wózek z listy",
+    "verified": "Obecność zapisana",
+    "alreadyVerified": "Obecność była już zapisana"
   }
 }
