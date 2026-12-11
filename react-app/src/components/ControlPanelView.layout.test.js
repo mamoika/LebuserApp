@@ -3,12 +3,18 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
 const viewSource = await readFile(new URL('./ControlPanelView.jsx', import.meta.url), 'utf8');
+const styles = await readFile(new URL('../index.css', import.meta.url), 'utf8');
 const backlogMigration = await readFile(
   new URL('../../db/migrations/20261116150000_control_panel_approval_backlog.sql', import.meta.url),
   'utf8',
 );
 const pl = JSON.parse(await readFile(new URL('../i18n/locales/pl.json', import.meta.url), 'utf8'));
 const de = JSON.parse(await readFile(new URL('../i18n/locales/de.json', import.meta.url), 'utf8'));
+
+test('team badges distinguish NN from NU like the work schedule', () => {
+  assert.ok(/\.cp-status\.status-nn\s*\{[^}]*background:\s*var\(--cp-red\)/.test(styles), 'NN should have a red badge');
+  assert.ok(/\.cp-status\.status-nu\s*\{[^}]*color:\s*var\(--cp-amber\)/.test(styles), 'NU should have an amber badge');
+});
 
 test('team cards distinguish planned employees from employees in work', () => {
   assert.match(
