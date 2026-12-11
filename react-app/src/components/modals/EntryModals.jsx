@@ -978,6 +978,8 @@ export function AddEntryModal({
           trolleyPicker={{
             sessionToken, clientName, mode: trolleyMode, onModeChange: setTrolleyMode,
             selected: selectedTrolleys, onSelectedChange: setSelectedTrolleys, disabled: loading,
+            // Kurs kierowcy = odbiór u klienta; plan pralni = przyjęcie w pralni.
+            scanSource: courseTripId ? 'pickup' : laundryPlannedDate ? 'arrival' : null,
           }}
         />
       </div>
@@ -1009,6 +1011,8 @@ export function ViewEditEntryModal({ isOpen, onClose, entry, relatedEntries = []
   const { isAdmin, isDriver, canEditModule, isViewer, user, sessionToken } = useAuth();
   const formId = useId();
   const canEdit = canEditModule(permissionModule);
+  // Skan w trasie kierowcy = u klienta; w pralni = przyjęcie w pralni.
+  const entryScanSource = permissionModule === 'route' ? 'pickup' : permissionModule === 'wash' ? 'arrival' : null;
   const [editing, setEditing] = useState(false);
   const [clientName, setClientName] = useState('');
   const [type, setType] = useState('P');
@@ -1591,6 +1595,7 @@ export function ViewEditEntryModal({ isOpen, onClose, entry, relatedEntries = []
               sessionToken, clientName: clientName || targetEntry.client_name, entryId: targetEntry.id,
               mode: trolleyMode, onModeChange: setTrolleyMode,
               selected: selectedTrolleys, onSelectedChange: setSelectedTrolleys, disabled: loading,
+              scanSource: entryScanSource,
             }}
           />
           {isLaundryEditor && packingTrolleyNos.length > 0 && (
@@ -1732,6 +1737,7 @@ export function ViewEditEntryModal({ isOpen, onClose, entry, relatedEntries = []
               onSelectedChange={setSelectedTrolleys}
               disabled={loading}
               scanWhenClosed
+              scanSource={entryScanSource}
             />
 
             {isAdmin && (

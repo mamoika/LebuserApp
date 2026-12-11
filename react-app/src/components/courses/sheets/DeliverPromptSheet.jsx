@@ -10,6 +10,7 @@ import { deliveryTrolleyChoices } from '../../../lib/deliveryTrolleyChoices';
 import { formatTrolleyCode, parseTrolleyCode } from '../../../lib/trolleyCodes';
 import { useBarcodeScanner } from '../../../hooks/useBarcodeScanner';
 import { notifyScan } from '../../../lib/scanFeedback';
+import { logTrolleyScan } from '../../../lib/trolleyScanLog';
 import { toastError, toastSuccess } from '../../../lib/toast';
 import CourseSheet from '../CourseSheet';
 import '../../mockups/mockups.css';
@@ -66,6 +67,7 @@ export default function DeliverPromptSheet({ stop, pendingDelivery, sessionToken
         notifyScan({ kind: 'error', message: t('entry.trolleyScanUnknown', { code: scannedCode }) });
         return;
       }
+      logTrolleyScan({ sessionToken, trolleyNo: no, source: 'delivery', clientName: stop.client_name });
       if (prompt.trolleys.some(trolley => String(trolley.trolleyNo) === no)) {
         notifyScan({ kind: 'duplicate', title, message: t('scanFeedback.alreadyDelivering') });
         return;

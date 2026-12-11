@@ -8,6 +8,7 @@ import { trolleyCellState } from '../../lib/arrivalTrolleyAvailability';
 import { useBarcodeScanner } from '../../hooks/useBarcodeScanner';
 import { formatTrolleyCode, parseTrolleyCode } from '../../lib/trolleyCodes';
 import { notifyScan } from '../../lib/scanFeedback';
+import { logTrolleyScan } from '../../lib/trolleyScanLog';
 import './ArrivalTrolleyPicker.css';
 
 const DEFAULT_TROLLEY_COUNT = 25;
@@ -63,6 +64,8 @@ export default function ArrivalTrolleyPicker({
   trolleyCount: externalTrolleyCount,
   // Skaner działa też przy zamkniętym oknie wyboru: skan od razu dodaje/zdejmuje wózek.
   scanWhenClosed = false,
+  // Gdzie fizycznie skanujemy: 'arrival' (pralnia) | 'pickup' (u klienta) | null (bez zapisu skanu).
+  scanSource = null,
 }) {
   const { t } = useTranslation();
   const titleId = useId();
@@ -232,6 +235,9 @@ export default function ArrivalTrolleyPicker({
       if (!trolleyNumbers.includes(no)) {
         fail(t('entry.trolleyInvalid', { max: effectiveTrolleyCount }));
         return;
+      }
+      if (scanSource) {
+        logTrolleyScan({ sessionToken, trolleyNo: no, source: scanSource, clientName: scanSource === 'pickup' ? clientName : null });
       }
       const result = pickerOpen ? toggleTrolley(no) : applyClosedScan(no);
       if (result === 'added') notifyScan({ kind: 'success', title, message: t('scanFeedback.added') });

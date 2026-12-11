@@ -53,6 +53,22 @@ export function recordTrolleyInventoryObservation(sessionToken, inventoryId, tro
   });
 }
 
+// Zapis skanu wózka (tylko skan ze skanera, nigdy kliknięcie). Źródło:
+// 'inventory' | 'packing' | 'arrival' (pralnia) albo 'pickup' | 'delivery' (u klienta).
+// Odpowiedź: { ok, counted } — counted = skan policzono jako „Widziany” w trwającym spisie.
+export function recordTrolleyScan(sessionToken, trolleyNo, source, clientName = null) {
+  return callLaundryRpc('record_trolley_scan', {
+    p_session_token: sessionToken,
+    p_trolley_no: trolleyNo,
+    p_source: source,
+    p_client_name: clientName,
+  });
+}
+
+export function isMissingRpcError(error) {
+  return error?.code === 'PGRST202';
+}
+
 export function finishTrolleyInventory(sessionToken, inventoryId) {
   return callLaundryRpc('finish_trolley_inventory', {
     p_session_token: sessionToken,

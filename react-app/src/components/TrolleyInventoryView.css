@@ -256,7 +256,7 @@ div.trolley-inventory-notice {
   white-space: nowrap;
 }
 
-.trolley-inventory-row-status:is([data-group="conflict"], [data-group="missing"]) { background: var(--inventory-warn-soft); color: var(--inventory-warn); }
+.trolley-inventory-row-status:is([data-group="stale"], [data-group="conflict"], [data-group="missing"]) { background: var(--inventory-warn-soft); color: var(--inventory-warn); }
 .trolley-inventory-row-status[data-group="present"] { background: var(--inventory-green-soft); color: var(--inventory-green); }
 
 @media (max-width: 770px) {
@@ -271,4 +271,17 @@ div.trolley-inventory-notice {
   .trolley-inventory-row-status { grid-column: 2; grid-row: 1; justify-self: end; }
   .trolley-inventory-list-location { grid-column: 1 / 3; grid-row: 2; }
   .trolley-inventory-row-arrow { grid-column: 3; grid-row: 1 / 3; }
+}
+
+/* Spis tylko ze skanów: podpowiedź pod polem numeru i ostrzeżenie o braku ruchu. */
+.trolley-inventory .trolley-inventory-hint {
+  margin-top: 6px;
+  color: var(--text-tertiary);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.trolley-inventory-observed.is-warning {
+  color: var(--inventory-warn);
+  font-weight: 650;
 }

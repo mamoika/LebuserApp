@@ -94,6 +94,28 @@ export function trolleyInventoryRoundStatus(trolleyNo, occupied, inventory) {
   return inventory.expected_trolley_nos.includes(trolleyNo) ? 'review' : 'outside';
 }
 
+// Po tylu dniach bez ruchu i bez skanu wózek trafia do „Do wyjaśnienia”.
+export const TROLLEY_STALE_DAYS = 30;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Status wózka w spisie opartym na skanach:
+ *  present — zeskanowany w tym liczeniu (spis, pakowanie, przyjęcie),
+ *  stale   — ponad TROLLEY_STALE_DAYS dni bez ruchu i bez skanu,
+ *  review  — oczekiwany w pralni, jeszcze niezeskanowany,
+ *  outside — według systemu poza pralnią (np. u klienta).
+ * Bez danych o aktywności (baza przed migracją skanów) nie ma statusu „stale”.
+ */
+export function trolleyInventoryScanStatus(trolleyNo, inventory, now = Date.now()) {
+  if (inventory.observations?.[trolleyNo]?.status === 'present') return 'present';
+  const activity = inventory.last_activity_at;
+  if (activity && Object.hasOwn(activity, trolleyNo)) {
+    const last = activity[trolleyNo] ? Date.parse(activity[trolleyNo]) : Number.NaN;
+    if (!Number.isFinite(last) || now - last > TROLLEY_STALE_DAYS * DAY_MS) return 'stale';
+  }
+  return inventory.expected_trolley_nos.includes(trolleyNo) ? 'review' : 'outside';
+}
+
 export function trolleyInventoryFoundCount(inventory) {
   return Object.values(inventory?.observations || {}).filter(observation => observation.status === 'present').length;
 }

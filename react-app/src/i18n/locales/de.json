@@ -787,7 +787,22 @@
         "loadError": "Der aktuelle Inventurstand konnte nicht geladen werden.",
         "setupMissing": "Die Inventur ist in dieser Umgebung nicht verfügbar.",
         "changed": "Die Zählung wurde geändert oder abgeschlossen.",
-        "notExpected": "Dieser Wagen wird zurzeit nicht in der Wäscherei erwartet."
+        "notExpected": "Dieser Wagen wird zurzeit nicht in der Wäscherei erwartet.",
+        "staleRow": "Zu klären",
+        "staleHint": "Seit über {{days}} Tagen ohne Bewegung und ohne Scan",
+        "scanOnlyHint": "Es zählen nur Scans. Eine eingegebene Nummer öffnet die Wagenkarte.",
+        "seenAt": "Gesehen {{date}}",
+        "lastClientScanAt": "Letzter Scan beim Kunden {{date}}",
+        "noActivitySince": "Keine Bewegung und kein Scan seit {{date}}",
+        "noActivityEver": "Keine Bewegung und kein Scan im System",
+        "scanSources": {
+          "inventory": "Scan bei der Inventur",
+          "packing": "Scan beim Packen",
+          "arrival": "Scan bei der Annahme",
+          "pickup": "Scan bei der Abholung",
+          "delivery": "Scan bei der Lieferung",
+          "manual": "manuell markiert"
+        }
       },
       "actions": {
         "title": "Notfallkorrektur",

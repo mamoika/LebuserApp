@@ -15,6 +15,7 @@ import { useBarcodeScanner } from '../../hooks/useBarcodeScanner';
 import { laundryActionErrorMessage } from '../../lib/laundryRpc';
 import { canUseFreeTrolley } from '../../lib/trolleyOccupancy';
 import { notifyScan } from '../../lib/scanFeedback';
+import { logTrolleyScan } from '../../lib/trolleyScanLog';
 import { formatTrolleyCode, parseTrolleyCode } from '../../lib/trolleyCodes';
 import ArrivalTrolleyPicker from './ArrivalTrolleyPicker';
 
@@ -56,6 +57,8 @@ export default function PackingModal({
         fail(t('wash.packing.unknownCode', { code: scannedCode }));
         return;
       }
+      // Wózek fizycznie zeskanowany w pralni — trafia do inwentaryzacji (także gdy nie da się go spakować).
+      logTrolleyScan({ sessionToken, trolleyNo, source: 'packing' });
       
       if (!trolleyNumbers.includes(trolleyNo)) {
         fail(t('wash.packing.missingTrolley', { trolley: trolleyNo }));

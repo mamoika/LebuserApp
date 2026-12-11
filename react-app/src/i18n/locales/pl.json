@@ -793,7 +793,22 @@
         "loadError": "Nie udało się pobrać aktualnego stanu inwentaryzacji.",
         "setupMissing": "Inwentaryzacja jest niedostępna w tym środowisku.",
         "changed": "Spis już się zmienił lub został zakończony.",
-        "notExpected": "Według systemu tego wózka nie oczekujemy teraz w pralni."
+        "notExpected": "Według systemu tego wózka nie oczekujemy teraz w pralni.",
+        "staleRow": "Do wyjaśnienia",
+        "staleHint": "Bez ruchu i skanu od ponad {{days}} dni",
+        "scanOnlyHint": "Liczą się tylko skany. Wpisany numer otwiera kartę wózka.",
+        "seenAt": "Widziany {{date}}",
+        "lastClientScanAt": "Ostatni skan u klienta {{date}}",
+        "noActivitySince": "Brak ruchu i skanu od {{date}}",
+        "noActivityEver": "Brak ruchu i skanu w systemie",
+        "scanSources": {
+          "inventory": "skan w spisie",
+          "packing": "skan przy pakowaniu",
+          "arrival": "skan przy przyjęciu",
+          "pickup": "skan przy odbiorze",
+          "delivery": "skan przy dostawie",
+          "manual": "zaznaczony ręcznie"
+        }
       },
       "actions": {
         "title": "Korekta awaryjna",

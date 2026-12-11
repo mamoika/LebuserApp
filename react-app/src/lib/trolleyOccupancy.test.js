@@ -8,6 +8,8 @@ import {
   trolleyFleetStatus,
   trolleyInventoryFoundCount,
   trolleyInventoryRoundStatus,
+  trolleyInventoryScanStatus,
+  TROLLEY_STALE_DAYS,
 } from './trolleyOccupancy.js';
 
 test('dirty arrival reservations occupy physical trolleys in the laundry fleet', () => {
@@ -122,4 +124,25 @@ test('presence counts occupied carts and flags a conflict only until a later mov
   assert.equal(trolleyInventoryRoundStatus('2', atClient, inventory), 'present');
   assert.equal(trolleyFleetStatus('2', atClient, inventory).status, 'atClient');
   assert.equal(trolleyInventoryFoundCount(inventory), 2);
+});
+
+test('scan-based inventory: seen, unconfirmed, outside and stale after 30 days without activity', () => {
+  const now = Date.parse('2026-12-11T12:00:00Z');
+  const daysAgo = days => new Date(now - days * 24 * 60 * 60 * 1000).toISOString();
+  const inventory = {
+    expected_trolley_nos: ['1', '2', '4'],
+    observations: { 1: { status: 'present' }, 4: { status: 'missing' } },
+    last_activity_at: { 1: daysAgo(90), 2: daysAgo(3), 3: daysAgo(5), 4: daysAgo(TROLLEY_STALE_DAYS + 1), 5: null },
+  };
+  assert.equal(trolleyInventoryScanStatus('1', inventory, now), 'present');
+  assert.equal(trolleyInventoryScanStatus('2', inventory, now), 'review');
+  assert.equal(trolleyInventoryScanStatus('3', inventory, now), 'outside');
+  assert.equal(trolleyInventoryScanStatus('4', inventory, now), 'stale');
+  assert.equal(trolleyInventoryScanStatus('5', inventory, now), 'stale');
+});
+
+test('scan-based inventory without activity data never reports stale trolleys', () => {
+  const inventory = { expected_trolley_nos: ['1'], observations: {} };
+  assert.equal(trolleyInventoryScanStatus('1', inventory), 'review');
+  assert.equal(trolleyInventoryScanStatus('2', inventory), 'outside');
 });
