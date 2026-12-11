@@ -2592,26 +2592,6 @@ html.phone-layout .hist-grid {
   box-shadow:0 4px 20px rgba(0,0,0,0.3);
 }
 
-
-/* ── CLIENTS ── */
-.clients-header {
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:10px;
-  margin-bottom:12px;
-}
-.clients-hint {
-  font-size:12px;
-  color:var(--text-tertiary);
-  margin-bottom:16px;
-  line-height:1.5;
-  display:flex;
-  align-items:center;
-  gap:6px;
-  flex-wrap:wrap;
-}
-
 .sortable-list{min-height:50px;display:flex;flex-direction:column;gap:6px}
 .sortable-arr,.sortable-pick{display:flex;flex-direction:column;gap:6px}
 .schedule-list {
@@ -2974,101 +2954,6 @@ html.phone-layout .hist-grid {
   font-size:10px;
   font-weight:850;
   box-shadow:0 3px 10px rgba(0,122,255,.25);
-}
-button.add-route-btn:disabled {
-  opacity:.55;
-  cursor:wait;
-  transform:none;
-}
-.clients-searchbar {
-  display:flex;
-  align-items:center;
-  gap:10px;
-  margin-bottom:16px;
-  flex-wrap:wrap;
-}
-.clients-search-input-wrap {
-  position:relative;
-  flex:1 1 280px;
-  max-width:460px;
-}
-.clients-search-icon {
-  position:absolute;
-  left:12px;
-  top:50%;
-  transform:translateY(-50%);
-  color:var(--text-tertiary);
-  font-size:17px;
-  font-weight:800;
-  pointer-events:none;
-}
-.clients-search-input {
-  width:100%;
-  height:40px;
-  box-sizing:border-box;
-  border:1px solid var(--border);
-  border-radius:10px;
-  background:var(--bg-card-solid);
-  color:var(--text-primary);
-  font-family:var(--font);
-  font-size:14px;
-  font-weight:650;
-  padding:0 42px 0 36px;
-  outline:none;
-  box-shadow:var(--shadow-sm);
-  transition:border-color 0.15s, box-shadow 0.15s, background 0.15s;
-}
-.clients-search-input:focus {
-  border-color:var(--accent);
-  box-shadow:0 0 0 3px rgba(0,122,255,0.12), var(--shadow-sm);
-}
-.clients-search-input::placeholder {
-  color:var(--text-tertiary);
-  font-weight:600;
-}
-.clients-search-clear {
-  position:absolute;
-  right:7px;
-  top:50%;
-  transform:translateY(-50%);
-  width:28px;
-  height:28px;
-  border:0;
-  border-radius:8px;
-  background:var(--bg-tertiary);
-  color:var(--text-secondary);
-  font-size:18px;
-  font-weight:800;
-  line-height:1;
-  cursor:pointer;
-}
-.clients-search-clear:hover {
-  background:var(--accent-light);
-  color:var(--accent);
-}
-.clients-search-status {
-  flex:0 0 auto;
-  min-height:28px;
-  display:flex;
-  align-items:center;
-  border:1px solid rgba(0,122,255,0.2);
-  border-radius:999px;
-  background:var(--accent-light);
-  color:var(--accent);
-  padding:0 11px;
-  font-size:12px;
-  font-weight:800;
-}
-.clients-search-status.is-empty {
-  border-color:rgba(255,149,0,0.25);
-  background:rgba(255,149,0,0.08);
-  color:#B45309;
-}
-.clients-header-actions {
-  margin-left:auto;
-  display:flex;
-  gap:8px;
-  flex-wrap:wrap;
 }
 .clients-routes-view .tag-client.draggable:active {
   border-color: var(--accent);
@@ -3564,33 +3449,6 @@ button.add-route-btn:disabled {
   margin-bottom:4px;
 }
 
-/* ── BUTTONS (generic) ── */
-button.add-route-btn {
-  padding: 10px 16px;
-  border-radius: 10px;
-  border: none;
-  background: var(--accent);
-  color: #fff;
-  font-family: var(--font);
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-  box-shadow: 0 4px 12px rgba(0, 122, 255, 0.2);
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-button.add-route-btn:hover {
-  background: #0070F3;
-  box-shadow: 0 6px 18px rgba(0, 122, 255, 0.35);
-  transform: translateY(-1px);
-}
-button.add-route-btn:active {
-  transform: translateY(0);
-  box-shadow: 0 2px 8px rgba(0, 122, 255, 0.2);
-}
-
 .map-action-btn {
   font-size:12px;
   padding:8px 12px;
@@ -3928,9 +3786,6 @@ html.phone-layout .add-btn{
   min-height:36px;
   font-size:13px;
 }
-html.phone-layout .clients-hint{
-  font-size:13px;
-}
 html.phone-layout .route-id-badge{
   font-size:13px;
   padding:5px 8px;
@@ -4158,7 +4013,6 @@ html.phone-layout .segmented-control { margin-bottom:6px; }
   .kg-badge,.rt-badge{font-size:10px;padding:2px 4px}
   .tag-check{font-size:12px}
   .add-btn{min-height:36px;font-size:13px}
-  .clients-hint{font-size:12px}
   .route-id-badge{font-size:12px;padding:4px 7px}
   .route-title{font-size:14px}
   .client-order{min-width:24px;height:24px;font-size:12px}
@@ -11995,4 +11849,191 @@ select.ap-input {
   font-size: 8px;
   font-style: normal;
   font-weight: 800;
+}
+
+/* ── KLIENCI I TRASY — wygląd ekranowy w stylu SnowUI ─────────────────────
+   Tylko @media screen: wydruk A4 (osobne reguły print + routePrintLayout)
+   zostaje bez zmian. Klasy zostają te same, bo sterują też wydrukiem
+   i przeciąganiem; tu zmieniamy wyłącznie wygląd na ekranie.
+   Zasady: białe karty z cienką obwódką, bez kolorowego paska u góry i bez
+   linii podziału; klienci jako spokojne szare kafelki. */
+@media screen {
+  /* Każda trasa ma własny „szklany” wygląd: gradient w kolorze trasy
+     (--route-color z JSX), jasna krawędź u góry i miękki kolorowy cień.
+     Celowo bez rozmywania tła i bez półprzezroczystych warstw: pod kartami
+     jest jednolite tło, więc rozmycie nic nie dawało, a ~100 rozmywanych
+     elementów spowalniało przewijanie i przeciąganie. */
+  .clients-routes-view .route-card {
+    border: 1px solid color-mix(in srgb, var(--route-color) 20%, #fff) !important;
+    border-top-width: 1px !important;
+    border-radius: 24px;
+    padding: 14px;
+    background:
+      radial-gradient(120% 70% at 0% 0%, color-mix(in srgb, var(--route-color) 22%, transparent) 0%, transparent 60%),
+      linear-gradient(165deg,
+        color-mix(in srgb, var(--route-color) 15%, #fff) 0%,
+        color-mix(in srgb, var(--route-color) 6%, #fafafb) 100%);
+    box-shadow:
+      inset 0 1px 0 #fff,
+      0 8px 24px -14px color-mix(in srgb, var(--route-color) 50%, transparent);
+  }
+  .clients-routes-view .route-card-header {
+    margin: -14px -14px 10px;
+    padding: 14px 14px 4px;
+    border-bottom: 0;
+    border-radius: 20px 20px 0 0;
+    background: none;
+  }
+  .clients-routes-view .route-card-drag-handle {
+    width: 30px;
+    height: 30px;
+    flex-basis: 30px;
+    border: 0;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--route-color) 4%, #fff);
+    box-shadow: none;
+  }
+  .clients-routes-view .route-card-drag-handle:hover {
+    background: #fff;
+    color: var(--text-primary);
+    transform: none;
+  }
+  .clients-routes-view .route-id-badge {
+    border-radius: 999px;
+    padding: 3px 8px;
+    font-size: 11px;
+    box-shadow: none;
+  }
+  .clients-routes-view .route-card-heading .route-title {
+    color: var(--text-primary) !important;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: -.2px;
+  }
+  .clients-routes-view .route-service-summary {
+    border: 0;
+    background: color-mix(in srgb, var(--route-color) 4%, #fff);
+    color: var(--text-secondary);
+    font-weight: 700;
+    box-shadow: none;
+  }
+  .clients-routes-view .route-header-actions {
+    gap: 2px;
+    padding: 2px;
+    border: 0;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--route-color) 4%, #fff);
+    box-shadow: none;
+  }
+  .clients-routes-view .route-header-actions .edit-icon {
+    border-radius: 999px;
+    color: var(--text-secondary);
+  }
+  .clients-routes-view .route-header-actions .edit-icon:hover:not(:disabled) {
+    border-color: transparent;
+    background: #fff;
+    color: var(--text-primary);
+  }
+
+  .clients-routes-view .sortable-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .clients-routes-view .tag-client {
+    min-height: 48px;
+    margin: 0;
+    padding: 8px 10px;
+    border: 0;
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--route-color) 3%, #fff);
+    box-shadow: 0 1px 2px rgba(15, 23, 42, .05);
+  }
+  .clients-routes-view .tag-client:hover {
+    border: 0;
+    background: #fff;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, .08);
+  }
+  .clients-routes-view .tag-client.draggable:active {
+    border: 0;
+    background: #fff;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, .14), inset 0 0 0 1.5px var(--accent);
+  }
+  .clients-routes-view .tag-client.is-search-match {
+    background: color-mix(in srgb, var(--accent) 10%, #fff);
+    box-shadow: inset 0 0 0 1.5px var(--accent);
+  }
+  .clients-routes-view .drag-handle {
+    margin-right: 6px;
+    opacity: .6;
+  }
+  .clients-routes-view .client-order {
+    min-width: 24px;
+    height: 24px;
+    margin-right: 10px;
+    border: 0;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--route-color) 14%, #fff);
+    color: color-mix(in srgb, var(--route-color) 60%, var(--text-primary));
+    font-size: 11.5px;
+    font-weight: 650;
+  }
+  .clients-routes-view .client-details .client-name {
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .clients-routes-view .client-service-badge {
+    padding: 2px 8px;
+    background: color-mix(in srgb, var(--accent) 10%, transparent);
+    font-size: 10.5px;
+    font-weight: 700;
+  }
+  .clients-routes-view .gps-dot.ok {
+    box-shadow: none;
+  }
+  .clients-routes-view .gps-dot.ok::after {
+    display: none;
+  }
+  .clients-routes-view .gps-dot.missing {
+    opacity: .8;
+  }
+  /* Wyszarzona ikona nawigacji bez GPS to tylko szum — informuje już pomarańczowa kropka. */
+  .clients-routes-view .client-nav-btn.is-disabled {
+    display: none !important;
+  }
+  .clients-routes-view .client-nav-btn {
+    border-radius: 999px !important;
+  }
+  .clients-routes-view .tag-client .edit-icon {
+    padding: 5px 10px;
+    border: 0;
+    border-radius: 999px;
+    background: #fff;
+    box-shadow: inset 0 0 0 .5px rgba(0, 0, 0, .15);
+    color: var(--text-secondary);
+    font-size: 11.5px;
+    font-weight: 600;
+  }
+  .clients-routes-view .tag-client .edit-icon:hover {
+    color: var(--accent);
+    background: #fff;
+  }
+
+  .clients-routes-view .route-card-footer-divider {
+    display: none;
+  }
+  .clients-routes-view .route-card .add-btn {
+    min-height: 44px;
+    margin-top: 6px;
+    border: 1.5px dashed color-mix(in srgb, var(--route-color) 35%, rgba(0, 0, 0, .1));
+    border-radius: 14px;
+    background: transparent;
+    color: var(--text-secondary);
+    font-weight: 600;
+  }
+  .clients-routes-view .route-card .add-btn:hover {
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 6%, transparent);
+    color: var(--accent);
+  }
 }

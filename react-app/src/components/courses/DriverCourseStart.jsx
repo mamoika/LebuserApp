@@ -356,7 +356,7 @@ export default function DriverCourseStart({ plannedTrip = null, onStarted, onHis
                   className={`relative flex min-h-16 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-16 border-2 px-2 py-2.5 text-center transition-colors focus-ring sm:min-h-12 ${tone}`}
                   disabled={locked}
                   aria-pressed={active}
-                  onClick={() => setSelectedCar(vehicle.key)}
+                  onClick={() => setSelectedCar(prev => (prev === vehicle.key ? '' : vehicle.key))}
                 >
                   <span className="text-14 font-semibold leading-tight">{vehicle.label}</span>
                   {isDefault && (

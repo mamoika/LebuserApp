@@ -1391,12 +1391,12 @@
     "navigateFullRoute": "Gesamte Route in Google Maps navigieren",
     "navigateRoutePart": "Etappe {{part}} von {{count}}: Stopps {{first}}–{{last}}",
     "googleMapsRouteParts": "Google-Maps-Route: {{count}} Etappen",
-    "missingGps_one": "⚠️ {{count}} Kunde ohne GPS-Koordinaten — unter „Kunden & Routen“ bearbeiten",
-    "missingGps_few": "⚠️ {{count}} Kunden ohne GPS-Koordinaten — unter „Kunden & Routen“ bearbeiten",
-    "missingGps_many": "⚠️ {{count}} Kunden ohne GPS-Koordinaten — unter „Kunden & Routen“ bearbeiten",
+    "missingGps_one": "{{count}} Kunde ohne GPS-Koordinaten — unter „Kunden & Routen“ bearbeiten",
+    "missingGps_few": "{{count}} Kunden ohne GPS-Koordinaten — unter „Kunden & Routen“ bearbeiten",
+    "missingGps_many": "{{count}} Kunden ohne GPS-Koordinaten — unter „Kunden & Routen“ bearbeiten",
     "showAll": "Alle anzeigen",
     "hideAll": "Alle ausblenden",
-    "missingGps_other": "⚠️ {{count}} Kunden ohne GPS-Koordinaten — unter „Kunden & Routen“ bearbeiten"
+    "missingGps_other": "{{count}} Kunden ohne GPS-Koordinaten — unter „Kunden & Routen“ bearbeiten"
   },
   "activeRoute": {
     "start": "Start: {{time}}",
