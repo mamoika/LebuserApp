@@ -364,7 +364,6 @@ export default function WashView() {
   const canViewHistory = canViewModule('history');
   const showingHistory = canViewHistory && searchParams.get('view') === 'history';
   const showingInventory = searchParams.get('view') === 'inventory';
-  const showingPlan = !showingHistory && !showingInventory;
   const { entries, routes, clients, loading, error, refetch } = useAppData();
   const [selectedDate, setSelectedDate] = useState(() => operationalYmd());
   const { data: workflow, error: workflowError, loading: workflowLoading, refresh: fetchWorkflow } = useLaundryWorkflow(sessionToken, !showingHistory);
@@ -753,7 +752,74 @@ export default function WashView() {
 
   const showViewTabs = canViewHistory || hasWashRole || trolleyInventory || showingInventory;
 
-  const toolbar = (
+  const planControls = (
+    <div className="laundry-header-controls">
+      <div className="laundry-date-nav">
+        <button
+          type="button"
+          className="week-nav-btn"
+          onClick={() => setSelectedDate(addDays(selectedDate, -1))}
+          aria-label={t('wash.date.previous')}
+          title={t('wash.date.previous')}
+        >
+          <ChevronLeft size={19} aria-hidden="true" />
+        </button>
+        <label className="laundry-date-label" title={t('wash.date.choose')}>
+          <span className="week-label-title">{t('wash.date.label')}</span>
+          <span className="week-label-range">{formatDate(selectedDate)}</span>
+          <input
+            type="date"
+            className="laundry-date-input"
+            aria-label={t('wash.date.choose')}
+            value={selectedDate}
+            onClick={event => {
+              try { event.currentTarget.showPicker?.(); } catch { /* przeglądarka bez showPicker */ }
+            }}
+            onChange={e => setSelectedDate(e.target.value || operationalYmd())}
+          />
+        </label>
+        <button type="button" className="week-today-btn" onClick={() => setSelectedDate(operationalYmd())}>
+          <Calendar size={15} aria-hidden="true" />
+          {t('common.today')}
+        </button>
+        <button
+          type="button"
+          className="week-nav-btn"
+          onClick={() => setSelectedDate(addDays(selectedDate, 1))}
+          aria-label={t('wash.date.next')}
+          title={t('wash.date.next')}
+        >
+          <ChevronRight size={19} aria-hidden="true" />
+        </button>
+      </div>
+      <div className="transport-page-actions laundry-header-actions">
+        {isAdmin && (
+          <Button
+            variant="filled"
+            size="md"
+            className="transport-page-primary"
+            onClick={() => setManualPlanOpen(true)}
+            disabled={!canAddOnSelectedDate}
+            title={!canAddOnSelectedDate ? t('wash.manualPlan.sundayUnavailable') : undefined}
+            startContent={<Plus size={15} aria-hidden="true" />}
+          >
+            {t('wash.manualPlan.open')}
+          </Button>
+        )}
+        <Button
+          variant="outline"
+          size="md"
+          onClick={refreshAll}
+          disabled={workflowLoading}
+          startContent={<RefreshCw size={15} aria-hidden="true" className={workflowLoading ? 'animate-spin' : ''} />}
+        >
+          {t('common.refresh')}
+        </Button>
+      </div>
+    </div>
+  );
+
+  const renderHeader = controls => (
     <header className="transport-page-header snow laundry-page-header">
       <div className="transport-page-toolbar laundry-header-toolbar">
         <div className="laundry-header-heading">
@@ -782,72 +848,7 @@ export default function WashView() {
             </Tabs>
           </div>
         )}
-        {showingPlan && (
-          <div className="laundry-header-controls">
-            <div className="laundry-date-nav">
-              <button
-                type="button"
-                className="week-nav-btn"
-                onClick={() => setSelectedDate(addDays(selectedDate, -1))}
-                aria-label={t('wash.date.previous')}
-                title={t('wash.date.previous')}
-              >
-                <ChevronLeft size={19} aria-hidden="true" />
-              </button>
-              <label className="laundry-date-label" title={t('wash.date.choose')}>
-                <span className="week-label-title">{t('wash.date.label')}</span>
-                <span className="week-label-range">{formatDate(selectedDate)}</span>
-                <input
-                  type="date"
-                  className="laundry-date-input"
-                  aria-label={t('wash.date.choose')}
-                  value={selectedDate}
-                  onClick={event => {
-                    try { event.currentTarget.showPicker?.(); } catch { /* przeglądarka bez showPicker */ }
-                  }}
-                  onChange={e => setSelectedDate(e.target.value || operationalYmd())}
-                />
-              </label>
-              <button type="button" className="week-today-btn" onClick={() => setSelectedDate(operationalYmd())}>
-                <Calendar size={15} aria-hidden="true" />
-                {t('common.today')}
-              </button>
-              <button
-                type="button"
-                className="week-nav-btn"
-                onClick={() => setSelectedDate(addDays(selectedDate, 1))}
-                aria-label={t('wash.date.next')}
-                title={t('wash.date.next')}
-              >
-                <ChevronRight size={19} aria-hidden="true" />
-              </button>
-            </div>
-            <div className="transport-page-actions laundry-header-actions">
-              {isAdmin && (
-                <Button
-                  variant="filled"
-                  size="md"
-                  className="transport-page-primary"
-                  onClick={() => setManualPlanOpen(true)}
-                  disabled={!canAddOnSelectedDate}
-                  title={!canAddOnSelectedDate ? t('wash.manualPlan.sundayUnavailable') : undefined}
-                  startContent={<Plus size={15} aria-hidden="true" />}
-                >
-                  {t('wash.manualPlan.open')}
-                </Button>
-              )}
-              <Button
-                variant="outline"
-                size="md"
-                onClick={refreshAll}
-                disabled={workflowLoading}
-                startContent={<RefreshCw size={15} aria-hidden="true" className={workflowLoading ? 'animate-spin' : ''} />}
-              >
-                {t('common.refresh')}
-              </Button>
-            </div>
-          </div>
-        )}
+        {controls}
       </div>
     </header>
   );
@@ -875,7 +876,6 @@ export default function WashView() {
   if (showingHistory) {
     return (
       <div className="laundry-shell">
-        {toolbar}
         <LaundryHistoryView
           key={sessionToken}
           sessionToken={sessionToken}
@@ -883,6 +883,7 @@ export default function WashView() {
           initialTo={selectedDate}
           scheduleByRoute={scheduleByRoute}
           dailyServiceByClient={dailyServiceByClient}
+          renderHeader={renderHeader}
         />
       </div>
     );
@@ -891,7 +892,6 @@ export default function WashView() {
   if (showingInventory) {
     return (
       <div className="laundry-shell">
-        {toolbar}
         <TrolleyInventoryView
           key={sessionToken}
           inventory={trolleyInventory}
@@ -903,6 +903,7 @@ export default function WashView() {
           loadError={workflowError}
           historyOpen={trolleysModalOpen}
           onRefresh={fetchWorkflow}
+          renderHeader={renderHeader}
           onOpenHistory={trolleyNo => {
             setHistoryTrolley(trolleyNo);
             setTrolleysModalOpen(true);
@@ -915,7 +916,7 @@ export default function WashView() {
 
   return (
     <div className="grid grid-cols-1 items-start gap-6 px-1 pb-11 xl:grid-cols-[minmax(0,1fr)_clamp(320px,24vw,400px)] min-[1800px]:grid-cols-[minmax(0,1fr)_420px]">
-      <div className="xl:col-span-full">{toolbar}</div>
+      <div className="xl:col-span-full">{renderHeader(planControls)}</div>
       {workflowError && (
         <div className={`rounded-16 bg-orange/15 px-4 py-3 text-14 xl:col-span-full ${INK.orange}`} role="status">
           {t('wash.workflowWarning', { message: workflowError.message || t('wash.loadWorkflowError') })}

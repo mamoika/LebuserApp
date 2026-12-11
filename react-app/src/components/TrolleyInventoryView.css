@@ -31,47 +31,13 @@
   padding: 18px;
 }
 
-.trolley-inventory-heading {
-  display: flex;
-  align-items: center;
-  flex: 1 1 220px;
-  gap: 12px;
-  min-width: 0;
-}
-
-.trolley-inventory-icon {
-  display: grid;
-  flex: none;
-  width: 44px;
-  height: 44px;
-  place-items: center;
-  border-radius: 12px;
-  background: var(--inventory-blue-soft);
-  color: var(--inventory-blue);
-}
-
 .trolley-inventory :is(h2, h3, p) { margin: 0; }
 
-.trolley-inventory-heading h2 {
-  font-size: clamp(19px, 2.5vw, 25px);
-  letter-spacing: -.025em;
-  line-height: 1.2;
-}
-
-.trolley-inventory-heading p,
 .trolley-inventory-notice,
 .trolley-inventory-ready {
   color: var(--text-secondary);
   font-size: 13px;
   line-height: 1.45;
-}
-
-.trolley-inventory-heading p { margin-top: 3px; }
-
-.trolley-inventory-count {
-  color: var(--text-primary);
-  font-size: 14px;
-  font-weight: 700;
 }
 
 .trolley-inventory-button {

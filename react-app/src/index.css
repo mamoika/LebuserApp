@@ -9785,6 +9785,86 @@ select.ap-input {
   cursor: pointer;
 }
 
+/* Pola w nagłówku (wyszukiwanie historii) i licznik inwentaryzacji. */
+.laundry-header-field {
+  min-height: 44px;
+  border: 1px solid var(--laundry-divider);
+  border-radius: 12px;
+  background: var(--bg-card-solid);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.045);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 14px;
+}
+
+.laundry-header-field:is(:focus-within, :focus) {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--laundry-focus);
+}
+
+.laundry-history-search-client {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 200px;
+  padding: 0 12px;
+  color: var(--text-tertiary);
+  cursor: text;
+}
+
+.laundry-history-search-client input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 14px;
+}
+
+.laundry-history-search-range {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-tertiary);
+}
+
+.laundry-history-search-range input {
+  width: 145px;
+  padding: 0 10px;
+}
+
+.laundry-header-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  text-align: end;
+}
+
+.laundry-header-stat strong {
+  color: var(--text-primary);
+  font-size: 14px;
+  font-weight: 750;
+}
+
+.laundry-header-stat span {
+  color: var(--text-tertiary);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+@media (max-width: 640px) {
+  .laundry-history-search-client,
+  .laundry-history-search-range { width: 100%; }
+  .laundry-history-search-range input { flex: 1; min-width: 0; width: auto; }
+  .laundry-header-stat { align-items: flex-start; text-align: start; }
+  .laundry-page-header .laundry-header-tabs { order: 1; }
+  .laundry-page-header .laundry-header-controls { order: 2; }
+}
+
 /* Zakładki: domyślnie osobny wiersz pod spodem; gdy nagłówek jest dość szeroki,
    stoją na środku między tytułem a nawigacją dnia. Liczone od szerokości
    nagłówka (container query), bo obok jest jeszcze menu boczne. */

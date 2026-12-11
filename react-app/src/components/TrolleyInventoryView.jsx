@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Check, ChevronRight, ClipboardCheck, History, ScanBarcode, ShieldAlert } from 'lucide-react';
+import { Button } from '@holakirr/snow-ui';
+import { Check, ChevronRight, History, ScanBarcode, ShieldAlert } from 'lucide-react';
 import { useBarcodeScanner } from '../hooks/useBarcodeScanner';
 import { currentLocale } from '../lib/dateUtils';
 import { finishTrolleyInventory, recordTrolleyInventoryObservation, startTrolleyInventory } from '../lib/laundryRpc';
@@ -47,6 +48,7 @@ export default function TrolleyInventoryView({
   historyOpen,
   onRefresh,
   onOpenHistory,
+  renderHeader,
 }) {
   const { t } = useTranslation();
   const [filter, setFilter] = useState('round');
@@ -151,140 +153,157 @@ export default function TrolleyInventoryView({
     },
   });
 
-  return (
-    <section className="trolley-inventory" aria-labelledby="trolley-inventory-title">
-      <header className="trolley-inventory-summary">
-        <div className="trolley-inventory-heading">
-          <span className="trolley-inventory-icon"><ClipboardCheck size={22} aria-hidden="true" /></span>
-          <div>
-            <h2 id="trolley-inventory-title">{t(`${INVENTORY_KEY}.pageTitle`)}</h2>
-            {round && <p>{t(`${INVENTORY_KEY}.${round.completed_at ? 'finishedAt' : 'startedAt'}`, {
-              date: dateFormat.format(new Date(round.completed_at || round.started_at)),
-            })}</p>}
-          </div>
-        </div>
-        {round && <strong className="trolley-inventory-count" role="status">{t(`${INVENTORY_KEY}.foundCount`, { count: foundCount })}</strong>}
-        {canEdit && inventory !== undefined && !loadError && (
-          <button className="trolley-inventory-button is-primary" type="button" disabled={Boolean(busy)} onClick={() => {
-            void runRoundAction(canRecord ? 'finish' : 'start');
-          }}>{t(`${INVENTORY_KEY}.${canRecord ? 'finish' : round ? 'newCount' : 'start'}`)}</button>
-        )}
-        {loadError && (
-          <div className="trolley-inventory-notice" role="alert">
-            <p>{t(`${INVENTORY_KEY}.loadError`)}</p>
-            <button type="button" className="trolley-inventory-button" onClick={onRefresh}>{t('common.refresh')}</button>
-          </div>
-        )}
-        {!round && !loadError && (
-          <p className="trolley-inventory-notice" role="status">
-            {t(loading ? 'common.loading' : `${INVENTORY_KEY}.${inventory === undefined ? 'setupMissing' : 'notStarted'}`)}
-          </p>
-        )}
-        {!round && error && <p className="trolley-inventory-error" role="alert">{error}</p>}
-      </header>
-
+  const showRoundAction = canEdit && inventory !== undefined && !loadError;
+  const headerControls = (round || showRoundAction) && (
+    <div className="laundry-header-controls">
       {round && (
-        <div className="trolley-inventory-workspace">
-          <div className="trolley-inventory-station">
-            <form className="trolley-inventory-scanner" onSubmit={event => {
-              event.preventDefault();
-              const no = readTrolleyNumber(scan);
-              if (!no) return;
-              if (canRecord) void saveObservation(no, 'present');
-              else {
-                setSelectedNo(no);
-                setError('');
-                setScan('');
-              }
-            }}>
-              <label htmlFor="inventory-scan">{t(`${INVENTORY_KEY}.${canRecord ? 'scan' : 'lookup'}`)}</label>
-              <div>
-                <ScanBarcode size={20} aria-hidden="true" />
-                <input id="inventory-scan" ref={scanRef} type="search" value={scan} autoComplete="off"
-                  onChange={event => setScan(event.target.value)} />
-                <button type="submit" className="trolley-inventory-button" disabled={!scan.trim() || busy === 'round'}>
-                  {t(`${INVENTORY_KEY}.${canRecord ? 'isHere' : 'openTrolley'}`)}
-                </button>
-              </div>
-              <span role="status" className="trolley-inventory-ready" hidden={busy !== 'observation' && !feedback}>
-                {busy === 'observation' ? t('wash.fleet.actions.saving') : feedback && t(
-                  `${INVENTORY_KEY}.${feedback.status === 'missing' ? 'markedMissing' : 'verified'}`,
-                  { trolley: formatTrolleyCode(feedback.no) },
-                )}
-              </span>
-              {error && <p className="trolley-inventory-error" role="alert">{error}</p>}
-            </form>
-            {selected && (
-              <div className="trolley-inventory-detail">
-                <div className="trolley-inventory-detail-heading">
-                  <h3>{formatTrolleyCode(selected.no)}</h3>
-                  <button className="trolley-inventory-history" type="button" onClick={() => onOpenHistory(selected.no)}>
-                    <History size={16} aria-hidden="true" />
-                    {t(selected.status === 'conflict' && canCorrect ? `${INVENTORY_KEY}.reviewAssignment` : 'wash.fleet.openHistory')}
-                  </button>
-                </div>
-                <p className="trolley-inventory-recorded" data-group={selected.status}>
-                  {t(`${INVENTORY_KEY}.recorded`, { status: recordedLabel(selected.active, t) })}
-                </p>
-                {round.last_seen_at[selected.no] && <p className="trolley-inventory-observed">
-                  {t(`${INVENTORY_KEY}.lastSeen`, { date: dateFormat.format(new Date(round.last_seen_at[selected.no])) })}
-                </p>}
-                {selected.status === 'missing' && <p className="trolley-inventory-observed">
-                  {t(`${INVENTORY_KEY}.missing`)} · {dateFormat.format(new Date(round.observations[selected.no].observed_at))}
-                </p>}
-                {canRecord && (
-                  <div className="trolley-inventory-actions">
-                    <button type="button" className="trolley-inventory-button is-primary"
-                      disabled={Boolean(busy) || (round.observations[selected.no]?.status === 'present' && !round.observations[selected.no].movement_since_check)}
-                      onClick={() => void saveObservation(selected.no, 'present')}>{t(`${INVENTORY_KEY}.isHere`)}</button>
-                    {round.expected_trolley_nos.includes(selected.no) && (
-                      <button type="button" className="trolley-inventory-button"
-                        disabled={Boolean(busy) || (selected.status === 'missing' && round.packing_holds.includes(selected.no))}
-                        onClick={() => void saveObservation(selected.no, 'missing')}>{t(`${INVENTORY_KEY}.missing`)}</button>
-                    )}
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-
-          <section className="trolley-inventory-queue" aria-labelledby="inventory-queue-title">
-            <header>
-              <h3 id="inventory-queue-title">{t(`${INVENTORY_KEY}.queue`)}</h3>
-              <button type="button" className="trolley-inventory-button" aria-pressed={filter === 'all'}
-                onClick={() => setFilter(filter === 'all' ? 'round' : 'all')}>{t('wash.fleet.showAll')}</button>
-            </header>
-            <div className="trolley-inventory-filters" role="group" aria-label={t('wash.fleet.filterLabel')}>
-              {Object.entries(FILTERS).map(([key, { Icon, label }]) => (
-                <button type="button" key={key} aria-pressed={filter === key} onClick={() => setFilter(filter === key ? 'round' : key)}>
-                  <Icon size={15} aria-hidden="true" />
-                  <strong>{rows.filter(row => matchesFilter(row, key)).length}</strong>
-                  <span>{t(`${INVENTORY_KEY}.${label}`)}</span>
-                </button>
-              ))}
-            </div>
-            {visibleRows.length ? (
-              <ul className="trolley-inventory-list">
-                {visibleRows.map(row => (
-                  <li key={row.no}>
-                    <button type="button" aria-pressed={selectedNo === row.no} onClick={() => {
-                      setSelectedNo(row.no);
-                      setError('');
-                    }}>
-                      <strong>{formatTrolleyCode(row.no)}</strong>
-                      <span className="trolley-inventory-list-location">{recordedLabel(row.active, t)}</span>
-                      <span className="trolley-inventory-row-status" data-group={row.status}>{t(
-                        `${INVENTORY_KEY}.${row.status === 'present' ? 'seenRow' : row.status === 'review' ? 'unconfirmed' : row.status}`,
-                      )}</span>
-                      <ChevronRight className="trolley-inventory-row-arrow" size={16} aria-hidden="true" />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            ) : <p className="trolley-inventory-ready">{t(`${INVENTORY_KEY}.noMatches`)}</p>}
-          </section>
+        <div className="laundry-header-stat" role="status">
+          <strong>{t(`${INVENTORY_KEY}.foundCount`, { count: foundCount })}</strong>
+          <span>{t(`${INVENTORY_KEY}.${round.completed_at ? 'finishedAt' : 'startedAt'}`, {
+            date: dateFormat.format(new Date(round.completed_at || round.started_at)),
+          })}</span>
         </div>
       )}
-    </section>
+      {showRoundAction && (
+        <div className="transport-page-actions laundry-header-actions">
+          <Button
+            variant="filled"
+            size="md"
+            className="transport-page-primary"
+            disabled={Boolean(busy)}
+            onClick={() => void runRoundAction(canRecord ? 'finish' : 'start')}
+          >
+            {t(`${INVENTORY_KEY}.${canRecord ? 'finish' : round ? 'newCount' : 'start'}`)}
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+
+  return (
+    <>
+      {renderHeader(headerControls)}
+      <section className="trolley-inventory" aria-label={t(`${INVENTORY_KEY}.pageTitle`)}>
+        {(loadError || !round) && (
+          <div className="trolley-inventory-summary">
+            {loadError && (
+              <div className="trolley-inventory-notice" role="alert">
+                <p>{t(`${INVENTORY_KEY}.loadError`)}</p>
+                <button type="button" className="trolley-inventory-button" onClick={onRefresh}>{t('common.refresh')}</button>
+              </div>
+            )}
+            {!round && !loadError && (
+              <p className="trolley-inventory-notice" role="status">
+                {t(loading ? 'common.loading' : `${INVENTORY_KEY}.${inventory === undefined ? 'setupMissing' : 'notStarted'}`)}
+              </p>
+            )}
+            {!round && error && <p className="trolley-inventory-error" role="alert">{error}</p>}
+          </div>
+        )}
+
+        {round && (
+          <div className="trolley-inventory-workspace">
+            <div className="trolley-inventory-station">
+              <form className="trolley-inventory-scanner" onSubmit={event => {
+                event.preventDefault();
+                const no = readTrolleyNumber(scan);
+                if (!no) return;
+                if (canRecord) void saveObservation(no, 'present');
+                else {
+                  setSelectedNo(no);
+                  setError('');
+                  setScan('');
+                }
+              }}>
+                <label htmlFor="inventory-scan">{t(`${INVENTORY_KEY}.${canRecord ? 'scan' : 'lookup'}`)}</label>
+                <div>
+                  <ScanBarcode size={20} aria-hidden="true" />
+                  <input id="inventory-scan" ref={scanRef} type="search" value={scan} autoComplete="off"
+                    onChange={event => setScan(event.target.value)} />
+                  <button type="submit" className="trolley-inventory-button" disabled={!scan.trim() || busy === 'round'}>
+                    {t(`${INVENTORY_KEY}.${canRecord ? 'isHere' : 'openTrolley'}`)}
+                  </button>
+                </div>
+                <span role="status" className="trolley-inventory-ready" hidden={busy !== 'observation' && !feedback}>
+                  {busy === 'observation' ? t('wash.fleet.actions.saving') : feedback && t(
+                    `${INVENTORY_KEY}.${feedback.status === 'missing' ? 'markedMissing' : 'verified'}`,
+                    { trolley: formatTrolleyCode(feedback.no) },
+                  )}
+                </span>
+                {error && <p className="trolley-inventory-error" role="alert">{error}</p>}
+              </form>
+              {selected && (
+                <div className="trolley-inventory-detail">
+                  <div className="trolley-inventory-detail-heading">
+                    <h3>{formatTrolleyCode(selected.no)}</h3>
+                    <button className="trolley-inventory-history" type="button" onClick={() => onOpenHistory(selected.no)}>
+                      <History size={16} aria-hidden="true" />
+                      {t(selected.status === 'conflict' && canCorrect ? `${INVENTORY_KEY}.reviewAssignment` : 'wash.fleet.openHistory')}
+                    </button>
+                  </div>
+                  <p className="trolley-inventory-recorded" data-group={selected.status}>
+                    {t(`${INVENTORY_KEY}.recorded`, { status: recordedLabel(selected.active, t) })}
+                  </p>
+                  {round.last_seen_at[selected.no] && <p className="trolley-inventory-observed">
+                    {t(`${INVENTORY_KEY}.lastSeen`, { date: dateFormat.format(new Date(round.last_seen_at[selected.no])) })}
+                  </p>}
+                  {selected.status === 'missing' && <p className="trolley-inventory-observed">
+                    {t(`${INVENTORY_KEY}.missing`)} · {dateFormat.format(new Date(round.observations[selected.no].observed_at))}
+                  </p>}
+                  {canRecord && (
+                    <div className="trolley-inventory-actions">
+                      <button type="button" className="trolley-inventory-button is-primary"
+                        disabled={Boolean(busy) || (round.observations[selected.no]?.status === 'present' && !round.observations[selected.no].movement_since_check)}
+                        onClick={() => void saveObservation(selected.no, 'present')}>{t(`${INVENTORY_KEY}.isHere`)}</button>
+                      {round.expected_trolley_nos.includes(selected.no) && (
+                        <button type="button" className="trolley-inventory-button"
+                          disabled={Boolean(busy) || (selected.status === 'missing' && round.packing_holds.includes(selected.no))}
+                          onClick={() => void saveObservation(selected.no, 'missing')}>{t(`${INVENTORY_KEY}.missing`)}</button>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            <section className="trolley-inventory-queue" aria-labelledby="inventory-queue-title">
+              <header>
+                <h3 id="inventory-queue-title">{t(`${INVENTORY_KEY}.queue`)}</h3>
+                <button type="button" className="trolley-inventory-button" aria-pressed={filter === 'all'}
+                  onClick={() => setFilter(filter === 'all' ? 'round' : 'all')}>{t('wash.fleet.showAll')}</button>
+              </header>
+              <div className="trolley-inventory-filters" role="group" aria-label={t('wash.fleet.filterLabel')}>
+                {Object.entries(FILTERS).map(([key, { Icon, label }]) => (
+                  <button type="button" key={key} aria-pressed={filter === key} onClick={() => setFilter(filter === key ? 'round' : key)}>
+                    <Icon size={15} aria-hidden="true" />
+                    <strong>{rows.filter(row => matchesFilter(row, key)).length}</strong>
+                    <span>{t(`${INVENTORY_KEY}.${label}`)}</span>
+                  </button>
+                ))}
+              </div>
+              {visibleRows.length ? (
+                <ul className="trolley-inventory-list">
+                  {visibleRows.map(row => (
+                    <li key={row.no}>
+                      <button type="button" aria-pressed={selectedNo === row.no} onClick={() => {
+                        setSelectedNo(row.no);
+                        setError('');
+                      }}>
+                        <strong>{formatTrolleyCode(row.no)}</strong>
+                        <span className="trolley-inventory-list-location">{recordedLabel(row.active, t)}</span>
+                        <span className="trolley-inventory-row-status" data-group={row.status}>{t(
+                          `${INVENTORY_KEY}.${row.status === 'present' ? 'seenRow' : row.status === 'review' ? 'unconfirmed' : row.status}`,
+                        )}</span>
+                        <ChevronRight className="trolley-inventory-row-arrow" size={16} aria-hidden="true" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : <p className="trolley-inventory-ready">{t(`${INVENTORY_KEY}.noMatches`)}</p>}
+            </section>
+          </div>
+        )}
+      </section>
+    </>
   );
 }
