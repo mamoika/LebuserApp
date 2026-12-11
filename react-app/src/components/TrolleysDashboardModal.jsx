@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { assignTrolleyToClient, forceReleaseTrolley, getTrolleyHistory, returnLaundryTrolley } from '../lib/laundryRpc';
 import { formatTrolleyCode, parseTrolleyCode } from '../lib/trolleyCodes';
-import { trolleyFleetStatus, trolleyInventoryFoundCount, TROLLEY_INVENTORY_LABELS } from '../lib/trolleyOccupancy';
+import { trolleyFleetStatus, trolleyInventoryFoundCount, trolleyMovementHistory, TROLLEY_INVENTORY_LABELS } from '../lib/trolleyOccupancy';
 import { operationalYmd } from '../lib/dateUtils';
 import { lockPageScroll } from '../lib/modalScrollLock';
 import './TrolleysDashboardModal.css';
@@ -112,7 +112,7 @@ export default function TrolleysDashboardModal({
     setHistoryLoading(true);
     setHistoryError('');
     getTrolleyHistory(sessionToken, selectedTrolley)
-      .then(data => { if (!cancelled) setHistory(data?.events || []); })
+      .then(data => { if (!cancelled) setHistory(trolleyMovementHistory(data?.events)); })
       .catch(error => { if (!cancelled) setHistoryError(error.message || t('wash.fleet.historyError')); })
       .finally(() => { if (!cancelled) setHistoryLoading(false); });
     return () => { cancelled = true; };
@@ -227,7 +227,7 @@ export default function TrolleysDashboardModal({
         await forceReleaseTrolley(sessionToken, selectedTrolley, pendingAction, actorName);
       }
       const data = await getTrolleyHistory(sessionToken, selectedTrolley);
-      setHistory(data?.events || []);
+      setHistory(trolleyMovementHistory(data?.events));
       await onRefresh?.();
       setPendingAction(null);
       setActionSuccess(t(`wash.fleet.actions.${pendingAction}Success`));

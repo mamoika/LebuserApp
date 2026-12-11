@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import {
+  trolleyMovementHistory,
   activePhysicalTrolleyCycles,
   buildTrolleyOccupancy,
   canUseFreeTrolley,
@@ -145,4 +146,15 @@ test('scan-based inventory without activity data never reports stale trolleys', 
   const inventory = { expected_trolley_nos: ['1'], observations: {} };
   assert.equal(trolleyInventoryScanStatus('1', inventory), 'review');
   assert.equal(trolleyInventoryScanStatus('2', inventory), 'outside');
+});
+
+test('trolley history hides inventory confirmations and keeps movement', () => {
+  const events = [
+    { id: 1, event_type: 'assigned_to_client' },
+    { id: 2, event_type: 'inventory_present' },
+    { id: 3, event_type: 'inventory_missing' },
+    { id: 4, event_type: 'returned_to_laundry' },
+  ];
+  assert.deepEqual(trolleyMovementHistory(events).map(event => event.id), [1, 4]);
+  assert.deepEqual(trolleyMovementHistory(undefined), []);
 });

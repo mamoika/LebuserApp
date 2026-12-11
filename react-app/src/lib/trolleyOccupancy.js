@@ -96,6 +96,14 @@ export function trolleyInventoryRoundStatus(trolleyNo, occupied, inventory) {
 
 // Po tylu dniach bez ruchu i bez skanu wózek trafia do „Do wyjaśnienia”.
 export const TROLLEY_STALE_DAYS = 30;
+
+// Potwierdzenia ze spisu (widziany / nie znaleziono) są widoczne tylko w
+// Inwentaryzacji — historia wózka pokazuje wyłącznie jego ruch.
+const INVENTORY_EVENT_TYPES = new Set(['inventory_present', 'inventory_missing']);
+
+export function trolleyMovementHistory(events) {
+  return (events || []).filter(event => !INVENTORY_EVENT_TYPES.has(event?.event_type));
+}
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
