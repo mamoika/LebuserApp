@@ -9,7 +9,7 @@ import DataError from './DataError';
 import { getRouteColorByIndex } from '../lib/visualSystem';
 import { buildGoogleMapsRouteSegments } from '../lib/googleMapsRoute';
 import { AlertTriangle, Eye, EyeOff, LocateFixed, Navigation } from 'lucide-react';
-import { Button, Typography } from '@holakirr/snow-ui';
+import { Button } from '@holakirr/snow-ui';
 
 const BASE_LAT = 52.7229319;
 const BASE_LNG = 15.2520164;
@@ -142,35 +142,33 @@ export default function MapView() {
 
   return (
     <div className="flex h-[calc(100vh-180px)] min-h-[420px] flex-col gap-4 max-sm:h-[calc(100dvh-150px)] max-sm:gap-3">
-      <div className="snow flex flex-col gap-3">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div className="min-w-0">
-            <Typography asChild size={32} semibold className="tracking-tight max-sm:text-24">
-              <h1>{t('pages.map.title')}</h1>
-            </Typography>
-            <Typography size={14} className="mt-0.5 block text-text-secondary">{t('pages.map.subtitle')}</Typography>
+      <div className="snow">
+        <header className="transport-page-header">
+          <div className="transport-page-toolbar flex-wrap">
+            <div className="min-w-0">
+              <h1 className="transport-page-title">{t('pages.map.title')}</h1>
+              <p className="transport-page-subtitle">{t('pages.map.subtitle')}</p>
+            </div>
+            <div className="transport-page-actions flex flex-wrap items-center gap-2">
+              <Button
+                variant="outline"
+                size="md"
+                onClick={showAllRoutes}
+                startContent={<Eye size={15} aria-hidden="true" />}
+              >
+                {t('map.showAll')}
+              </Button>
+              <Button
+                variant="outline"
+                size="md"
+                onClick={hideAllRoutes}
+                startContent={<EyeOff size={15} aria-hidden="true" />}
+              >
+                {t('map.hideAll')}
+              </Button>
+            </div>
           </div>
-          <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              size="md"
-              className="h-9 bg-background-1 inset-ring inset-ring-black-10"
-              onClick={showAllRoutes}
-              startContent={<Eye size={15} aria-hidden="true" />}
-            >
-              {t('map.showAll')}
-            </Button>
-            <Button
-              variant="outline"
-              size="md"
-              className="h-9 bg-background-1 inset-ring inset-ring-black-10"
-              onClick={hideAllRoutes}
-              startContent={<EyeOff size={15} aria-hidden="true" />}
-            >
-              {t('map.hideAll')}
-            </Button>
-          </div>
-        </div>
+        </header>
 
         {/* Filtry tras: kropka zawsze w kolorze trasy; włączona trasa ma kolorowe tło. */}
         <div className="flex flex-wrap items-center gap-2 max-sm:-mx-4 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:px-4 max-sm:[scrollbar-width:none]">
