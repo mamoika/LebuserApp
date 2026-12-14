@@ -35,6 +35,23 @@ function HistoryEvents({ label, events, dateTime, missing }) {
   );
 }
 
+function HistoryTrolleys({ direction, label, shortLabel, numbers, empty }) {
+  return (
+    <span className={`laundry-history-trolleys laundry-history-trolleys--${direction}`}>
+      <span className="sr-only">{label}</span>
+      <span className="laundry-history-trolley-label" aria-hidden="true">{shortLabel}</span>
+      {numbers.length ? (
+        <span className="laundry-history-trolley-numbers tabular-nums">
+          <span className="sr-only">{numbers.join(', ')}</span>
+          {numbers.map(number => (
+            <span className="laundry-history-trolley-number" key={number} aria-hidden="true">{number}</span>
+          ))}
+        </span>
+      ) : <span className="laundry-history-trolley-empty">{empty}</span>}
+    </span>
+  );
+}
+
 export default function LaundryHistoryView({ sessionToken, initialFrom, initialTo, scheduleByRoute, dailyServiceByClient, renderHeader }) {
   const { t } = useTranslation();
   const [filters, setFilters] = useState({ from: initialFrom, to: initialTo, client: '' });
@@ -61,6 +78,11 @@ export default function LaundryHistoryView({ sessionToken, initialFrom, initialT
     timeZone: 'Europe/Warsaw',
   });
   const weight = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
+  const arrivalLabel = t('wash.history.arrivalTrolleys');
+  const departureLabel = t('wash.history.departureTrolleys');
+  const arrivalShortLabel = t('wash.history.arrivalTrolleysShort');
+  const departureShortLabel = t('wash.history.departureTrolleysShort');
+  const missingNumbers = t('wash.history.missingTrolleyNumbers');
   const invalidRange = !filters.from || !filters.to || filters.from > filters.to;
 
   const search = event => {
@@ -140,35 +162,44 @@ export default function LaundryHistoryView({ sessionToken, initialFrom, initialT
             <section key={day.date} className="laundry-history-day">
               <h2><time className="tabular-nums" dateTime={day.date}>{formatDate(day.date, locale)}</time></h2>
               <div className="laundry-history-batches">
+                <div className="laundry-history-columns" aria-hidden="true">
+                  <span>{t('wash.history.client')}</span>
+                  <span>{arrivalLabel}</span>
+                  <span>{departureLabel}</span>
+                  <span className="laundry-history-weight-heading">{t('wash.history.weight')}</span>
+                  <span>{t('wash.history.status')}</span>
+                </div>
                 {day.batches.map(batch => (
                   <details className="laundry-history-batch" key={batch.key}>
                     <summary>
-                      <span className="laundry-history-batch-label">
+                      <span className="laundry-history-identity">
                         <span className="laundry-history-client">{batch.clientName || '—'}</span>
-                        <span className="laundry-history-trolleys">
-                          <span className="laundry-history-trolley-direction">
-                            {t('wash.history.arrivalTrolleys')}
-                            <span className="laundry-history-trolley-numbers tabular-nums">
-                              {batch.arrivalTrolleyNos.join(', ') || t('wash.history.missingTrolleyNumbers')}
-                            </span>
-                          </span>
-                          <span className="laundry-history-trolley-direction">
-                            {t('wash.history.departureTrolleys')}
-                            <span className="laundry-history-trolley-numbers tabular-nums">
-                              {batch.departureTrolleyNos.join(', ') || t(batch.collected
-                                ? 'wash.history.missingTrolleyNumbers'
-                                : 'wash.history.awaitingDeparture')}
-                            </span>
-                          </span>
+                        <span className={`laundry-history-status${batch.collected ? ' is-collected' : ''}`}>
+                          {t(batch.collected ? 'wash.history.collected' : 'wash.history.awaitingPickup')}
                         </span>
                       </span>
-                      {batch.collected && <span className="laundry-history-collected">{t('wash.history.collected')}</span>}
-                      <span className="laundry-history-weight tabular-nums">
-                        {batch.weight > 0
-                          ? t(batch.hasUnknownWeight ? 'wash.history.knownWeight' : 'wash.weightKg', { weight: weight.format(batch.weight) })
-                          : t('wash.unknownWeight')}
+                      <HistoryTrolleys
+                        direction="arrival"
+                        label={arrivalLabel}
+                        shortLabel={arrivalShortLabel}
+                        numbers={batch.arrivalTrolleyNos}
+                        empty={missingNumbers}
+                      />
+                      <HistoryTrolleys
+                        direction="departure"
+                        label={departureLabel}
+                        shortLabel={departureShortLabel}
+                        numbers={batch.departureTrolleyNos}
+                        empty={batch.collected ? missingNumbers : '—'}
+                      />
+                      <span className="laundry-history-row-end">
+                        <span className="laundry-history-weight tabular-nums">
+                          {batch.weight > 0
+                            ? t(batch.hasUnknownWeight ? 'wash.history.knownWeight' : 'wash.weightKg', { weight: weight.format(batch.weight) })
+                            : t('wash.unknownWeight')}
+                        </span>
+                        <ChevronDown className="laundry-history-chevron" size={16} aria-hidden="true" />
                       </span>
-                      <ChevronDown size={16} aria-hidden="true" />
                     </summary>
                     <dl className="laundry-history-timeline">
                       <div>

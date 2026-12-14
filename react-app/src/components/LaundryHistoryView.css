@@ -1,4 +1,5 @@
 .laundry-history {
+  container: laundry-history / inline-size;
   display: grid;
   gap: 20px;
   min-width: 0;
@@ -11,14 +12,14 @@
   min-width: 0;
 }
 
-.laundry-history-results { gap: 18px; }
+.laundry-history-results { gap: 22px; }
 .laundry-history-day { gap: 8px; }
 
 .laundry-history-day h2 {
   margin: 0;
   padding-inline: 2px;
-  color: var(--text-secondary);
-  font-size: 13px;
+  color: var(--text-primary);
+  font-size: 15px;
   font-weight: 650;
 }
 
@@ -29,77 +30,127 @@
   background: var(--bg-card);
 }
 
+.laundry-history-batches {
+  --history-columns: minmax(8.5rem, 0.9fr) repeat(2, minmax(0, 1fr)) minmax(7.5rem, 0.45fr) 7.5rem 1rem;
+  overflow: clip;
+}
+
+.laundry-history-columns + .laundry-history-batch,
 .laundry-history-batch + .laundry-history-batch {
   border-block-start: 1px solid var(--laundry-line);
 }
 
+.laundry-history-columns,
 .laundry-history-batch summary {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto 16px;
+  grid-template-columns: var(--history-columns);
   align-items: center;
-  gap: 10px;
-  min-height: 53px;
-  padding: 9px 14px;
+  column-gap: 14px;
+  padding-inline: 16px;
+}
+
+.laundry-history-columns {
+  padding-block: 9px;
+  background: var(--bg-tertiary);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.laundry-history-batch summary {
+  grid-template-areas: "client arrival departure weight status toggle";
+  min-height: 52px;
+  padding-block: 10px;
   list-style: none;
   cursor: pointer;
 }
 
 .laundry-history-batch summary::-webkit-details-marker { display: none; }
-.laundry-history-batch summary:hover { background: var(--bg-secondary); }
+.laundry-history-batch summary:hover,
+.laundry-history-batch[open] summary { background: var(--bg-tertiary); }
 .laundry-history-batch summary:focus-visible { outline-offset: -2px; }
-.laundry-history-batch summary svg { color: var(--text-tertiary); }
-.laundry-history-batch[open] summary svg { transform: rotate(180deg); }
 
-.laundry-history-batch-label {
-  display: grid;
-  min-width: 0;
+.laundry-history-chevron {
+  grid-area: toggle;
+  flex: none;
+  color: var(--text-tertiary);
+}
+
+.laundry-history-batch[open] .laundry-history-chevron { transform: rotate(180deg); }
+
+.laundry-history-identity,
+.laundry-history-row-end { display: contents; }
+
+.laundry-history-client {
+  grid-area: client;
+  color: var(--text-primary);
+  font-size: 15px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.laundry-history-trolleys { min-width: 0; }
+.laundry-history-trolleys--arrival { grid-area: arrival; }
+.laundry-history-trolleys--departure { grid-area: departure; }
+
+.laundry-history-trolley-label { display: none; }
+
+.laundry-history-trolley-numbers {
+  display: flex;
+  flex-wrap: wrap;
   gap: 4px;
 }
 
-.laundry-history-client {
+.laundry-history-trolley-number {
+  min-width: 2.1em;
+  max-width: 100%;
+  padding: 3px 6px;
+  border: 1px solid var(--laundry-line);
+  border-radius: 6px;
+  background: var(--bg-tertiary);
   color: var(--text-primary);
+  text-align: center;
+  font-size: 13px;
   font-weight: 650;
+  line-height: 1.25;
   overflow-wrap: anywhere;
 }
 
-.laundry-history-trolleys,
-.laundry-history-trolley-direction {
-  display: flex;
-  flex-wrap: wrap;
+.laundry-history-trolleys--departure .laundry-history-trolley-number {
+  border-color: var(--accent-border);
+  background: var(--accent-light);
 }
 
-.laundry-history-trolleys {
-  gap: 4px 16px;
-  color: var(--text-secondary);
-  font-size: 12px;
+.laundry-history-trolley-empty {
+  color: var(--text-tertiary);
+  font-size: 13px;
 }
 
-.laundry-history-trolley-direction {
-  min-width: 0;
-  gap: 2px 6px;
-}
-
-.laundry-history-trolley-numbers {
-  color: var(--text-primary);
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-
-.laundry-history-collected {
-  grid-column: 2;
+.laundry-history-status {
+  grid-area: status;
+  justify-self: start;
+  max-width: 100%;
   padding: 3px 8px;
   border-radius: 999px;
-  background: var(--laundry-success-bg);
-  color: var(--laundry-green);
-  font-size: 11px;
+  background: var(--accent-orange-light);
+  color: var(--accent-orange-text);
+  font-size: 12px;
   font-weight: 650;
+  white-space: nowrap;
 }
 
+.laundry-history-status.is-collected {
+  background: var(--laundry-success-bg);
+  color: var(--laundry-green);
+}
+
+.laundry-history-weight-heading { text-align: end; }
+
 .laundry-history-weight {
-  grid-column: 3;
-  color: var(--text-secondary);
+  grid-area: weight;
+  color: var(--text-primary);
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 650;
   text-align: end;
 }
 
@@ -149,22 +200,55 @@
   gap: 8px;
 }
 
-@media (max-width: 700px) {
+@container laundry-history (max-width: 740px) {
+  .laundry-history-columns { display: none; }
+  .laundry-history-columns + .laundry-history-batch { border-block-start: 0; }
+
+  .laundry-history-batch summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas: "identity end" "arrival departure";
+    align-items: start;
+    gap: 10px 12px;
+    padding: 12px;
+  }
+
+  .laundry-history-identity {
+    grid-area: identity;
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .laundry-history-row-end {
+    grid-area: end;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    min-height: 22px;
+  }
+
+  .laundry-history-client,
+  .laundry-history-status { grid-area: auto; }
+
+  .laundry-history-trolleys {
+    display: grid;
+    align-content: start;
+    align-self: stretch;
+    gap: 6px;
+    padding: 7px 8px;
+    border: 1px solid var(--laundry-line);
+    border-radius: 8px;
+  }
+
+  .laundry-history-trolley-label {
+    display: block;
+    color: var(--text-secondary);
+    font-size: 12px;
+    font-weight: 650;
+  }
+
   .laundry-history-timeline {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 460px) {
-  .laundry-history-batch summary {
-    grid-template-columns: minmax(0, 1fr) auto 16px;
-    gap: 4px 8px;
-  }
-  .laundry-history-weight { grid-column: 2; grid-row: 1; }
-  .laundry-history-batch summary svg { grid-column: 3; grid-row: 1; }
-  .laundry-history-collected {
-    grid-column: 1 / -1;
-    grid-row: 2;
-    justify-self: start;
   }
 }
