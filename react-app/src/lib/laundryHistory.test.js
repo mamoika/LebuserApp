@@ -53,4 +53,29 @@ test('keeps batches with different departures separate and preserves partial wei
   assert.equal(day.batches[0].weight, 69);
   assert.equal(day.batches[0].hasUnknownWeight, true);
   assert.equal(day.batches[1].hasUnknownWeight, false);
+  assert.deepEqual(day.batches[0].arrivalTrolleyNos, []);
+  assert.deepEqual(day.batches[0].departureTrolleyNos, []);
+});
+
+test('lists distinct arrival and departure trolleys for each batch', () => {
+  const entry = {
+    client_name: 'Hotel Green',
+    route_id: 3,
+    washed_at: '2026-12-14T08:55:00Z',
+    laundry_planned_date: '2026-12-14',
+    pick_week_key: '2026-12-14',
+    pick_day: 2,
+  };
+  const [day] = buildLaundryHistoryDays([
+    { ...entry, arrival_trolley_nos: ' 12, 2; 2 ', departure_trolley_nos: ['8', '3'] },
+    { ...entry, arrival_trolley_nos: 'LEB-#02, 4', departure_trolley_nos: ['3', '11'] },
+    { ...entry, arrival_trolley_nos: '9', departure_trolley_nos: ['7'], deleted_at: '2026-12-14T10:00:00Z' },
+    { ...entry, arrival_trolley_nos: ' 6 ', departure_trolley_nos: ['brak'], pick_day: 3 },
+  ], item => item.laundry_planned_date);
+
+  const [first, second] = day.batches;
+  assert.deepEqual(first.arrivalTrolleyNos, ['2', '4', '12']);
+  assert.deepEqual(first.departureTrolleyNos, ['3', '8', '11']);
+  assert.deepEqual(second.arrivalTrolleyNos, ['6']);
+  assert.deepEqual(second.departureTrolleyNos, []);
 });

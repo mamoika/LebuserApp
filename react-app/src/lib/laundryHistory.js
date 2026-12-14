@@ -1,5 +1,19 @@
 import { laundryBatchKey, warsawCalendarDate } from './laundryDayPlan.js';
 import { departureDateOf } from './laundryWashDates.js';
+import { parseTrolleyCode } from './trolleyCodes.js';
+
+function getTrolleyNumbers(entries, getNumbers) {
+  const numbers = new Set();
+  for (const entry of entries) {
+    for (const value of getNumbers(entry)) {
+      const number = value.trim();
+      if (number && number.toLowerCase() !== 'brak') {
+        numbers.add(parseTrolleyCode(number) || number);
+      }
+    }
+  }
+  return [...numbers].sort((a, b) => a.localeCompare(b, 'pl', { numeric: true }));
+}
 
 function getEvents(entries, getTime, getPerson) {
   const events = new Map();
@@ -39,6 +53,8 @@ export function buildLaundryHistoryDays(entries, getPlannedWashDate) {
       weight: entries.reduce((sum, entry) => sum + (Number.parseFloat(entry.weight) || 0), 0),
       hasUnknownWeight: entries.some(entry => !(Number.parseFloat(entry.weight) > 0)),
       collected: entries.every(entry => entry.picked_at || entry.picked_by || entry.done),
+      arrivalTrolleyNos: getTrolleyNumbers(entries, entry => entry.arrival_trolley_nos?.split(/[,;]/) ?? []),
+      departureTrolleyNos: getTrolleyNumbers(entries, entry => entry.departure_trolley_nos ?? []),
       washed: getEvents(entries, entry => entry.washed_at, entry => entry.washed_by),
       packed: getEvents(entries, entry => entry.laundry_packed_at || entry.laundry_ready_at, entry => entry.laundry_packed_by),
       picked: getEvents(entries, entry => entry.picked_at, entry => entry.picked_by),

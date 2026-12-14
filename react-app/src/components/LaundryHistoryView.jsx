@@ -143,7 +143,25 @@ export default function LaundryHistoryView({ sessionToken, initialFrom, initialT
                 {day.batches.map(batch => (
                   <details className="laundry-history-batch" key={batch.key}>
                     <summary>
-                      <span className="laundry-history-client">{batch.clientName || '—'}</span>
+                      <span className="laundry-history-batch-label">
+                        <span className="laundry-history-client">{batch.clientName || '—'}</span>
+                        <span className="laundry-history-trolleys">
+                          <span className="laundry-history-trolley-direction">
+                            {t('wash.history.arrivalTrolleys')}
+                            <span className="laundry-history-trolley-numbers tabular-nums">
+                              {batch.arrivalTrolleyNos.join(', ') || t('wash.history.missingTrolleyNumbers')}
+                            </span>
+                          </span>
+                          <span className="laundry-history-trolley-direction">
+                            {t('wash.history.departureTrolleys')}
+                            <span className="laundry-history-trolley-numbers tabular-nums">
+                              {batch.departureTrolleyNos.join(', ') || t(batch.collected
+                                ? 'wash.history.missingTrolleyNumbers'
+                                : 'wash.history.awaitingDeparture')}
+                            </span>
+                          </span>
+                        </span>
+                      </span>
                       {batch.collected && <span className="laundry-history-collected">{t('wash.history.collected')}</span>}
                       <span className="laundry-history-weight tabular-nums">
                         {batch.weight > 0

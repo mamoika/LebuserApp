@@ -50,9 +50,38 @@
 .laundry-history-batch summary svg { color: var(--text-tertiary); }
 .laundry-history-batch[open] summary svg { transform: rotate(180deg); }
 
+.laundry-history-batch-label {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+
 .laundry-history-client {
   color: var(--text-primary);
   font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.laundry-history-trolleys,
+.laundry-history-trolley-direction {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.laundry-history-trolleys {
+  gap: 4px 16px;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.laundry-history-trolley-direction {
+  min-width: 0;
+  gap: 2px 6px;
+}
+
+.laundry-history-trolley-numbers {
+  color: var(--text-primary);
+  font-weight: 600;
   overflow-wrap: anywhere;
 }
 
