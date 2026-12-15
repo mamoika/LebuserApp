@@ -108,13 +108,19 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
  * Status wózka w spisie opartym na skanach:
- *  present — zeskanowany w tym liczeniu (spis, pakowanie, przyjęcie),
- *  stale   — ponad TROLLEY_STALE_DAYS dni bez ruchu i bez skanu,
- *  review  — oczekiwany w pralni, jeszcze niezeskanowany,
- *  outside — według systemu poza pralnią (np. u klienta).
- * Bez danych o aktywności (baza przed migracją skanów) nie ma statusu „stale”.
+ * Stale overrides confirmation. The reset date applies to laundry scans,
+ * while activity and confirmed-missing holds are tracked independently.
  */
 export function trolleyInventoryScanStatus(trolleyNo, inventory, now = Date.now()) {
+  if (inventory.mode === 'continuous') {
+    const last = Date.parse(inventory.last_activity_at?.[trolleyNo]);
+    if (!Number.isFinite(last) || now - last >= TROLLEY_STALE_DAYS * DAY_MS) return 'stale';
+    if (inventory.packing_holds?.includes(trolleyNo)) return 'review';
+    const scan = Date.parse(inventory.last_laundry_scans?.[trolleyNo]?.scanned_at);
+    const since = inventory.confirmation_since ? Date.parse(inventory.confirmation_since) : -Infinity;
+    return scan >= since ? 'present' : 'review';
+  }
+
   if (inventory.observations?.[trolleyNo]?.status === 'present') return 'present';
   const activity = inventory.last_activity_at;
   if (activity && Object.hasOwn(activity, trolleyNo)) {
@@ -124,7 +130,10 @@ export function trolleyInventoryScanStatus(trolleyNo, inventory, now = Date.now(
   return inventory.expected_trolley_nos.includes(trolleyNo) ? 'review' : 'outside';
 }
 
-export function trolleyInventoryFoundCount(inventory) {
+export function trolleyInventoryFoundCount(inventory, now = Date.now()) {
+  if (inventory?.mode === 'continuous') {
+    return inventory.trolley_nos.filter(no => trolleyInventoryScanStatus(no, inventory, now) === 'present').length;
+  }
   return Object.values(inventory?.observations || {}).filter(observation => observation.status === 'present').length;
 }
 

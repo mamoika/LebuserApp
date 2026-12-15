@@ -900,7 +900,6 @@ export default function WashView() {
           activeTrolleyByNo={activeTrolleyByNo}
           sessionToken={sessionToken}
           canEdit={hasWashRole}
-          canCorrect={isAdmin}
           loading={workflowLoading}
           loadError={workflowError}
           historyOpen={trolleysModalOpen}
@@ -1218,7 +1217,7 @@ export default function WashView() {
             <span className="flex min-w-0 flex-1 flex-col">
               <Typography size={14} semibold>{t('wash.flowOverview.fleetTitle')}</Typography>
               <Typography size={12} className="text-text-secondary">
-                {Array.isArray(trolleyInventory?.expected_trolley_nos) && !trolleyInventory.completed_at
+                {trolleyInventory?.mode === 'continuous'
                   ? t('wash.fleet.inventory.foundCount', { count: trolleyInventoryFoundCount(trolleyInventory) })
                   : t('wash.flowOverview.fleetOccupied', { count: metrics.activeTrolleys, total: trolleyCount })}
               </Typography>

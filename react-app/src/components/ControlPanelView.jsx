@@ -536,7 +536,7 @@ export default function ControlPanelView() {
             detail={[
               t('controlPanel.today.trolleysDetail', { free: laundry.free, atClient: laundry.atClient, inLaundry: laundry.inLaundry }),
               laundry.reserved > 0 ? t('controlPanel.today.trolleysReserved', { count: laundry.reserved }) : null,
-              Array.isArray(remote.trolleyInventory?.expected_trolley_nos) && !remote.trolleyInventory.completed_at
+              remote.trolleyInventory?.mode === 'continuous'
                 ? t('wash.fleet.inventory.foundCount', { count: trolleyInventoryFoundCount(remote.trolleyInventory) }) : null,
             ].filter(Boolean).join(' · ')}
             to="/wash"

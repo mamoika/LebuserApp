@@ -148,6 +148,37 @@ test('scan-based inventory without activity data never reports stale trolleys', 
   assert.equal(trolleyInventoryScanStatus('2', inventory), 'outside');
 });
 
+test('continuous inventory uses the reset only for recent laundry scan confirmations', () => {
+  const now = Date.parse('2026-12-15T13:00:00Z');
+  const daysAgo = days => new Date(now - days * 86_400_000).toISOString();
+  const inventory = {
+    mode: 'continuous',
+    trolley_nos: ['1', '2', '3', '4', '5'],
+    confirmation_since: daysAgo(2),
+    last_laundry_scans: {
+      1: { scanned_at: daysAgo(1), source: 'packing' },
+      2: { scanned_at: daysAgo(3), source: 'inventory' },
+      3: { scanned_at: daysAgo(30), source: 'arrival' },
+      5: { scanned_at: daysAgo(1), source: 'packing' },
+    },
+    last_client_scans: { 4: { scanned_at: daysAgo(1), source: 'delivery' } },
+    last_activity_at: { 1: daysAgo(1), 2: daysAgo(3), 3: daysAgo(30), 4: daysAgo(1), 5: daysAgo(1) },
+    packing_holds: ['5'],
+  };
+  assert.deepEqual(inventory.trolley_nos.map(no => trolleyInventoryScanStatus(no, inventory, now)), [
+    'present', 'review', 'stale', 'review', 'review',
+  ]);
+  assert.equal(trolleyInventoryFoundCount(inventory, now), 1);
+  const afterReset = { ...inventory, confirmation_since: daysAgo(0) };
+  assert.equal(trolleyInventoryFoundCount(afterReset, now), 0);
+  assert.equal(trolleyInventoryScanStatus('3', afterReset, now), 'stale');
+  assert.equal(canUseFreeTrolley('3', null, afterReset), true);
+  assert.equal(canUseFreeTrolley('5', null, afterReset), false);
+  assert.equal(trolleyInventoryScanStatus('3', { ...inventory, confirmation_since: null }, now), 'stale');
+  inventory.last_laundry_scans[2] = { scanned_at: daysAgo(0), source: 'arrival' };
+  assert.equal(trolleyInventoryFoundCount(afterReset, now), 1);
+});
+
 test('trolley history hides inventory confirmations and keeps movement', () => {
   const events = [
     { id: 1, event_type: 'assigned_to_client' },

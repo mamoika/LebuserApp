@@ -59,10 +59,11 @@ test('the client picker filters by name and commits a client selection separatel
   assert.equal(german.wash.fleet.actions.searchClientPlaceholder, 'Kunden suchen…');
 });
 
-test('the fleet reset is behind administrator settings and explicit confirmation in both languages', () => {
+test('both reset operations require separate confirmations in administrator settings', () => {
   assert.match(component, /showSettings = canForceReset && !historyOnly && settingsOpen/);
   assert.match(component, /showSettings && \(\s*<TrolleyFleetSettings/);
-  assert.match(settings, /if \(busy \|\| !confirmReset\) return;[\s\S]*await resetTrolleyFleet\(sessionToken\)/);
-  assert.match(settings, /confirmReset \? \([\s\S]*onClick=\{reset\}[\s\S]*setConfirmReset\(true\)/);
+  assert.match(settings, /if \(busy \|\| confirmReset !== type\) return;[\s\S]*await resetTrolleyFleet\(sessionToken\)[\s\S]*await resetTrolleyInventoryConfirmations\(sessionToken\)/);
+  assert.match(settings, /confirming \? \([\s\S]*onClick=\{onConfirm\}[\s\S]*onClick=\{onOpen\}/);
+  assert.deepEqual(Object.keys(polish.wash.fleet.settings.inventoryReset), Object.keys(german.wash.fleet.settings.inventoryReset));
   assert.deepEqual(Object.keys(polish.wash.fleet.settings).filter(key => !key.startsWith('resetSuccess')), Object.keys(german.wash.fleet.settings).filter(key => !key.startsWith('resetSuccess')));
 });

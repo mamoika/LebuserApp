@@ -28,7 +28,18 @@ export function resetTrolleyFleet(sessionToken) {
   return callLaundryRpc('admin_reset_trolley_fleet', { p_session_token: sessionToken });
 }
 
+export function resetTrolleyInventoryConfirmations(sessionToken) {
+  return callLaundryRpc('admin_reset_trolley_inventory_confirmations', { p_session_token: sessionToken });
+}
+
 export async function getLaundryWorkflow(sessionToken) {
+  try {
+    return await callLaundryRpc('get_laundry_workflow_with_continuous_inventory', {
+      p_session_token: sessionToken,
+    });
+  } catch (error) {
+    if (!isMissingRpcError(error)) throw error;
+  }
   try {
     return await callLaundryRpc('get_laundry_workflow_with_inventory', {
       p_session_token: sessionToken,
@@ -41,25 +52,8 @@ export async function getLaundryWorkflow(sessionToken) {
   });
 }
 
-export function startTrolleyInventory(sessionToken, previousInventoryId) {
-  return callLaundryRpc('admin_start_trolley_inventory', {
-    p_session_token: sessionToken,
-    p_previous_inventory_id: previousInventoryId ?? null,
-  });
-}
-
-export function recordTrolleyInventoryObservation(sessionToken, inventoryId, trolleyNo, status) {
-  return callLaundryRpc('record_trolley_inventory_observation', {
-    p_session_token: sessionToken,
-    p_inventory_id: inventoryId,
-    p_trolley_no: trolleyNo,
-    p_status: status,
-  });
-}
-
 // Zapis skanu wózka (tylko skan ze skanera, nigdy kliknięcie). Źródło:
 // 'inventory' | 'packing' | 'arrival' (pralnia) albo 'pickup' | 'delivery' (u klienta).
-// Odpowiedź: { ok, counted } — counted = skan policzono jako „Widziany” w trwającym spisie.
 export function recordTrolleyScan(sessionToken, trolleyNo, source, clientName = null) {
   return callLaundryRpc('record_trolley_scan', {
     p_session_token: sessionToken,
@@ -71,13 +65,6 @@ export function recordTrolleyScan(sessionToken, trolleyNo, source, clientName = 
 
 export function isMissingRpcError(error) {
   return error?.code === 'PGRST202';
-}
-
-export function finishTrolleyInventory(sessionToken, inventoryId) {
-  return callLaundryRpc('finish_trolley_inventory', {
-    p_session_token: sessionToken,
-    p_inventory_id: inventoryId,
-  });
 }
 
 export function getLaundryHistory(sessionToken, { from, to, client, before }) {

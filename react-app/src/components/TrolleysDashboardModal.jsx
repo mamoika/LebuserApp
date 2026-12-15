@@ -383,6 +383,7 @@ export default function TrolleysDashboardModal({
               sessionToken={sessionToken}
               trolleyCount={trolleyCount}
               activeTrolleyByNo={activeTrolleyByNo}
+              supportsInventoryReset={inventory?.mode === 'continuous'}
               onRefresh={onRefresh}
             />
           )}
@@ -392,7 +393,7 @@ export default function TrolleysDashboardModal({
               <Link className="fleet-inventory-link" to={inventoryLink} onClick={onClose}>
                 <ClipboardCheck size={17} aria-hidden="true" />
                 <strong>{t('wash.fleet.inventory.title')}</strong>
-                {Array.isArray(inventory?.expected_trolley_nos) && <small>{t(
+                {inventory?.mode === 'continuous' && <small>{t(
                   'wash.fleet.inventory.foundCount', { count: trolleyInventoryFoundCount(inventory) },
                 )}</small>}
                 <ChevronRight size={16} aria-hidden="true" />

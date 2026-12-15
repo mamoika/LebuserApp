@@ -1,19 +1,11 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '@holakirr/snow-ui';
 import { Check, ChevronRight, Clock3, History, ScanBarcode } from 'lucide-react';
 import { useBarcodeScanner } from '../hooks/useBarcodeScanner';
 import { currentLocale } from '../lib/dateUtils';
-import {
-  finishTrolleyInventory,
-  isMissingRpcError,
-  recordTrolleyInventoryObservation,
-  recordTrolleyScan,
-  startTrolleyInventory,
-} from '../lib/laundryRpc';
+import { recordTrolleyScan } from '../lib/laundryRpc';
 import { formatTrolleyCode, parseTrolleyCode } from '../lib/trolleyCodes';
 import { notifyScan } from '../lib/scanFeedback';
-import { logTrolleyScan } from '../lib/trolleyScanLog';
 import { TROLLEY_STALE_DAYS, trolleyInventoryFoundCount, trolleyInventoryScanStatus } from '../lib/trolleyOccupancy';
 import './TrolleyInventoryView.css';
 
@@ -24,7 +16,7 @@ const FILTERS = {
   review: { label: 'review', Icon: ScanBarcode },
   stale: { label: 'issues', Icon: Clock3 },
 };
-const ROW_LABELS = { present: 'seenRow', review: 'unconfirmed', stale: 'staleRow', outside: 'outside' };
+const ROW_LABELS = { present: 'seenRow', review: 'unconfirmed', stale: 'staleRow' };
 
 function recordedLabel(active, t) {
   let label = 'inventory.noAssignment';
@@ -36,14 +28,6 @@ function recordedLabel(active, t) {
     else label = 'inUse';
   }
   return [t(`wash.fleet.${label}`), active?.client_name].filter(Boolean).join(' · ');
-}
-
-function inventoryErrorMessage(error, t) {
-  switch (error?.message) {
-    case 'trolley_inventory_changed': return t(`${INVENTORY_KEY}.changed`);
-    case 'trolley_inventory_invalid_number': return t(`${INVENTORY_KEY}.numberNotFound`);
-    default: return t(`${INVENTORY_KEY}.error`);
-  }
 }
 
 export default function TrolleyInventoryView({
@@ -59,128 +43,68 @@ export default function TrolleyInventoryView({
   renderHeader,
 }) {
   const { t } = useTranslation();
-  const [filter, setFilter] = useState('round');
+  const [filter, setFilter] = useState('all');
   const [lookup, setLookup] = useState('');
   const [selectedNo, setSelectedNo] = useState(null);
-  const [busy, setBusy] = useState(null);
+  const [scanning, setScanning] = useState(false);
   const [error, setError] = useState('');
   const [feedback, setFeedback] = useState(null);
-  const lookupRef = useRef(null);
   const pendingScansRef = useRef([]);
-  const actionRef = useRef(null);
-  // Baza bez funkcji record_trolley_scan (migracja nie uruchomiona): zapis po staremu.
-  const legacyRecordRef = useRef(false);
+  const savingScans = useRef(false);
 
-  const round = Array.isArray(inventory?.expected_trolley_nos) ? inventory : null;
-  const canRecord = Boolean(round && !round.completed_at && canEdit && !loadError);
+  const continuous = inventory?.mode === 'continuous';
+  const canRecord = continuous && canEdit && !loadError;
   const now = Date.now();
-  const rows = round?.trolley_nos.map(no => ({
+  const rows = continuous ? inventory.trolley_nos.map(no => ({
     no,
     active: activeTrolleyByNo.get(no),
-    status: trolleyInventoryScanStatus(no, round, now),
-  })) ?? [];
+    status: trolleyInventoryScanStatus(no, inventory, now),
+  })) : [];
   const selected = rows.find(row => row.no === selectedNo);
-  const foundCount = trolleyInventoryFoundCount(round);
-  const visibleRows = rows.filter(row => (
-    filter === 'all' || (filter === 'round' ? row.status !== 'outside' : row.status === filter)
-  ));
+  const foundCount = trolleyInventoryFoundCount(inventory, now);
+  const visibleRows = filter === 'all' ? rows : rows.filter(row => row.status === filter);
   const dateFormat = new Intl.DateTimeFormat(currentLocale(), {
     dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Warsaw',
   });
   const formatDate = value => dateFormat.format(new Date(value));
 
-  const focusLookup = () => requestAnimationFrame(() => lookupRef.current?.focus());
-
-  const runRoundAction = async (action) => {
-    if (actionRef.current || loadError || !canEdit) return;
-    actionRef.current = 'round';
-    setBusy('round');
-    setError('');
-    try {
-      if (action === 'start') {
-        await startTrolleyInventory(sessionToken, inventory?.id);
-        setFilter('round');
-        setSelectedNo(null);
-        setFeedback(null);
-      } else {
-        await finishTrolleyInventory(sessionToken, round.id);
-      }
-      await onRefresh();
-      if (action === 'start') focusLookup();
-    } catch (error) {
-      setError(inventoryErrorMessage(error, t));
-      if (error?.message === 'trolley_inventory_changed') await onRefresh();
-    } finally {
-      actionRef.current = null;
-      setBusy(null);
-    }
-  };
-
-  const recordScanOnServer = async next => {
-    if (!legacyRecordRef.current) {
-      try {
-        const result = await recordTrolleyScan(sessionToken, next.no, 'inventory');
-        if (!result?.counted) throw new Error('trolley_inventory_changed');
-        return;
-      } catch (error) {
-        if (!isMissingRpcError(error)) throw error;
-        legacyRecordRef.current = true;
-      }
-    }
-    await recordTrolleyInventoryObservation(sessionToken, next.inventoryId, next.no, 'present');
-  };
-
-  // Tylko skan ze skanera zapisuje obecność; kolejne skany czekają w kolejce.
   const saveScan = async no => {
-    if (!canRecord || actionRef.current === 'round') return;
-    pendingScansRef.current.push({ no, inventoryId: round.id });
+    pendingScansRef.current.push(no);
     setSelectedNo(no);
     setError('');
-    if (actionRef.current) return;
-    actionRef.current = 'observation';
-    setBusy('observation');
+    if (savingScans.current) return;
+    savingScans.current = true;
+    setScanning(true);
     try {
       while (pendingScansRef.current.length) {
         const next = pendingScansRef.current.shift();
         try {
-          await recordScanOnServer(next);
+          await recordTrolleyScan(sessionToken, next, 'inventory');
           setFeedback(next);
-          notifyScan({ kind: 'success', title: formatTrolleyCode(next.no), message: t('scanFeedback.verified') });
+          notifyScan({ kind: 'success', title: formatTrolleyCode(next), message: t('scanFeedback.verified') });
         } catch (error) {
-          const message = inventoryErrorMessage(error, t);
+          const key = error.message === 'trolley_inventory_invalid_number' ? 'numberNotFound' : 'error';
+          const message = t(`${INVENTORY_KEY}.${key}`);
           setError(message);
-          notifyScan({ kind: 'error', title: formatTrolleyCode(next.no), message });
-          if (error?.message === 'trolley_inventory_changed') pendingScansRef.current = [];
+          notifyScan({ kind: 'error', title: formatTrolleyCode(next), message });
         }
         if (!pendingScansRef.current.length) await onRefresh();
       }
     } finally {
-      actionRef.current = null;
-      setBusy(null);
+      savingScans.current = false;
+      setScanning(false);
     }
   };
 
-  const isAlreadyVerified = no => (
-    round.observations[no]?.status === 'present' && !round.observations[no].movement_since_check
-  );
-
   useBarcodeScanner({
-    enabled: canRecord && busy !== 'round' && !historyOpen,
+    enabled: canRecord && !historyOpen,
     onScan: (code, event) => {
       event.preventDefault();
       const no = parseTrolleyCode(code);
-      if (!no || !round.trolley_nos.includes(no)) {
+      if (!no || !inventory.trolley_nos.includes(no)) {
         const message = t(`${INVENTORY_KEY}.numberNotFound`);
         setError(message);
         notifyScan({ kind: 'error', title: no ? formatTrolleyCode(no) : String(code).trim(), message });
-        return;
-      }
-      if (isAlreadyVerified(no)) {
-        setSelectedNo(no);
-        setError('');
-        // Ponowny skan nie zmienia spisu, ale zapisuje się jako aktywność wózka.
-        logTrolleyScan({ sessionToken, trolleyNo: no, source: 'inventory' });
-        notifyScan({ kind: 'duplicate', title: formatTrolleyCode(no), message: t('scanFeedback.alreadyVerified') });
         return;
       }
       void saveScan(no);
@@ -191,7 +115,7 @@ export default function TrolleyInventoryView({
   const openTrolley = event => {
     event.preventDefault();
     const no = parseTrolleyCode(lookup);
-    if (!no || !round.trolley_nos.includes(no)) {
+    if (!no || !inventory.trolley_nos.includes(no)) {
       setError(t(`${INVENTORY_KEY}.numberNotFound`));
       return;
     }
@@ -200,49 +124,34 @@ export default function TrolleyInventoryView({
     setLookup('');
   };
 
-  const showRoundAction = canEdit && inventory !== undefined && !loadError;
-  const headerControls = (round || showRoundAction) && (
+  const headerControls = continuous && (
     <div className="laundry-header-controls">
-      {round && (
-        <div className="laundry-header-stat" role="status">
-          <strong>{t(`${INVENTORY_KEY}.foundCount`, { count: foundCount })}</strong>
-          <span>{t(`${INVENTORY_KEY}.${round.completed_at ? 'finishedAt' : 'startedAt'}`, {
-            date: formatDate(round.completed_at || round.started_at),
-          })}</span>
-        </div>
-      )}
-      {showRoundAction && (
-        <div className="transport-page-actions laundry-header-actions">
-          <Button
-            variant="filled"
-            size="md"
-            className="transport-page-primary"
-            disabled={Boolean(busy)}
-            onClick={() => void runRoundAction(canRecord ? 'finish' : 'start')}
-          >
-            {t(`${INVENTORY_KEY}.${canRecord ? 'finish' : round ? 'newCount' : 'start'}`)}
-          </Button>
-        </div>
-      )}
+      <div className="laundry-header-stat" role="status">
+        <strong>{t(`${INVENTORY_KEY}.foundCount`, { count: foundCount })}</strong>
+        <span>{inventory.confirmation_since
+          ? t(`${INVENTORY_KEY}.sinceReset`, { date: formatDate(inventory.confirmation_since) })
+          : t(`${INVENTORY_KEY}.continuous`)}</span>
+      </div>
     </div>
   );
 
   const detailLines = () => {
-    const observation = round.observations[selected.no];
-    const clientScan = round.last_client_scans?.[selected.no];
-    const lastActivity = round.last_activity_at?.[selected.no];
+    const laundryScan = inventory.last_laundry_scans?.[selected.no];
+    const clientScan = inventory.last_client_scans?.[selected.no];
+    const lastActivity = inventory.last_activity_at?.[selected.no];
+    const lastSeen = inventory.last_seen_at?.[selected.no];
     const lines = [];
-    if (observation?.status === 'present') {
+    if (laundryScan) {
       lines.push({
-        key: 'seen',
+        key: 'laundry-scan',
         text: [
-          t(`${INVENTORY_KEY}.seenAt`, { date: formatDate(observation.observed_at) }),
-          observation.actor_name,
-          t(`${INVENTORY_KEY}.scanSources.${observation.scan_source || 'manual'}`),
+          t(`${INVENTORY_KEY}.lastLaundryScanAt`, { date: formatDate(laundryScan.scanned_at) }),
+          laundryScan.actor_name,
+          t(`${INVENTORY_KEY}.scanSources.${laundryScan.source}`),
         ].filter(Boolean).join(' · '),
       });
-    } else if (round.last_seen_at[selected.no]) {
-      lines.push({ key: 'last-seen', text: t(`${INVENTORY_KEY}.lastSeen`, { date: formatDate(round.last_seen_at[selected.no]) }) });
+    } else if (lastSeen) {
+      lines.push({ key: 'last-seen', text: t(`${INVENTORY_KEY}.lastSeen`, { date: formatDate(lastSeen) }) });
     }
     if (clientScan) {
       lines.push({
@@ -254,6 +163,9 @@ export default function TrolleyInventoryView({
           t(`${INVENTORY_KEY}.scanSources.${clientScan.source}`),
         ].filter(Boolean).join(' · '),
       });
+    }
+    if (inventory.packing_holds?.includes(selected.no)) {
+      lines.push({ key: 'missing', warning: true, text: t(`${INVENTORY_KEY}.missingHold`) });
     }
     if (selected.status === 'stale') {
       lines.push({
@@ -271,7 +183,7 @@ export default function TrolleyInventoryView({
     <>
       {renderHeader(headerControls)}
       <section className="trolley-inventory" aria-label={t(`${INVENTORY_KEY}.pageTitle`)}>
-        {(loadError || !round) && (
+        {(loadError || !continuous) && (
           <div className="trolley-inventory-summary">
             {loadError && (
               <div className="trolley-inventory-notice" role="alert">
@@ -279,33 +191,32 @@ export default function TrolleyInventoryView({
                 <button type="button" className="trolley-inventory-button" onClick={onRefresh}>{t('common.refresh')}</button>
               </div>
             )}
-            {!round && !loadError && (
+            {!continuous && !loadError && (
               <p className="trolley-inventory-notice" role="status">
-                {t(loading ? 'common.loading' : `${INVENTORY_KEY}.${inventory === undefined ? 'setupMissing' : 'notStarted'}`)}
+                {t(loading ? 'common.loading' : `${INVENTORY_KEY}.setupMissing`)}
               </p>
             )}
-            {!round && error && <p className="trolley-inventory-error" role="alert">{error}</p>}
           </div>
         )}
 
-        {round && (
+        {continuous && (
           <div className="trolley-inventory-workspace">
             <div className="trolley-inventory-station">
               <form className="trolley-inventory-scanner" onSubmit={openTrolley}>
                 <label htmlFor="inventory-lookup">{t(`${INVENTORY_KEY}.lookup`)}</label>
                 <div>
                   <ScanBarcode size={20} aria-hidden="true" />
-                  <input id="inventory-lookup" ref={lookupRef} type="search" value={lookup} autoComplete="off"
+                  <input id="inventory-lookup" type="search" value={lookup} autoComplete="off"
                     onChange={event => setLookup(event.target.value)} />
-                  <button type="submit" className="trolley-inventory-button" disabled={!lookup.trim() || busy === 'round'}>
+                  <button type="submit" className="trolley-inventory-button" disabled={!lookup.trim()}>
                     {t(`${INVENTORY_KEY}.openTrolley`)}
                   </button>
                 </div>
                 {canRecord && <p className="trolley-inventory-hint">{t(`${INVENTORY_KEY}.scanOnlyHint`)}</p>}
-                <span role="status" className="trolley-inventory-ready" hidden={busy !== 'observation' && !feedback}>
-                  {busy === 'observation'
+                <span role="status" className="trolley-inventory-ready" hidden={!scanning && !feedback}>
+                  {scanning
                     ? t('wash.fleet.actions.saving')
-                    : feedback && t(`${INVENTORY_KEY}.verified`, { trolley: formatTrolleyCode(feedback.no) })}
+                    : feedback && t(`${INVENTORY_KEY}.verified`, { trolley: formatTrolleyCode(feedback) })}
                 </span>
                 {error && <p className="trolley-inventory-error" role="alert">{error}</p>}
               </form>
@@ -331,8 +242,9 @@ export default function TrolleyInventoryView({
             <section className="trolley-inventory-queue" aria-labelledby="inventory-queue-title">
               <header>
                 <h3 id="inventory-queue-title">{t(`${INVENTORY_KEY}.queue`)}</h3>
-                <button type="button" className="trolley-inventory-button" aria-pressed={filter === 'all'}
-                  onClick={() => setFilter(filter === 'all' ? 'round' : 'all')}>{t('wash.fleet.showAll')}</button>
+                {filter !== 'all' && (
+                  <button type="button" className="trolley-inventory-button" onClick={() => setFilter('all')}>{t('wash.fleet.showAll')}</button>
+                )}
               </header>
               <div className="trolley-inventory-filters" role="group" aria-label={t('wash.fleet.filterLabel')}>
                 {Object.entries(FILTERS).map(([key, { Icon, label }]) => (
@@ -341,7 +253,7 @@ export default function TrolleyInventoryView({
                     key={key}
                     aria-pressed={filter === key}
                     title={key === 'stale' ? t(`${INVENTORY_KEY}.staleHint`, { days: TROLLEY_STALE_DAYS }) : undefined}
-                    onClick={() => setFilter(filter === key ? 'round' : key)}
+                    onClick={() => setFilter(filter === key ? 'all' : key)}
                   >
                     <Icon size={15} aria-hidden="true" />
                     <strong>{rows.filter(row => row.status === key).length}</strong>
