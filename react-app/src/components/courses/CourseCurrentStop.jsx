@@ -112,6 +112,7 @@ export default function CourseCurrentStop({
   const canManagePickup = canManagePickupTasks(clean.pickup, user, trip);
   const canManageDelivery = canManagePickup && clean.completedPickup.length > 0;
   const canConfirmDelivery = canManageDelivery && clean.pendingDelivery.length > 0;
+  const canRegisterDirtyPickup = clean.pendingDelivery.length === 0;
   const deliveredByMe = tasksDeliveredByUser(clean.delivery, user?.name) || isTripDriver(user, trip);
   const pickupReady = clean.pendingPickup.length === 0 || clean.pendingPickup.every(() => packInfo.isReady);
 
@@ -424,7 +425,16 @@ export default function CourseCurrentStop({
                   })}
                 </div>
               )}
-              <button type="button" className="live-task-action is-secondary live-dirty-add-action" onClick={() => setAddEntryFor(stop.client_name)} disabled={busy}>
+              {!canRegisterDirtyPickup && (
+                <p id="dirty-pickup-delivery-hint" className="live-stop-complete-hint" role="status">{t('entry.dirtyPickupDeliveryPending')}</p>
+              )}
+              <button
+                type="button"
+                className="live-task-action is-secondary live-dirty-add-action"
+                onClick={() => setAddEntryFor(stop.client_name)}
+                disabled={busy || !canRegisterDirtyPickup}
+                aria-describedby={canRegisterDirtyPickup ? undefined : 'dirty-pickup-delivery-hint'}
+              >
                 <Plus size={16} aria-hidden="true" /> {dirtyToday.length > 0 ? t('course.currentStop.addAnotherDirtyPickup') : t('course.currentStop.addDirtyArrival')}
               </button>
             </div>
@@ -476,7 +486,7 @@ export default function CourseCurrentStop({
           </div>
         </CourseSheet>
       ))}
-      {addEntryFor && (
+      {addEntryFor && canRegisterDirtyPickup && (
         <AddEntryModal
           isOpen
           onClose={() => setAddEntryFor(null)}

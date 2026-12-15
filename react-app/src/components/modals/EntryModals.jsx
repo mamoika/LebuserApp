@@ -887,7 +887,12 @@ export function AddEntryModal({
       await onAdded?.({ id: newEntryId, clientName, routeId, type, weight: netWeightKg, trolleys: trolleyData.trolleys, arrival_trolley_nos: trolleyData.arrival_trolley_nos });
       onClose();
     } catch (err) {
-      toastError(err.message === 'dirty_pickup_trip_changed' ? t('entry.dirtyPickupTripChanged') : t('entry.errAdding') + ' ' + err.message);
+      switch (err.message) {
+        case 'dirty_pickup_trip_changed': toastError(t('entry.dirtyPickupTripChanged')); break;
+        case 'dirty_pickup_delivery_pending': toastError(t('entry.dirtyPickupDeliveryPending')); break;
+        case 'dirty_pickup_delivery_busy': toastError(t('entry.dirtyPickupDeliveryBusy')); break;
+        default: toastError(t('entry.errAdding') + ' ' + err.message);
+      }
     } finally {
       setLoading(false);
     }

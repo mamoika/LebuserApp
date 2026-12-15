@@ -1027,6 +1027,8 @@
     "trolleyAtClient": "{{no}} · wraca od {{client}}",
     "trolleyBusy": "{{no}} · zajęty: {{client}}",
     "dirtyPickupTripChanged": "Kurs zmienił się lub nie jest już dostępny. Odśwież widok i wybierz właściwy kurs.",
+    "dirtyPickupDeliveryPending": "Najpierw potwierdź dostawę czystego prania u tego klienta.",
+    "dirtyPickupDeliveryBusy": "Trwa zapisywanie zmian dostawy. Spróbuj ponownie za chwilę.",
     "trolleyAvailabilityError": "Nie udało się pobrać aktualnego stanu wózków. Spróbuj ponownie.",
     "trolleySelectionChanged": "Stan wybranych wózków się zmienił. Usuń z wyboru te, które są już zajęte.",
     "trolleyInvalid": "Wózek musi być z puli 1–{{max}}",

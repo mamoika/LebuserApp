@@ -44,3 +44,10 @@ test('a partially recorded delivery can be undone for the delivered entries', ()
   assert.match(stopSource, /rpcEntries\('driver_undo_deliver', entryIdsForTasks\(clean\.completedDelivery\)/);
   assert.match(stopSource, /undoLabel=\{t\('course\.currentStop\.undoDelivery'\)\}/);
 });
+
+test('the driver cannot open a dirty pickup form while the stop has pending clean deliveries', () => {
+  assert.match(stopSource, /const canRegisterDirtyPickup = clean\.pendingDelivery\.length === 0/);
+  assert.match(stopSource, /className="live-task-action is-secondary live-dirty-add-action"\s+onClick=\{\(\) => setAddEntryFor\(stop\.client_name\)\}\s+disabled=\{busy \|\| !canRegisterDirtyPickup\}/);
+  assert.match(stopSource, /addEntryFor && canRegisterDirtyPickup && \(\s*<AddEntryModal/);
+  assert.match(entryModalsSource, /case 'dirty_pickup_delivery_pending': toastError\(t\('entry\.dirtyPickupDeliveryPending'\)\)/);
+});
