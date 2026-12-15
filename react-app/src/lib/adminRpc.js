@@ -22,6 +22,10 @@ export function upsertAppSetting(sessionToken, key, value) {
   });
 }
 
+export function saveLaundryTrolleyCount(sessionToken, count) {
+  return upsertAppSetting(sessionToken, 'laundry_trolley_count', count);
+}
+
 export function upsertCostSettings(sessionToken, settings) {
   return callAdminRpc(sessionToken, 'admin_upsert_cost_settings', {
     p_settings: settings,

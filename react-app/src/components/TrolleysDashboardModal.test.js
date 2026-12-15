@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
 const component = await readFile(new URL('./TrolleysDashboardModal.jsx', import.meta.url), 'utf8');
+const settings = await readFile(new URL('./TrolleyFleetSettings.jsx', import.meta.url), 'utf8');
 const styles = await readFile(new URL('../index.css', import.meta.url), 'utf8');
 const polish = JSON.parse(await readFile(new URL('../i18n/locales/pl.json', import.meta.url), 'utf8'));
 const german = JSON.parse(await readFile(new URL('../i18n/locales/de.json', import.meta.url), 'utf8'));
@@ -56,4 +57,12 @@ test('the client picker filters by name and commits a client selection separatel
   assert.match(component, /event\.key === 'Enter' && expanded/);
   assert.equal(polish.wash.fleet.actions.searchClientPlaceholder, 'Szukaj klienta…');
   assert.equal(german.wash.fleet.actions.searchClientPlaceholder, 'Kunden suchen…');
+});
+
+test('the fleet reset is behind administrator settings and explicit confirmation in both languages', () => {
+  assert.match(component, /showSettings = canForceReset && !historyOnly && settingsOpen/);
+  assert.match(component, /showSettings && \(\s*<TrolleyFleetSettings/);
+  assert.match(settings, /if \(busy \|\| !confirmReset\) return;[\s\S]*await resetTrolleyFleet\(sessionToken\)/);
+  assert.match(settings, /confirmReset \? \([\s\S]*onClick=\{reset\}[\s\S]*setConfirmReset\(true\)/);
+  assert.deepEqual(Object.keys(polish.wash.fleet.settings).filter(key => !key.startsWith('resetSuccess')), Object.keys(german.wash.fleet.settings).filter(key => !key.startsWith('resetSuccess')));
 });

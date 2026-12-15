@@ -79,7 +79,7 @@
   background: rgb(0 0 0 / 9%);
 }
 
-.fleet-modal :is(button, select):focus-visible,
+.fleet-modal :is(button, select, .fleet-settings-count input):focus-visible,
 .fleet-search:has(input:focus-visible) {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
@@ -89,6 +89,123 @@
   display: grid;
   gap: 12px;
   padding-inline: var(--fleet-inset);
+}
+
+.fleet-controls[hidden],
+.fleet-list-scroll[hidden] {
+  display: none;
+}
+
+.fleet-header-actions,
+.fleet-settings-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.fleet-settings-toggle,
+.fleet-settings-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 13px;
+  border: 1px solid var(--fleet-line);
+  border-radius: 12px;
+  background: var(--bg-card-solid);
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.fleet-settings-toggle {
+  flex-shrink: 0;
+  color: var(--accent);
+}
+
+.fleet-settings-toggle:hover,
+.fleet-settings-button:hover:not(:disabled) {
+  filter: brightness(.96);
+}
+
+.fleet-settings-view {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  overflow: auto;
+  padding: 0 var(--fleet-inset) 20px;
+}
+
+.fleet-settings-card {
+  padding: 16px;
+  border: 1px solid var(--fleet-line);
+  border-radius: var(--fleet-radius);
+  background: var(--bg-card-solid);
+}
+
+.fleet-settings-card h3,
+.fleet-settings-count label {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 680;
+}
+
+.fleet-settings-card p,
+.fleet-settings-feedback {
+  margin: 6px 0 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.fleet-settings-count {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: 12px;
+}
+
+.fleet-settings-count label {
+  display: block;
+  margin-bottom: 6px;
+}
+
+.fleet-settings-count input {
+  width: 88px;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid var(--fleet-line);
+  border-radius: 12px;
+  background: var(--fleet-surface);
+  color: var(--text-primary);
+  font: inherit;
+}
+
+.fleet-settings-actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  margin-top: 12px;
+}
+
+.fleet-settings-button[data-variant="primary"] {
+  background: #0069d7;
+  color: #fff;
+}
+
+.fleet-settings-button[data-variant="danger"],
+.fleet-settings-feedback[role="alert"] {
+  color: #b42318;
+}
+
+.fleet-settings-button[data-variant="danger"] {
+  background: #fff0ef;
+}
+
+.fleet-settings-button:disabled {
+  opacity: .55;
+  cursor: default;
 }
 
 .fleet-inventory-link {
@@ -489,6 +606,15 @@
     font-size: 22px;
   }
 
+  .fleet-settings-toggle {
+    width: 44px;
+    padding: 0;
+  }
+
+  .fleet-settings-toggle span {
+    display: none;
+  }
+
   .fleet-filter {
     gap: 6px;
     min-height: 46px;
@@ -539,6 +665,11 @@
 
   .fleet-list-scroll {
     flex: 0 0 auto;
+    overflow: visible;
+  }
+
+  .fleet-settings-view {
+    flex-shrink: 0;
     overflow: visible;
   }
 }

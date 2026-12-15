@@ -24,6 +24,10 @@ async function callLaundryRpc(fn, args = {}) {
   return data;
 }
 
+export function resetTrolleyFleet(sessionToken) {
+  return callLaundryRpc('admin_reset_trolley_fleet', { p_session_token: sessionToken });
+}
+
 export async function getLaundryWorkflow(sessionToken) {
   try {
     return await callLaundryRpc('get_laundry_workflow_with_inventory', {

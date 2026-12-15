@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
-import { Archive, CheckCircle2, ChevronRight, ClipboardCheck, Clock3, History, MapPin, Search, ShieldAlert, Truck, WashingMachine, X } from 'lucide-react';
+import { Archive, ArrowLeft, CheckCircle2, ChevronRight, ClipboardCheck, Clock3, History, MapPin, Search, Settings, ShieldAlert, Truck, WashingMachine, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { assignTrolleyToClient, forceReleaseTrolley, getTrolleyHistory, returnLaundryTrolley } from '../lib/laundryRpc';
@@ -7,6 +7,7 @@ import { formatTrolleyCode, parseTrolleyCode } from '../lib/trolleyCodes';
 import { trolleyFleetStatus, trolleyInventoryFoundCount, trolleyMovementHistory, TROLLEY_INVENTORY_LABELS } from '../lib/trolleyOccupancy';
 import { operationalYmd } from '../lib/dateUtils';
 import { lockPageScroll } from '../lib/modalScrollLock';
+import TrolleyFleetSettings from './TrolleyFleetSettings';
 import './TrolleysDashboardModal.css';
 
 const FLEET_STATUSES = {
@@ -168,6 +169,8 @@ export default function TrolleysDashboardModal({
   const [filter, setFilter] = useState(null);
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState('number');
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const showSettings = canForceReset && !historyOnly && settingsOpen;
   const [selectedTrolley, setSelectedTrolley] = useState(initialTrolley);
   const [history, setHistory] = useState([]);
   const [historyLoading, setHistoryLoading] = useState(false);
@@ -181,6 +184,7 @@ export default function TrolleysDashboardModal({
   const historyPanelRef = useRef(null);
   const historyTriggerRef = useRef(null);
   const fleetCloseRef = useRef(null);
+  const settingsButtonRef = useRef(null);
   const fleetContentRef = useRef(null);
   const fleetListRef = useRef(null);
   const searchRef = useRef(null);
@@ -231,14 +235,17 @@ export default function TrolleysDashboardModal({
     const handleKeyDown = event => {
       if (event.key === 'Escape') {
         if (selectedTrolley) closeHistory();
-        else onClose();
+        else if (showSettings) {
+          setSettingsOpen(false);
+          settingsButtonRef.current?.focus();
+        } else onClose();
       }
       if (event.key !== 'Tab') return;
       const panel = selectedTrolley ? historyPanelRef.current : fleetContentRef.current;
-      const focusable = panel?.querySelectorAll(
+      const focusable = Array.from(panel?.querySelectorAll(
         'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
-      );
-      if (!focusable?.length) return;
+      ) ?? []).filter(element => !element.closest('[hidden]'));
+      if (!focusable.length) return;
       const first = focusable[0];
       const last = focusable[focusable.length - 1];
       if (event.shiftKey && document.activeElement === first) {
@@ -251,7 +258,7 @@ export default function TrolleysDashboardModal({
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [closeHistory, onClose, selectedTrolley]);
+  }, [closeHistory, onClose, selectedTrolley, showSettings]);
 
   const counts = { free: 0, inUse: 0, dirty: 0, atClient: 0, review: 0, conflict: 0, missing: 0 };
   const today = new Date();
@@ -349,15 +356,38 @@ export default function TrolleysDashboardModal({
         <div className="fleet-content" ref={fleetContentRef} inert={Boolean(selectedTrolley)} hidden={historyOnly}>
           <header className="fleet-header">
             <div>
-              <h2 id="fleet-title">{t('wash.fleet.title')}</h2>
+              <h2 id="fleet-title">{t(showSettings ? 'wash.fleet.settings.title' : 'wash.fleet.title')}</h2>
               <p>{t('wash.fleet.subtitle', { count: trolleyCount })}</p>
             </div>
-            <button ref={fleetCloseRef} type="button" className="fleet-icon-button fleet-close" onClick={onClose} aria-label={t('common.close')}>
-              <X size={19} aria-hidden="true" />
-            </button>
+            <div className="fleet-header-actions">
+              {canForceReset && !historyOnly && (
+                <button
+                  type="button"
+                  ref={settingsButtonRef}
+                  className="fleet-settings-toggle"
+                  aria-label={t(showSettings ? 'wash.fleet.settings.back' : 'wash.fleet.settings.open')}
+                  onClick={() => setSettingsOpen(!showSettings)}
+                >
+                  {showSettings ? <ArrowLeft size={18} aria-hidden="true" /> : <Settings size={18} aria-hidden="true" />}
+                  <span>{t(showSettings ? 'wash.fleet.settings.back' : 'wash.fleet.settings.open')}</span>
+                </button>
+              )}
+              <button ref={fleetCloseRef} type="button" className="fleet-icon-button fleet-close" onClick={onClose} aria-label={t('common.close')}>
+                <X size={19} aria-hidden="true" />
+              </button>
+            </div>
           </header>
 
-          <div className="fleet-controls">
+          {showSettings && (
+            <TrolleyFleetSettings
+              sessionToken={sessionToken}
+              trolleyCount={trolleyCount}
+              activeTrolleyByNo={activeTrolleyByNo}
+              onRefresh={onRefresh}
+            />
+          )}
+
+          <div className="fleet-controls" hidden={showSettings}>
             {inventoryLink && (
               <Link className="fleet-inventory-link" to={inventoryLink} onClick={onClose}>
                 <ClipboardCheck size={17} aria-hidden="true" />
@@ -442,7 +472,7 @@ export default function TrolleysDashboardModal({
             </div>
           </div>
 
-          <div className="fleet-list-scroll" ref={fleetListRef}>
+          <div className="fleet-list-scroll" ref={fleetListRef} hidden={showSettings}>
             {visibleTrolleys.length > 0 ? (
               <div className="fleet-list">
                 <div className="fleet-list-heading" aria-hidden="true">

@@ -8,7 +8,7 @@ import { toastError, toastSuccess } from '../lib/toast';
 import { useAuth } from '../context/AuthContext';
 import { createPasswordSetupLink } from '../lib/passwordSetupLink';
 import { VEHICLES, vehicleEndColumn } from '../lib/vehicles';
-import { archiveAdminUser, getAdminKioskDevices, getAdminUserModulePermissions, pruneUserSessions, renameAdminKioskDevice, revokeAdminKioskDevice, revokeUserSession, saveAdminUserModulePermissions, saveDriverCardSettings, updateAdminUserProfile, upsertAppSetting } from '../lib/adminRpc';
+import { archiveAdminUser, getAdminKioskDevices, getAdminUserModulePermissions, pruneUserSessions, renameAdminKioskDevice, revokeAdminKioskDevice, revokeUserSession, saveAdminUserModulePermissions, saveDriverCardSettings, saveLaundryTrolleyCount, updateAdminUserProfile } from '../lib/adminRpc';
 import { getLogsPage } from '../lib/logsRpc';
 import {
   getAdminEmployeesData,
@@ -41,7 +41,6 @@ const roleLabel = (t, role) => ({
 
 const canAssignDriverSettings = (role) => ['admin', 'driver', 'admin_viewer_driver'].includes(role);
 const SESSION_KEEP_ACTIVE = 10;
-const LAUNDRY_TROLLEY_COUNT_KEY = 'laundry_trolley_count';
 const ACCESS_LEVELS = [0, 1, 2];
 
 const todayKey = () => operationalYmd();
@@ -2262,7 +2261,7 @@ function SettingsSection() {
 
     setSaving(true);
     try {
-      await upsertAppSetting(sessionToken, LAUNDRY_TROLLEY_COUNT_KEY, nextCount);
+      await saveLaundryTrolleyCount(sessionToken, nextCount);
       setTrolleyCount(nextCount);
       setDraftCount(String(nextCount));
       toastSuccess(t('admin.trolleyCountSaved', { count: nextCount }));
