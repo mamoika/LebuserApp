@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Archive, CheckCircle2, ChevronRight, ClipboardCheck, Clock3, History, MapPin, PackageOpen, Search, ShieldAlert, Truck, WashingMachine, X } from 'lucide-react';
+import { Archive, CheckCircle2, ChevronRight, ClipboardCheck, Clock3, History, MapPin, Search, ShieldAlert, Truck, WashingMachine, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { assignTrolleyToClient, forceReleaseTrolley, getTrolleyHistory, returnLaundryTrolley } from '../lib/laundryRpc';
@@ -224,7 +224,7 @@ export default function TrolleysDashboardModal({
         }
         await returnLaundryTrolley(sessionToken, selectedActive.id, actorName);
       } else {
-        await forceReleaseTrolley(sessionToken, selectedTrolley, pendingAction, actorName);
+        await forceReleaseTrolley(sessionToken, selectedTrolley, 'force_empty', actorName);
       }
       const data = await getTrolleyHistory(sessionToken, selectedTrolley);
       setHistory(trolleyMovementHistory(data?.events));
@@ -446,6 +446,12 @@ export default function TrolleysDashboardModal({
                     })}</small>
                   )}
                   {lastSeen && <small>{t('wash.fleet.inventory.lastSeen', { date: formatDate(lastSeen) })}</small>}
+                  {canForceReset && canRecordReturn && !pendingAction && (
+                    <button type="button" className="fleet-history-action fleet-history-return is-client" onClick={() => setPendingAction('record_return')}>
+                      <MapPin size={16} aria-hidden="true" />
+                      <strong>{t('wash.fleet.actions.recordReturn')}</strong>
+                    </button>
+                  )}
                 </div>
               </div>
 
@@ -506,32 +512,20 @@ export default function TrolleysDashboardModal({
 
               {canForceReset && (
                 <footer className="fleet-history-actions">
-                  <div className="fleet-history-actions-title">{selectedActive ? <ShieldAlert size={15} aria-hidden="true" /> : <MapPin size={15} aria-hidden="true" />} {t(selectedActive ? 'wash.fleet.actions.title' : 'wash.fleet.actions.manualTitle')}</div>
+                  <div className="fleet-history-actions-title"><ShieldAlert size={15} aria-hidden="true" /> {t('wash.fleet.actions.title')}</div>
                   {!pendingAction ? (
                     <div className="fleet-history-action-buttons">
-                      {selectedActive ? (
-                        <>
-                          {canRecordReturn && (
-                            <button type="button" className="fleet-history-action is-client" onClick={() => setPendingAction('record_return')}>
-                              <MapPin size={16} aria-hidden="true" />
-                              <span><strong>{t('wash.fleet.actions.recordReturn')}</strong></span>
-                            </button>
-                          )}
-                          <button type="button" className="fleet-history-action is-loose" onClick={() => setPendingAction('make_loose')}>
-                            <PackageOpen size={16} aria-hidden="true" />
-                            <span><strong>{t('wash.fleet.actions.makeLoose')}</strong><small>{t('wash.fleet.actions.makeLooseHint')}</small></span>
-                          </button>
-                          <button type="button" className="fleet-history-action is-force" onClick={() => setPendingAction('force_empty')}>
-                            <ShieldAlert size={16} aria-hidden="true" />
-                            <span><strong>{t('wash.fleet.actions.forceEmpty')}</strong><small>{t('wash.fleet.actions.forceEmptyHint')}</small></span>
-                          </button>
-                        </>
-                      ) : (
-                        <button type="button" className="fleet-history-action is-client" onClick={() => setPendingAction('assign_client')}>
-                          <MapPin size={16} aria-hidden="true" />
-                          <span><strong>{t('wash.fleet.actions.assignClient')}</strong><small>{t('wash.fleet.actions.assignClientHint')}</small></span>
-                        </button>
-                      )}
+                      <button type="button" className="fleet-history-action is-force" onClick={() => setPendingAction('force_empty')} disabled={!selectedActive}>
+                        <ShieldAlert size={16} aria-hidden="true" />
+                        <span><strong>{t('wash.fleet.actions.forceEmpty')}</strong><small>{t('wash.fleet.actions.forceEmptyHint')}</small></span>
+                      </button>
+                      <button type="button" className="fleet-history-action is-client" onClick={() => setPendingAction('assign_client')} disabled={Boolean(selectedActive)}>
+                        <MapPin size={16} aria-hidden="true" />
+                        <span>
+                          <strong>{t('wash.fleet.actions.assignClient')}</strong>
+                          <small>{t(selectedActive ? 'wash.fleet.actions.assignClientOccupiedHint' : 'wash.fleet.actions.assignClientHint')}</small>
+                        </span>
+                      </button>
                     </div>
                   ) : (
                     <div className={`fleet-history-confirm ${pendingAction === 'assign_client' ? 'is-client' : ''}`} role="alert">

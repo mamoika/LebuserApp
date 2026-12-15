@@ -6863,19 +6863,28 @@ select.ap-input {
   cursor: pointer;
   transition: background-color 150ms ease, border-color 150ms ease, transform 100ms ease;
 }
-.fleet-history-action:hover {
+.fleet-history-action:not(:disabled):hover {
   background: var(--bg-secondary);
   border-color: rgba(15, 23, 42, 0.18);
 }
-.fleet-history-action:active { transform: scale(0.985); }
+.fleet-history-action:not(:disabled):active { transform: scale(0.985); }
 .fleet-history-action:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
-.fleet-history-action.is-loose > svg { color: var(--accent-orange); }
 .fleet-history-action.is-force > svg { color: var(--accent-red); }
 .fleet-history-action.is-client > svg { color: var(--accent); }
-.fleet-history-action-buttons > .fleet-history-action:only-child { grid-column: 1 / -1; }
+.fleet-history-action:disabled {
+  background: var(--fleet-surface);
+  cursor: not-allowed;
+}
+.fleet-history-action:disabled > svg,
+.fleet-history-action:disabled strong { color: var(--text-tertiary); }
+.fleet-history-return {
+  align-items: center;
+  min-height: 44px;
+  margin-block-start: 10px;
+}
 .fleet-history-action span,
 .fleet-history-action strong,
 .fleet-history-action small { display: block; }
