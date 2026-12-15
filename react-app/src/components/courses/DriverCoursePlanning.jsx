@@ -7,8 +7,8 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { useAppData } from '../../hooks/useAppData';
 import {
-  addDirtyPlannedStop, callExistingTripRpc, pickupPlannedClean, removeDirtyPlannedStop,
-  setPlannedCourseVehicle, skipPlannedStop, startFinalizedDriverTrip, undoPlannedCleanPickup,
+  addDirtyPlannedStop, callExistingTripRpc, courseCancellationErrorMessage, pickupPlannedClean,
+  removeDirtyPlannedStop, setPlannedCourseVehicle, skipPlannedStop, startFinalizedDriverTrip, undoPlannedCleanPickup,
 } from '../../lib/courseRpc';
 import { getDriverTripsData } from '../../lib/readRpc';
 import { laundryActionErrorMessage } from '../../lib/laundryRpc';
@@ -363,7 +363,7 @@ export default function DriverCoursePlanning({ trip, stops = [], adminMode = fal
       await onCancelled?.();
       if (!onCancelled) await onUpdated?.();
     } catch (error) {
-      toastError(error.message);
+      toastError(courseCancellationErrorMessage(error, t));
     } finally {
       setBusy(false);
     }

@@ -1946,6 +1946,8 @@
       "addDirty": "Schmutzwäsche hinzufügen",
       "cancelEmpty": "Leeren Kurs abbrechen",
       "cancelConfirm": "Kurs abbrechen? Es wurde noch nichts erledigt.",
+      "cancelHasActivity": "Dieser Kurs kann nicht abgebrochen werden, da bereits Aktionen erfasst wurden.",
+      "cancelBusy": "Änderungen an diesem Kurs werden gerade gespeichert. Versuche es gleich noch einmal.",
       "extraStops": "Zusätzliche Haltestellen",
       "otherRouteCleanTitle": "Saubere Wäsche anderer Route",
       "otherRouteCleanSubtitle": "Fertige Wäsche bei Kunden außerhalb Ihres Kurses",

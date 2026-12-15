@@ -1972,6 +1972,8 @@
       "addDirty": "Dodaj brudne pranie",
       "cancelEmpty": "Anuluj pusty kurs",
       "cancelConfirm": "Anulować kurs? Nic nie zostało jeszcze zrobione.",
+      "cancelHasActivity": "Tego kursu nie można anulować, bo zapisano już na nim czynności.",
+      "cancelBusy": "Trwa zapisywanie zmian w kursie. Spróbuj ponownie za chwilę.",
       "extraStops": "Dodatkowe przystanki",
       "otherRouteCleanTitle": "Czyste z innej trasy",
       "otherRouteCleanSubtitle": "Gotowe pranie u klientów spoza Twojego kursu",

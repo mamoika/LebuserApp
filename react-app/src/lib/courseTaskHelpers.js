@@ -322,13 +322,6 @@ export function findBlockingFromEntries(entries = [], trip) {
     .filter(Boolean))];
 }
 
-export function tripHasProgress(stops = [], userName) {
-  return stops.some(stop => (stop.tasks || []).some(task =>
-    (task.task_type === 'pickup_clean' && task.done && task.picked_by === userName)
-    || (task.task_type === 'deliver_clean' && task.delivered && task.delivered_by === userName)
-  ));
-}
-
 export function canCompleteStop(stop) {
   if (stop?.stop_kind === 'dirty_only') return true;
   const clean = splitCleanTasks(stop?.tasks || []);

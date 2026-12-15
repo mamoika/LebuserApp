@@ -5,15 +5,12 @@ import { AlertTriangle, CheckCircle2, ChevronRight, Clock3, Gauge, LoaderCircle,
 import { useAuth } from '../../context/AuthContext';
 import { useAppData } from '../../hooks/useAppData';
 import {
-  callExistingTripRpc, changeCourseVehicle, completeCourseStop, getDriverCourse,
-  getTripCourse,
-  reportCourseProblem,
+  callExistingTripRpc, changeCourseVehicle, completeCourseStop, courseCancellationErrorMessage,
+  getDriverCourse, getTripCourse, reportCourseProblem,
 } from '../../lib/courseRpc';
 import { getBlockingPickedLaundry, getDriverTripsData, getMyWorkTime } from '../../lib/readRpc';
 import { printTripWorkCard } from '../../lib/coursePrint';
-import {
-  canCompleteStop, pickedNotDeliveredStops, tripHasProgress,
-} from '../../lib/courseTaskHelpers';
+import { canCompleteStop, pickedNotDeliveredStops } from '../../lib/courseTaskHelpers';
 import { upsertCourseStop } from '../../lib/courseStopState';
 import { buildCourseStopComparator } from '../../lib/courseStopOrder';
 import { parseExtraClients, pickupDateStr, routeNamesForTrip, stopDisplayOrder, tripDateInfo, findDriverPlannedTrip } from '../../lib/tripUiHelpers';
@@ -106,6 +103,7 @@ export default function DriverCourse() {
         stops,
         employee: next.employee || null,
         workTimeReport: next.work_time_report || null,
+        canCancel: next.can_cancel === true,
       });
     } catch (error) {
       if (request === courseRequest.current) toastError(t('course.driver.loadCourseError', { message: error.message }));
@@ -150,7 +148,6 @@ export default function DriverCourse() {
     ?? orderedStops[0]
     ?? null;
   const viewStopIndex = viewStop ? orderedStops.findIndex(stop => stop.id === viewStop.id) : -1;
-  const hasProgress = useMemo(() => tripHasProgress(stops, user?.name), [stops, user?.name]);
   const pickedNotDelivered = useMemo(() => pickedNotDeliveredStops(stops, user, trip), [stops, user, trip]);
   const pickedNotDeliveredNames = useMemo(() => pickedNotDelivered.map(stop => stop.client_name).filter(Boolean), [pickedNotDelivered]);
   const canCompleteCurrent = viewStop?.status === 'pending' ? canCompleteStop(viewStop) : false;
@@ -213,6 +210,7 @@ export default function DriverCourse() {
         stops: next.stops || [],
         employee: next.employee || null,
         workTimeReport: next.work_time_report || null,
+        canCancel: next.can_cancel === true,
       });
       await refetch();
       const freshOrdered = (next.stops || []).filter(stop => stop.status !== 'skipped').sort(compareStops);
@@ -328,7 +326,8 @@ export default function DriverCourse() {
       toastSuccess(t('course.driver.cancelled'));
       await loadCourse();
     } catch (error) {
-      toastError(error.message);
+      toastError(courseCancellationErrorMessage(error, t));
+      await loadCourse();
     } finally {
       setBusy(false);
     }
@@ -608,7 +607,7 @@ export default function DriverCourse() {
       {!viewStop && (
         <button className="driver-secondary-btn" onClick={() => setAddEntryFor('')} disabled={busy}><ShoppingCart size={15} /> {t('course.driver.addDirty')}</button>
       )}
-      {!hasProgress && (
+      {data.canCancel && (
         <button className="driver-secondary-btn" onClick={cancelTrip} disabled={busy}>{t('course.driver.cancelEmpty')}</button>
       )}
       <button className="driver-secondary-btn" onClick={() => setShowHistory(true)}><Clock3 size={15} /> {t('course.driver.courseHistory')}</button>
