@@ -1074,6 +1074,7 @@
     "markWashed": "🫧 Oznacz jako wyprane",
     "edit": "Edytuj",
     "confirmDeleteShort": "Na pewno?",
+    "deleteTrolleyBusy": "Trwa zapisywanie zmian wózka. Spróbuj usunąć wpis ponownie za chwilę.",
     "delete": "Usuń",
     "noWeight": "bez wagi",
     "logDoneDetails": "{{count}} wpisy, {{weight}}",

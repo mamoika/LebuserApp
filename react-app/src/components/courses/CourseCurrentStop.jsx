@@ -229,7 +229,7 @@ export default function CourseCurrentStop({
       toastSuccess(t('course.currentStop.deleteDone'));
       await onReload();
     } catch (error) {
-      toastError(error.message);
+      toastError(error.code === '55P03' ? t('entry.deleteTrolleyBusy') : error.message);
     } finally {
       setBusy(false);
     }

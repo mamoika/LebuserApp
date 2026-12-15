@@ -1062,6 +1062,7 @@
     "markWashed": "🫧 Als gewaschen markieren",
     "edit": "Bearbeiten",
     "confirmDeleteShort": "Sicher?",
+    "deleteTrolleyBusy": "Änderungen am Wagen werden gerade gespeichert. Versuche gleich noch einmal, den Eintrag zu löschen.",
     "delete": "Löschen",
     "noWeight": "ohne Gewicht",
     "logDoneDetails": "{{count}} Einträge, {{weight}}",

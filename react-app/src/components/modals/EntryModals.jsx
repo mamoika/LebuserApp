@@ -1406,7 +1406,7 @@ export function ViewEditEntryModal({ isOpen, onClose, entry, relatedEntries = []
       onDeleted();
       onClose();
     } catch (err) {
-      toastError(t('entry.errGeneric') + ' ' + err.message);
+      toastError(err.code === '55P03' ? t('entry.deleteTrolleyBusy') : t('entry.errGeneric') + ' ' + err.message);
       setLoading(false);
     }
     };
