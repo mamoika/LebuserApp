@@ -1974,7 +1974,7 @@
       "returnToPlanning": "Wróć do planowania",
       "returnPlanConfirm": "Wrócić do planowania? Załadunek zostanie zachowany. Po poprawieniu planu rozpocznij przejazd ponownie.",
       "returnPlanChanged": "Ten kurs zmienił się. Odśwież ekran i spróbuj ponownie.",
-      "returnPlanHasActivity": "Do planowania można wrócić przed pierwszą dostawą, odbiorem brudnego prania, zakończeniem lub oznaczeniem przystanku jako niedostępnego oraz przed zmianą auta lub kierowcy.",
+      "returnPlanHasActivity": "Do planowania można wrócić po cofnięciu dostaw, jeśli nie zapisano odbioru brudnego prania, obsługi przystanku ani zmiany auta lub kierowcy.",
       "returnPlanError": "Nie udało się wrócić do planowania: {{message}}",
       "cancelEmpty": "Anuluj pusty kurs",
       "cancelConfirm": "Anulować kurs? Nic nie zostało jeszcze zrobione.",

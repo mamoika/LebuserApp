@@ -1948,7 +1948,7 @@
       "returnToPlanning": "Zurück zur Planung",
       "returnPlanConfirm": "Zur Planung zurückkehren? Die Beladung bleibt erhalten. Starte die Fahrt erneut, sobald der Plan korrigiert ist.",
       "returnPlanChanged": "Dieser Kurs wurde geändert. Lade die Ansicht neu und versuche es erneut.",
-      "returnPlanHasActivity": "Die Rückkehr zur Planung ist möglich, solange keine Lieferung oder Schmutzwäscheabholung erfasst, kein Stopp abgeschlossen oder als nicht erreichbar markiert und weder Fahrzeug noch Fahrer gewechselt wurde.",
+      "returnPlanHasActivity": "Nach dem Rückgängigmachen der Lieferungen kannst du zur Planung zurückkehren, wenn keine Schmutzwäscheabholung, kein bearbeiteter Stopp und kein Fahrzeug- oder Fahrerwechsel erfasst wurde.",
       "returnPlanError": "Rückkehr zur Planung fehlgeschlagen: {{message}}",
       "cancelEmpty": "Leeren Kurs abbrechen",
       "cancelConfirm": "Kurs abbrechen? Es wurde noch nichts erledigt.",
