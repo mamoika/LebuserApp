@@ -3,7 +3,17 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
 const source = readFileSync(new URL('./DriverCoursePlanning.jsx', import.meta.url), 'utf8');
+const pickupSheet = readFileSync(new URL('./sheets/PlannedPickupSheet.jsx', import.meta.url), 'utf8');
 const styles = readFileSync(new URL('../mockups/mockups.css', import.meta.url), 'utf8');
+
+test('planning opens one pickup dialog and confirms the three parts of the trolley selection together', () => {
+  assert.match(source, /onClick=\{\(\) => onPickup\(group\)\}/);
+  assert.doesNotMatch(source, /course\.planning\.pickup(?:WithTrolley|LeaveTrolley)/);
+  assert.match(source, /<PlannedPickupSheet[\s\S]*?onConfirm=\{pickupClean\}/);
+  assert.match(pickupSheet, /checked=\{!left\.includes\(cycle\.id\)\}/);
+  assert.match(pickupSheet, /canUseFreeTrolley\(no, occupied\.get\(no\), workflow\.trolley_inventory\)/);
+  assert.match(pickupSheet, /onConfirm\(\{ packedCycleIds: packedTrolleys\.map\(cycle => cycle\.id\), leftCycleIds: left, addedTrolleyNos: added \}\)/);
+});
 
 test('an automatically scheduled stop can be removed during planning', () => {
   assert.match(

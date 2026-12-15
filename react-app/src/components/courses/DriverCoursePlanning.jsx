@@ -21,6 +21,7 @@ import { routeBadgeStyle } from '../../lib/visualSystem';
 import { toastError, toastSuccess } from '../../lib/toast';
 import { activeTripsByVehicle, courseVehicleErrorMessage, VEHICLES, VEHICLE_LABELS } from '../../lib/vehicles';
 import { RouteChip, mapsUrlForStop } from './CourseUiBits';
+import PlannedPickupSheet from './sheets/PlannedPickupSheet';
 import '../mockups/mockups.css';
 
 function formatPackedAt(value, language) {
@@ -74,20 +75,11 @@ function ReadyCleanCard({ group, busy, readOnly, language, onPickup, onUndo, t }
         </div>
       )}
 
-      {!readOnly && group.pendingIds.length > 0 && (group.hasPhysicalTrolley ? (
-        <div className="live-load-actions">
-          <button type="button" className="live-start-claim-btn" onClick={() => onPickup(group, false)} disabled={busy}>
-            {t('course.planning.pickupWithTrolley')}
-          </button>
-          <button type="button" className="live-planning-skip-btn" onClick={() => onPickup(group, true)} disabled={busy}>
-            {t('course.planning.pickupLeaveTrolley')}
-          </button>
-        </div>
-      ) : (
-        <button type="button" className="live-start-claim-btn" onClick={() => onPickup(group, true)} disabled={busy}>
+      {!readOnly && group.pendingIds.length > 0 && (
+        <button type="button" className="live-start-claim-btn" onClick={() => onPickup(group)} disabled={busy}>
           {t('course.planning.pickup')}
         </button>
-      ))}
+      )}
     </article>
   );
 }
@@ -97,6 +89,7 @@ export default function DriverCoursePlanning({ trip, stops = [], adminMode = fal
   const { sessionToken } = useAuth();
   const { entries, clients, allRoutes, refetch } = useAppData();
   const [busy, setBusy] = useState(false);
+  const [pickupPrompt, setPickupPrompt] = useState(null);
   const [otherReadyOpen, setOtherReadyOpen] = useState(false);
   const [liveTrips, setLiveTrips] = useState([]);
   const selectedVehicle = trip?.car?.trim().toLowerCase() || '';
@@ -211,30 +204,26 @@ export default function DriverCoursePlanning({ trip, stops = [], adminMode = fal
     await Promise.all([onUpdated?.(), refetch?.()]);
   };
 
-  const pickupClean = async (group, leaveTrolley, addOtherRoute = false) => {
-    if (!group.pendingIds.length) return;
+  const pickupClean = async selection => {
+    if (busy || readOnly || !pickupPrompt) return;
+    const { group, addOtherRoute } = pickupPrompt;
     try {
       setBusy(true);
-      if (adminMode) {
-        await callExistingTripRpc('admin_pickup_planned_clean', sessionToken, {
-          p_trip_id: trip.id,
-          p_ids: group.pendingIds,
-          p_leave_trolley: leaveTrolley,
-          p_include_client: addOtherRoute ? group.client_name : null,
-        });
-      } else {
-        await pickupPlannedClean(
-          sessionToken,
-          trip.id,
-          group.pendingIds,
-          leaveTrolley,
-          addOtherRoute ? group.client_name : null,
-        );
-      }
+      await pickupPlannedClean(sessionToken, trip.id, group.pendingIds, selection, {
+        adminMode,
+        includeClient: addOtherRoute ? group.client_name : null,
+      });
+      setPickupPrompt(null);
       toastSuccess(t('course.planning.pickupSuccess', { name: group.client_name }));
       await reload();
     } catch (error) {
-      toastError(error.message);
+      if (error.message === 'delivery_trolley_state_changed') {
+        toastError(t('course.planning.pickupTrolleysChanged'));
+      } else if (error.message === 'pickup_trolley_unavailable') {
+        toastError(t('entry.trolleySelectionChanged'));
+      } else {
+        toastError(t('course.planning.pickupError'));
+      }
     } finally {
       setBusy(false);
     }
@@ -493,7 +482,7 @@ export default function DriverCoursePlanning({ trip, stops = [], adminMode = fal
                 busy={busy}
                 readOnly={readOnly}
                 language={i18n.language}
-                onPickup={(item, leave) => pickupClean(item, leave, false)}
+                onPickup={item => setPickupPrompt({ group: item, addOtherRoute: false })}
                 onUndo={undoPickup}
                 t={t}
               />
@@ -635,7 +624,7 @@ export default function DriverCoursePlanning({ trip, stops = [], adminMode = fal
                 busy={busy}
                 readOnly={readOnly}
                   language={i18n.language}
-                  onPickup={(item, leave) => pickupClean(item, leave, item.loadedIds.length === 0)}
+                  onPickup={item => setPickupPrompt({ group: item, addOtherRoute: item.loadedIds.length === 0 })}
                   onUndo={undoPickup}
                   t={t}
                 />
@@ -644,6 +633,16 @@ export default function DriverCoursePlanning({ trip, stops = [], adminMode = fal
           </div>
         )}
       </div>
+
+      {!readOnly && pickupPrompt && (
+        <PlannedPickupSheet
+          group={pickupPrompt.group}
+          sessionToken={sessionToken}
+          busy={busy}
+          onClose={() => setPickupPrompt(null)}
+          onConfirm={pickupClean}
+        />
+      )}
 
       {!readOnly && (
         <div className="live-planning-footer">

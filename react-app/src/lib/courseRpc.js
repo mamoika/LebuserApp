@@ -84,12 +84,15 @@ export const removeTripExtraClient = (sessionToken, tripId, clientName) => callC
   { p_trip_id: tripId, p_client_name: clientName }
 );
 
-export const pickupPlannedClean = (sessionToken, tripId, entryIds, leaveTrolley, includeClient = null) => callCourseRpc(
-  'driver_pickup_planned_clean', sessionToken,
+export const pickupPlannedClean = (sessionToken, tripId, entryIds, selection, { adminMode, includeClient }) => callCourseRpc(
+  'pickup_planned_clean_with_trolleys', sessionToken,
   {
     p_trip_id: tripId,
     p_ids: entryIds,
-    p_leave_trolley: leaveTrolley,
+    p_packed_cycle_ids: selection.packedCycleIds,
+    p_left_cycle_ids: selection.leftCycleIds,
+    p_added_trolley_nos: selection.addedTrolleyNos,
+    p_admin_mode: adminMode,
     p_include_client: includeClient,
   }
 );
