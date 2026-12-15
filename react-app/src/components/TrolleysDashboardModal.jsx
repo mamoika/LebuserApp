@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Archive, CheckCircle2, ChevronRight, ClipboardCheck, Clock3, History, MapPin, Search, ShieldAlert, Truck, WashingMachine, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
@@ -31,6 +31,111 @@ function fleetStatusDetails(status, active) {
 
 function normalizeSearch(value = '') {
   return value.trim().toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replaceAll('ł', 'l').replaceAll('ß', 'ss');
+}
+
+function TrolleyClientPicker({ clients, selectedClientId, onSelect, disabled, t }) {
+  const fieldId = useId();
+  const listId = `${fieldId}-clients`;
+  const listRef = useRef(null);
+  const [query, setQuery] = useState('');
+  const [showMatches, setShowMatches] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(-1);
+  const selectedClient = clients.find(client => client.id === selectedClientId);
+  const search = normalizeSearch(query);
+  const matches = clients.filter(client => normalizeSearch(client.name).includes(search));
+  const expanded = !disabled && showMatches && matches.length > 0;
+  const activeClient = expanded ? matches[activeIndex] : null;
+
+  useEffect(() => {
+    if (activeClient) listRef.current?.children[activeIndex]?.scrollIntoView({ block: 'nearest' });
+  }, [activeClient, activeIndex]);
+
+  const chooseClient = client => {
+    onSelect(client.id);
+    setQuery('');
+    setShowMatches(false);
+    setActiveIndex(-1);
+  };
+
+  const handleKeyDown = event => {
+    if (event.nativeEvent.isComposing) return;
+    if (event.key === 'Escape' && showMatches) {
+      event.preventDefault();
+      event.stopPropagation();
+      setShowMatches(false);
+      setActiveIndex(-1);
+    } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      if (!matches.length) return;
+      event.preventDefault();
+      setShowMatches(true);
+      const direction = event.key === 'ArrowDown' ? 1 : -1;
+      const index = activeIndex < 0 && direction < 0 ? 0 : activeIndex;
+      setActiveIndex((index + direction + matches.length) % matches.length);
+    } else if (event.key === 'Enter' && expanded) {
+      const client = activeClient ?? (matches.length === 1 ? matches[0] : null);
+      if (!client) return;
+      event.preventDefault();
+      chooseClient(client);
+    }
+  };
+
+  return (
+    <div className="fleet-history-client-field">
+      <label id={`${fieldId}-label`} htmlFor={fieldId}>{t('wash.fleet.actions.clientLabel')}</label>
+      <div className="fleet-history-client-input">
+        <Search size={16} aria-hidden="true" />
+        <input
+          id={fieldId}
+          type="text"
+          role="combobox"
+          aria-autocomplete="list"
+          aria-expanded={expanded}
+          aria-controls={expanded ? listId : undefined}
+          aria-activedescendant={activeClient ? `${listId}-${activeIndex}` : undefined}
+          placeholder={t('wash.fleet.actions.searchClientPlaceholder')}
+          value={selectedClient?.name ?? query}
+          disabled={disabled}
+          autoComplete="off"
+          autoFocus
+          onFocus={event => {
+            setShowMatches(true);
+            if (selectedClient) event.currentTarget.select();
+          }}
+          onClick={() => setShowMatches(true)}
+          onBlur={() => {
+            setShowMatches(false);
+            setActiveIndex(-1);
+          }}
+          onChange={event => {
+            onSelect('');
+            setQuery(event.target.value);
+            setShowMatches(true);
+            setActiveIndex(-1);
+          }}
+          onKeyDown={handleKeyDown}
+        />
+      </div>
+      {expanded && (
+        <ul className="fleet-history-client-results" id={listId} ref={listRef} role="listbox" aria-labelledby={`${fieldId}-label`}>
+          {matches.map((client, index) => (
+            <li
+              key={client.id}
+              id={`${listId}-${index}`}
+              role="option"
+              aria-selected={client.id === (activeClient?.id ?? selectedClientId)}
+              onMouseDown={event => event.preventDefault()}
+              onClick={() => chooseClient(client)}
+            >
+              {client.name}
+            </li>
+          ))}
+        </ul>
+      )}
+      {!disabled && showMatches && matches.length === 0 && (
+        <span className="fleet-history-client-empty" role="status">{t('wash.fleet.actions.clientSearchEmpty')}</span>
+      )}
+    </div>
+  );
 }
 
 function daysSince(value, today = new Date()) {
@@ -528,19 +633,19 @@ export default function TrolleysDashboardModal({
                       </button>
                     </div>
                   ) : (
-                    <div className={`fleet-history-confirm ${pendingAction === 'assign_client' ? 'is-client' : ''}`} role="alert">
+                    <div className={`fleet-history-confirm ${pendingAction === 'assign_client' ? 'is-client' : ''}`} role={pendingAction === 'assign_client' ? undefined : 'alert'}>
                       <strong>{t(`wash.fleet.actions.${pendingAction}ConfirmTitle`)}</strong>
                       <p>{t(`wash.fleet.actions.${pendingAction}ConfirmBody`, { trolley: formatTrolleyCode(selectedTrolley) })}</p>
                       {pendingAction === 'assign_client' && (
-                        <label className="fleet-history-client-field">
-                          <span>{t('wash.fleet.actions.clientLabel')}</span>
-                          <select value={selectedClientId} onChange={event => setSelectedClientId(event.target.value)} disabled={actionBusy} autoFocus>
-                            <option value="">{t('wash.fleet.actions.clientPlaceholder')}</option>
-                            {activeClients.map(client => <option key={client.id} value={client.id}>{client.name}</option>)}
-                          </select>
-                        </label>
+                        <TrolleyClientPicker
+                          clients={activeClients}
+                          selectedClientId={selectedClientId}
+                          onSelect={setSelectedClientId}
+                          disabled={actionBusy}
+                          t={t}
+                        />
                       )}
-                      {actionError && <div className="ap-error">{actionError}</div>}
+                      {actionError && <div className="ap-error" role={pendingAction === 'assign_client' ? 'alert' : undefined}>{actionError}</div>}
                       <div>
                         <button type="button" className="btn-secondary" onClick={() => { setPendingAction(null); setSelectedClientId(''); setActionError(''); }} disabled={actionBusy}>{t('common.cancel')}</button>
                         <button type="button" className={['assign_client', 'record_return'].includes(pendingAction) ? 'btn-primary' : 'btn-danger'} onClick={handleCorrection} disabled={actionBusy || (pendingAction === 'assign_client' && !selectedClientId)}>{actionBusy ? t('wash.fleet.actions.saving') : t(pendingAction === 'assign_client' ? 'wash.fleet.actions.assignConfirm' : 'wash.fleet.actions.confirm')}</button>

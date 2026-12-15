@@ -40,9 +40,20 @@ test('emergency correction offers only force empty and manual assignment', () =>
 test('admins can manually assign a free trolley to an active client', () => {
   assert.match(component, /assignTrolleyToClient/);
   assert.match(component, /setPendingAction\('assign_client'\)\} disabled=\{Boolean\(selectedActive\)\}/);
-  assert.match(component, /activeClients\.map/);
+  assert.match(component, /<TrolleyClientPicker\s+clients=\{activeClients\}/);
   assert.match(component, /pendingAction === 'assign_client' && !selectedClientId/);
   assert.equal(polish.wash.fleet.actions.assignClient, 'Przypisz do klienta');
   assert.equal(german.wash.fleet.actions.assignClient, 'Kunden zuordnen');
   assert.equal(polish.wash.fleet.actions.clientLabel, 'Klient');
+});
+
+test('the client picker filters by name and commits a client selection separately from typing', () => {
+  assert.match(component, /clients\.filter\(client => normalizeSearch\(client\.name\)\.includes\(search\)\)/);
+  assert.match(component, /role="combobox"[\s\S]*?aria-activedescendant=/);
+  assert.match(component, /onSelect\(''\);\s*setQuery\(event\.target\.value\)/);
+  assert.match(component, /onSelect\(client\.id\)/);
+  assert.match(component, /event\.key === 'ArrowDown' \|\| event\.key === 'ArrowUp'/);
+  assert.match(component, /event\.key === 'Enter' && expanded/);
+  assert.equal(polish.wash.fleet.actions.searchClientPlaceholder, 'Szukaj klienta…');
+  assert.equal(german.wash.fleet.actions.searchClientPlaceholder, 'Kunden suchen…');
 });
