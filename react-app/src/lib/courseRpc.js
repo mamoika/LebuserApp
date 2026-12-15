@@ -54,6 +54,10 @@ export const changeCourseVehicle = (sessionToken, tripId, car, endKm = null) => 
 
 export const callExistingTripRpc = (fn, sessionToken, args = {}) => callCourseRpc(fn, sessionToken, args);
 
+export const returnDriverTripToPlanning = (sessionToken, tripId) => callCourseRpc(
+  'driver_return_trip_to_planning', sessionToken, { p_trip_id: tripId },
+);
+
 export function courseCancellationErrorMessage(error, t) {
   switch (error.message) {
     case 'course_cancel_has_activity': return t('course.driver.cancelHasActivity');

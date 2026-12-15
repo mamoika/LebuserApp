@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AlertTriangle, CheckCircle2, ChevronRight, Clock3, Gauge, LoaderCircle, Printer, ShoppingCart, UserCheck,
+import { AlertTriangle, CheckCircle2, ChevronRight, Clock3, Gauge, LoaderCircle, Printer, RotateCcw, ShoppingCart, UserCheck,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useAppData } from '../../hooks/useAppData';
 import {
   callExistingTripRpc, changeCourseVehicle, completeCourseStop, courseCancellationErrorMessage,
-  getDriverCourse, getTripCourse, reportCourseProblem,
+  getDriverCourse, getTripCourse, reportCourseProblem, returnDriverTripToPlanning,
 } from '../../lib/courseRpc';
 import { getBlockingPickedLaundry, getDriverTripsData, getMyWorkTime } from '../../lib/readRpc';
 import { printTripWorkCard } from '../../lib/coursePrint';
@@ -39,6 +39,7 @@ export default function DriverCourse() {
   const [data, setData] = useState({ trip: null, stops: [], employee: null });
   const [loading, setLoading] = useState(true);
   const courseRequest = useRef(0);
+  const reopenedPlanId = useRef(null);
   const [busy, setBusy] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
   const [problemOpen, setProblemOpen] = useState(false);
@@ -87,13 +88,17 @@ export default function DriverCourse() {
       let stops = next.stops || [];
 
       if (trip?.status !== 'active' && trip?.status !== 'handover') {
-        const planned = findDriverPlannedTrip(trips, user?.id, user?.name);
-        if (planned?.id) {
-          const plannedCourse = await getTripCourse(sessionToken, planned.id);
-          if (plannedCourse.trip?.status === 'planned') {
-            trip = plannedCourse.trip;
-            stops = plannedCourse.stops || [];
-          }
+        const preferredId = reopenedPlanId.current;
+        let plannedCourse = preferredId && (trip?.id === preferredId
+          ? next
+          : await getTripCourse(sessionToken, preferredId).catch(() => null));
+        if (plannedCourse?.trip?.status !== 'planned') {
+          const planned = findDriverPlannedTrip(trips, user?.id, user?.name);
+          if (planned?.id) plannedCourse = await getTripCourse(sessionToken, planned.id);
+        }
+        if (plannedCourse?.trip?.status === 'planned') {
+          trip = plannedCourse.trip;
+          stops = plannedCourse.stops || [];
         }
       }
 
@@ -333,6 +338,28 @@ export default function DriverCourse() {
     }
   };
 
+  const returnToPlanning = async () => {
+    if (!window.confirm(t('course.driver.returnPlanConfirm'))) return;
+    try {
+      setBusy(true);
+      const next = await returnDriverTripToPlanning(sessionToken, trip.id);
+      courseRequest.current += 1;
+      reopenedPlanId.current = trip.id;
+      setChooseOtherRoute(false);
+      setViewStopId(null);
+      setData(current => ({ ...current, trip: next.trip, stops: next.stops || [], canCancel: false }));
+    } catch (error) {
+      switch (error.message) {
+        case 'course_return_plan_changed': toastError(t('course.driver.returnPlanChanged')); break;
+        case 'course_return_plan_has_activity': toastError(t('course.driver.returnPlanHasActivity')); break;
+        case 'course_return_plan_busy': toastError(t('course.driver.cancelBusy')); break;
+        default: toastError(t('course.driver.returnPlanError', { message: error.message }));
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const openFinish = async () => {
     if (pickedNotDeliveredNames.length > 0) {
       toastError(t('course.driver.blockingLaundry', { names: pickedNotDeliveredNames.join(', ') }));
@@ -463,6 +490,7 @@ export default function DriverCourse() {
     return (
       <DriverCourseStart
         onStarted={async () => {
+          reopenedPlanId.current = null;
           setChooseOtherRoute(false);
           await loadCourse();
         }}
@@ -481,7 +509,10 @@ export default function DriverCourse() {
           ...current,
           stops: upsertCourseStop(current.stops, stop),
         }))}
-        onSwitchRoute={() => setChooseOtherRoute(true)}
+        onSwitchRoute={() => {
+          reopenedPlanId.current = null;
+          setChooseOtherRoute(true);
+        }}
       />
     );
   }
@@ -606,6 +637,11 @@ export default function DriverCourse() {
 
       {!viewStop && (
         <button className="driver-secondary-btn" onClick={() => setAddEntryFor('')} disabled={busy}><ShoppingCart size={15} /> {t('course.driver.addDirty')}</button>
+      )}
+      {trip.status === 'active' && (
+        <button type="button" className="driver-secondary-btn" onClick={returnToPlanning} disabled={busy}>
+          <RotateCcw size={15} aria-hidden="true" /> {t('course.driver.returnToPlanning')}
+        </button>
       )}
       {data.canCancel && (
         <button className="driver-secondary-btn" onClick={cancelTrip} disabled={busy}>{t('course.driver.cancelEmpty')}</button>
