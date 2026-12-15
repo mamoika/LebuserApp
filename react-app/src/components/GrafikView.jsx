@@ -917,6 +917,7 @@ export default function GrafikView({ historyOpen = false, onHistoryClose = () =>
     absent: employees.filter(e => isAbsent(getValue(e, d))).length,
     hours: employees.reduce((sum, e) => sum + parseHours(getValue(e, d)), 0),
   })), [days, employees, getValue]);
+  const monthlyTotalHours = footerStats.reduce((sum, { hours }) => sum + hours, 0);
 
   const handleSelectCell = useCallback((empIdx, day) => {
     setSelectedCell({ empIdx, day });
@@ -1493,10 +1494,12 @@ export default function GrafikView({ historyOpen = false, onHistoryClose = () =>
               },
               { label: t('grafik.totalHours'), labelColor: '#248A3D', nameBg: '#f2f2f7', cellBgBase: '#f2f2f7', cellBgWe: '#e8e8ed', cellBgToday: '#e7f8ec', color: '#248A3D',
                 cellFontSize: '9.5px',
+                monthlyTotal: formatTotalHours(monthlyTotalHours) || 0,
                 fn: (d) => formatTotalHours(footerStats[d - 1].hours)
               }
-            ].map(({ label, labelColor, nameBg, cellBgBase, cellBgWe, cellBgToday, color, cellFontSize = '11px', fn }) => {
+            ].map(({ label, labelColor, nameBg, cellBgBase, cellBgWe, cellBgToday, color, cellFontSize = '11px', monthlyTotal, fn }) => {
               const sumFn = fn || ((d) => footerStats[d - 1].present);
+              const summaryStyle = { background: nameBg, borderTop: '1px solid rgba(0,0,0,0.06)' };
               return (
                 <tr key={label} style={{ height: '32px' }}>
                   <td className="grafik-footer-name" style={{ position: 'sticky', left: 0, zIndex: 3, background: nameBg, color: labelColor, fontWeight: 700, fontSize: '11px', padding: '0 8px 0 14px', borderRight: '1px solid rgba(255,255,255,0.08)', boxShadow: '2px 0 6px -2px rgba(0,0,0,0.06)', borderTop: '1px solid rgba(0,0,0,0.08)', letterSpacing: '0.01em' }}>
@@ -1512,7 +1515,25 @@ export default function GrafikView({ historyOpen = false, onHistoryClose = () =>
                       </td>
                     );
                   })}
-                  <td colSpan={7} style={{ background: nameBg, borderTop: '1px solid rgba(0,0,0,0.06)', borderLeft: '2px solid rgba(0,0,0,0.12)' }} />
+                  {monthlyTotal === undefined ? (
+                    <td colSpan={7} style={{ ...summaryStyle, borderLeft: '2px solid rgba(0,0,0,0.12)' }} />
+                  ) : (
+                    <>
+                      <td className="grafik-summary-td" style={{
+                        ...stickySummaryStyle(0, nameBg),
+                        ...summaryStyle,
+                        borderLeft: '2px solid rgba(0,0,0,0.12)',
+                        color,
+                        fontSize: '11px',
+                        fontWeight: 700,
+                        textAlign: 'center',
+                        whiteSpace: 'nowrap',
+                      }}>
+                        {monthlyTotal}
+                      </td>
+                      <td colSpan={6} style={summaryStyle} />
+                    </>
+                  )}
                 </tr>
               );
             })}
