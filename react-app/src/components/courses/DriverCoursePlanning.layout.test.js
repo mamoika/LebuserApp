@@ -10,7 +10,8 @@ test('planning opens one pickup dialog and confirms the three parts of the troll
   assert.match(source, /onClick=\{\(\) => onPickup\(group\)\}/);
   assert.doesNotMatch(source, /course\.planning\.pickup(?:WithTrolley|LeaveTrolley)/);
   assert.match(source, /<PlannedPickupSheet[\s\S]*?onConfirm=\{pickupClean\}/);
-  assert.match(pickupSheet, /checked=\{!left\.includes\(cycle\.id\)\}/);
+  assert.match(pickupSheet, /const taking = !left\.includes\(cycle\.id\)/);
+  assert.match(pickupSheet, /checked=\{taking\}/);
   assert.match(pickupSheet, /canUseFreeTrolley\(no, occupied\.get\(no\), workflow\.trolley_inventory\)/);
   assert.match(pickupSheet, /onConfirm\(\{ packedCycleIds: packedTrolleys\.map\(cycle => cycle\.id\), leftCycleIds: left, addedTrolleyNos: added \}\)/);
 });
