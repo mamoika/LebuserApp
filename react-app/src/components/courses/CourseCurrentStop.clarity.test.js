@@ -31,3 +31,16 @@ test('course entry editing uses the route permission and closes directly on canc
   assert.match(entryModalsSource, /const showEditForm = canEdit && \(editing \|\| initiallyEditing\)/);
   assert.match(entryModalsSource, /const cancelEdit = \(\) => \{\s*if \(initiallyEditing\) onClose\(\)/);
 });
+
+test('opening a delivery waits for confirmation even for a load without trolleys', () => {
+  assert.match(stopSource, /className="live-task-action tone-delivery"\s+onClick=\{\(\) => setDeliverOpen\(true\)\}/);
+  assert.match(stopSource, /deliverOpen && \(hasDeliveryTrolleys \? \([\s\S]*?<DeliverPromptSheet[\s\S]*?<CourseSheet titleId="confirm-clean-delivery-title"/);
+  assert.match(stopSource, /onClick=\{confirmDelivery\} disabled=\{busy \|\| !canConfirmDelivery\}/);
+  assert.match(stopSource, /const confirmDelivery = async \(\) => \{\s*if \(busy \|\| !canConfirmDelivery\) return;\s*setDeliverOpen\(false\);\s*await rpcEntries\('driver_deliver_entries'/);
+});
+
+test('a partially recorded delivery can be undone for the delivered entries', () => {
+  assert.match(stopSource, /onUndo=\{clean\.completedDelivery\.length > 0 \? undoDeliver : null\}/);
+  assert.match(stopSource, /rpcEntries\('driver_undo_deliver', entryIdsForTasks\(clean\.completedDelivery\)/);
+  assert.match(stopSource, /undoLabel=\{t\('course\.currentStop\.undoDelivery'\)\}/);
+});

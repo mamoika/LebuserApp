@@ -12,6 +12,7 @@ import {
 import { formatKg, stopDisplayOrder, tripDateInfo } from '../../lib/tripUiHelpers';
 import { toastError, toastSuccess } from '../../lib/toast';
 import { AddEntryModal, ViewEditEntryModal } from '../modals/EntryModals';
+import CourseSheet from './CourseSheet';
 import { mapsUrlForStop, stopHasNavLocation } from './CourseUiBits';
 import DeliverPromptSheet from './sheets/DeliverPromptSheet';
 import PartialPickupSheet from './sheets/PartialPickupSheet';
@@ -110,6 +111,7 @@ export default function CourseCurrentStop({
   const deliveryOwner = clean.delivery.map(task => task.delivered_by).find(Boolean) || t('course.currentStop.otherDriver');
   const canManagePickup = canManagePickupTasks(clean.pickup, user, trip);
   const canManageDelivery = canManagePickup && clean.completedPickup.length > 0;
+  const canConfirmDelivery = canManageDelivery && clean.pendingDelivery.length > 0;
   const deliveredByMe = tasksDeliveredByUser(clean.delivery, user?.name) || isTripDriver(user, trip);
   const pickupReady = clean.pendingPickup.length === 0 || clean.pendingPickup.every(() => packInfo.isReady);
 
@@ -195,12 +197,13 @@ export default function CourseCurrentStop({
       toastError(t('course.currentStop.undoDeliverOnly', { name: deliveryOwner }));
       return;
     }
-    await rpcEntries('driver_undo_deliver', entryIdsForTasks(clean.delivery), t('course.currentStop.undoDeliverDone'), { action: 'undone', details: 'cofnięto dostawę' });
+    await rpcEntries('driver_undo_deliver', entryIdsForTasks(clean.completedDelivery), t('course.currentStop.undoDeliverDone'), { action: 'undone', details: 'cofnięto dostawę' });
   };
 
-  const deliverLaundry = () => {
-    if (hasDeliveryTrolleys) setDeliverOpen(true);
-    else rpcEntries('driver_deliver_entries', entryIdsForTasks(clean.pendingDelivery), t('course.currentStop.deliverDone'), { action: 'delivered', details: 'dostawa do klienta' });
+  const confirmDelivery = async () => {
+    if (busy || !canConfirmDelivery) return;
+    setDeliverOpen(false);
+    await rpcEntries('driver_deliver_entries', entryIdsForTasks(clean.pendingDelivery), t('course.currentStop.deliverDone'), { action: 'delivered', details: 'dostawa do klienta' });
   };
 
   const saveClientNote = async value => {
@@ -345,17 +348,18 @@ export default function CourseCurrentStop({
               status={deliveryDone ? t('course.currentStop.statusDone') : t('course.currentStop.statusPending')}
               statusTone={deliveryDone ? 'done' : 'active'}
               doneMeta={deliveryDone ? `✓ ${fmtTime(deliveryAt)}` : null}
-              onUndo={deliveryDone ? undoDeliver : null}
-              undoDisabled={!deliveredByMe}
+              onUndo={clean.completedDelivery.length > 0 ? undoDeliver : null}
+              undoDisabled={busy || !deliveredByMe}
               undoHint={t('course.currentStop.deliverBy', { name: deliveryOwner })}
-              undoLabel={t('course.currentStop.undo')}
+              undoLabel={t('course.currentStop.undoDelivery')}
             >
               {!deliveryDone && (
                 <button
                   type="button"
                   className="live-task-action tone-delivery"
-                  onClick={deliverLaundry}
-                  disabled={busy || !clean.completedPickup.length || !canManageDelivery}
+                  onClick={() => setDeliverOpen(true)}
+                  aria-haspopup="dialog"
+                  disabled={busy || !canConfirmDelivery}
                 >
                   <Truck size={17} aria-hidden="true" /> {hasDeliveryTrolleys ? t('course.currentStop.deliverWithTrolleys') : t('course.currentStop.deliverClean')}
                 </button>
@@ -461,9 +465,17 @@ export default function CourseCurrentStop({
       {partialOpen && (
         <PartialPickupSheet stop={stop} sessionToken={sessionToken} contextDate={trip.trip_date} onClose={() => setPartialOpen(false)} onDone={onReload} />
       )}
-      {deliverOpen && (
+      {deliverOpen && (hasDeliveryTrolleys ? (
         <DeliverPromptSheet stop={stop} pendingDelivery={clean.pendingDelivery} sessionToken={sessionToken} onClose={() => setDeliverOpen(false)} onDone={onReload} />
-      )}
+      ) : (
+        <CourseSheet titleId="confirm-clean-delivery-title" title={t('course.currentStop.deliverySection')} onClose={() => setDeliverOpen(false)} busy={busy}>
+          <p className="live-sheet-copy">{t('course.currentStop.confirmDeliveryTo', { name: stop.client_name })}</p>
+          <div className="ap-btn-group">
+            <button type="button" className="ap-btn ap-btn-secondary" onClick={() => setDeliverOpen(false)} disabled={busy}>{t('common.cancel')}</button>
+            <button type="button" className="ap-btn ap-btn-primary" onClick={confirmDelivery} disabled={busy || !canConfirmDelivery}>{t('course.sheets.delivery.confirm')}</button>
+          </div>
+        </CourseSheet>
+      ))}
       {addEntryFor && (
         <AddEntryModal
           isOpen

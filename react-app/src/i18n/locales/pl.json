@@ -2377,6 +2377,8 @@
       "noEntries": "Brak powiązanych wpisów w harmonogramie.",
       "undoPickupDone": "Cofnięto odbiór z pralni",
       "undoDeliverDone": "Cofnięto dostawę",
+      "undoDelivery": "Cofnij dostawę",
+      "confirmDeliveryTo": "Czy czyste pranie zostało dostarczone do klienta {{name}}?",
       "deliverDone": "Dostawa zapisana",
       "pickupDone": "Odebrano czyste pranie z pralni",
       "undoDeliverBeforePickup": "Najpierw cofnij dostawę",

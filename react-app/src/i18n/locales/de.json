@@ -2351,6 +2351,8 @@
       "noEntries": "Keine verknüpften Einträge im Plan.",
       "undoPickupDone": "Abholung aus Wäscherei rückgängig gemacht",
       "undoDeliverDone": "Lieferung rückgängig gemacht",
+      "undoDelivery": "Lieferung rückgängig machen",
+      "confirmDeliveryTo": "Wurde die saubere Wäsche an {{name}} geliefert?",
       "deliverDone": "Lieferung gespeichert",
       "pickupDone": "Saubere Wäsche aus Wäscherei abgeholt",
       "undoDeliverBeforePickup": "Zuerst Lieferung zurücknehmen",
