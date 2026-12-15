@@ -1492,9 +1492,10 @@ export default function GrafikView({ historyOpen = false, onHistoryClose = () =>
                 fn: (d) => footerStats[d - 1].absent
               },
               { label: t('grafik.totalHours'), labelColor: '#248A3D', nameBg: '#f2f2f7', cellBgBase: '#f2f2f7', cellBgWe: '#e8e8ed', cellBgToday: '#e7f8ec', color: '#248A3D',
+                cellFontSize: '9.5px',
                 fn: (d) => formatTotalHours(footerStats[d - 1].hours)
               }
-            ].map(({ label, labelColor, nameBg, cellBgBase, cellBgWe, cellBgToday, color, fn }) => {
+            ].map(({ label, labelColor, nameBg, cellBgBase, cellBgWe, cellBgToday, color, cellFontSize = '11px', fn }) => {
               const sumFn = fn || ((d) => footerStats[d - 1].present);
               return (
                 <tr key={label} style={{ height: '32px' }}>
@@ -1506,7 +1507,7 @@ export default function GrafikView({ historyOpen = false, onHistoryClose = () =>
                     const cnt = sumFn(d);
                     const bg = isToday ? cellBgToday : isWe ? cellBgWe : cellBgBase;
                     return (
-                      <td className="grafik-day-cell" key={d} style={{ textAlign: 'center', fontWeight: 700, fontSize: '11px', background: bg, color, borderTop: '1px solid rgba(0,0,0,0.08)', borderRight: '1px solid rgba(0,0,0,0.04)', fontVariantNumeric: 'tabular-nums' }}>
+                      <td className="grafik-day-cell" key={d} style={{ textAlign: 'center', fontWeight: 700, fontSize: cellFontSize, background: bg, color, borderTop: '1px solid rgba(0,0,0,0.08)', borderRight: '1px solid rgba(0,0,0,0.04)', fontVariantNumeric: 'tabular-nums' }}>
                         {cnt || ''}
                       </td>
                     );
