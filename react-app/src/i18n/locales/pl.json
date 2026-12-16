@@ -2302,23 +2302,7 @@
         "leaveAtClient": "Zostaje u klienta",
         "oldTrolleys": "Wózki zostawione wcześniej u tego klienta",
         "takeTrolley": "Zabieram wózek {{number}}",
-        "emptyTrolleys": "Dodatkowy pusty wózek dla hotelu",
-        "addTrolley": "Dodaj wózek",
-        "pickerTitle": "Wybierz pusty wózek",
-        "pickerHint": "Wybierz jeden lub kilka wolnych wózków dla hotelu.",
-        "confirmSelection": "Zatwierdź wybór",
-        "confirmCount": "Zatwierdź wybrane ({{count}})",
-        "selectedBadge": "Wybrane: {{count}}",
-        "freeCount": "Wolne: {{count}}",
-        "searchPlaceholder": "Szukaj numeru wózka…",
-        "clearSearch": "Wyczyść wyszukiwanie",
-        "noSearchResults": "Brak wózków pasujących do filtru",
-        "selectedEmptyTrolleys": "Wybrane dodatkowe wózki",
-        "removeEmptyTrolley": "Usuń pusty wózek {{number}} z wyboru",
-        "chooseFreeTrolley": "Wybierz wolny wózek…",
-        "toggleEmptyTrolley": "Wybierz pusty wózek {{number}}",
-        "noFreeTrolleys": "Brak wolnych wózków do wyboru",
-        "emptyTrolleysHint": "Pusty wózek zostanie zapisany osobno i nie zmieni kilogramów dostawy.",
+        "scanAssignedTrolleys": "Przy dostawie skanuj wózki z listy.",
         "checkingTrolleys": "Sprawdzanie wózków…",
         "confirm": "Potwierdź dostawę"
       },
@@ -3247,7 +3231,6 @@
     "removed": "Usunięto wózek z listy",
     "verified": "Obecność zapisana",
     "alreadyVerified": "Obecność była już zapisana",
-    "addedEmpty": "Dodano pusty wózek",
     "alreadyDelivering": "Ten wózek właśnie dostarczasz"
   }
 }

@@ -2276,23 +2276,7 @@
         "leaveAtClient": "Bleibt beim Kunden",
         "oldTrolleys": "Früher bei diesem Kunden gelassene Wagen",
         "takeTrolley": "Wagen {{number}} mitnehmen",
-        "emptyTrolleys": "Zusätzlicher leerer Wagen für das Hotel",
-        "addTrolley": "Wagen hinzufügen",
-        "pickerTitle": "Leeren Wagen auswählen",
-        "pickerHint": "Einen oder mehrere freie Wagen für das Hotel auswählen.",
-        "confirmSelection": "Auswahl bestätigen",
-        "confirmCount": "Auswahl bestätigen ({{count}})",
-        "selectedBadge": "Ausgewählt: {{count}}",
-        "freeCount": "Frei: {{count}}",
-        "searchPlaceholder": "Wagennummer suchen…",
-        "clearSearch": "Suche zurücksetzen",
-        "noSearchResults": "Keine passenden Wagen gefunden",
-        "selectedEmptyTrolleys": "Ausgewählte zusätzliche Wagen",
-        "removeEmptyTrolley": "Leeren Wagen {{number}} aus der Auswahl entfernen",
-        "chooseFreeTrolley": "Freien Wagen auswählen…",
-        "toggleEmptyTrolley": "Leeren Wagen {{number}} auswählen",
-        "noFreeTrolleys": "Keine freien Wagen verfügbar",
-        "emptyTrolleysHint": "Der leere Wagen wird separat gespeichert und verändert das Liefergewicht nicht.",
+        "scanAssignedTrolleys": "Scanne bei der Lieferung die Wagen auf der Liste.",
         "checkingTrolleys": "Wagen werden geprüft…",
         "confirm": "Lieferung bestätigen"
       },
@@ -3217,7 +3201,6 @@
     "removed": "Wagen aus der Liste entfernt",
     "verified": "Anwesenheit gespeichert",
     "alreadyVerified": "Anwesenheit war bereits gespeichert",
-    "addedEmpty": "Leerer Wagen hinzugefügt",
     "alreadyDelivering": "Diesen Wagen lieferst du gerade aus"
   }
 }
