@@ -482,6 +482,8 @@
       "departureTrolleys": "Wagen bei Ausgabe",
       "arrivalTrolleysShort": "Annahme",
       "departureTrolleysShort": "Ausgabe",
+      "sameTrolley": "Gleicher Wagen",
+      "differentTrolley": "Anderer Wagen",
       "missingTrolleyNumbers": "Keine Nummern",
       "awaitingPickup": "Abholung offen",
       "planned": "Geplanter Waschtermin",

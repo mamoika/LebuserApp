@@ -35,16 +35,32 @@ function HistoryEvents({ label, events, dateTime, missing }) {
   );
 }
 
-function HistoryTrolleys({ direction, label, shortLabel, numbers, empty }) {
+function HistoryTrolleys({ direction, label, shortLabel, numbers, arrivalNumbers, empty }) {
+  const { t } = useTranslation();
+  const chips = numbers.map(number => {
+    const matchesArrival = arrivalNumbers?.includes(number);
+    const description = matchesArrival === undefined ? null
+      : t(matchesArrival ? 'wash.history.sameTrolley' : 'wash.history.differentTrolley');
+    return { number, matchesArrival, description };
+  });
+
   return (
     <span className={`laundry-history-trolleys laundry-history-trolleys--${direction}`}>
       <span className="sr-only">{label}</span>
       <span className="laundry-history-trolley-label" aria-hidden="true">{shortLabel}</span>
       {numbers.length ? (
         <span className="laundry-history-trolley-numbers tabular-nums">
-          <span className="sr-only">{numbers.join(', ')}</span>
-          {numbers.map(number => (
-            <span className="laundry-history-trolley-number" key={number} aria-hidden="true">{number}</span>
+          <span className="sr-only">{chips.map(({ number, description }) => description ? `${number} · ${description}` : number).join(', ')}</span>
+          {chips.map(({ number, matchesArrival, description }) => (
+            <span
+              className="laundry-history-trolley-number"
+              data-matches-arrival={matchesArrival}
+              key={number}
+              title={description || undefined}
+              aria-hidden="true"
+            >
+              {number}
+            </span>
           ))}
         </span>
       ) : <span className="laundry-history-trolley-empty">{empty}</span>}
@@ -84,6 +100,7 @@ export default function LaundryHistoryView({ sessionToken, initialFrom, initialT
   const departureShortLabel = t('wash.history.departureTrolleysShort');
   const missingNumbers = t('wash.history.missingTrolleyNumbers');
   const invalidRange = !filters.from || !filters.to || filters.from > filters.to;
+  const hasDepartureNumbers = days.some(day => day.batches.some(batch => batch.departureTrolleyNos.length > 0));
 
   const search = event => {
     event.preventDefault();
@@ -146,6 +163,12 @@ export default function LaundryHistoryView({ sessionToken, initialFrom, initialT
     <>
       {renderHeader(searchControls)}
       <section className="laundry-history" aria-label={t('wash.history.title')}>
+        {hasDepartureNumbers && (
+          <div className="laundry-history-trolley-legend">
+            <span><i data-matches-arrival="true" aria-hidden="true" />{t('wash.history.sameTrolley')}</span>
+            <span><i data-matches-arrival="false" aria-hidden="true" />{t('wash.history.differentTrolley')}</span>
+          </div>
+        )}
         <div className="laundry-history-results" aria-busy={!current}>
           {!current && <p className="laundry-history-notice" role="status">{t('wash.history.loading')}</p>}
           {current?.error && (
@@ -190,6 +213,7 @@ export default function LaundryHistoryView({ sessionToken, initialFrom, initialT
                         label={departureLabel}
                         shortLabel={departureShortLabel}
                         numbers={batch.departureTrolleyNos}
+                        arrivalNumbers={batch.arrivalTrolleyNos}
                         empty={batch.collected ? missingNumbers : '—'}
                       />
                       <span className="laundry-history-row-end">

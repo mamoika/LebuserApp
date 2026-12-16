@@ -482,6 +482,8 @@
       "departureTrolleys": "Wózki przy wydaniu",
       "arrivalTrolleysShort": "Przyjęcie",
       "departureTrolleysShort": "Wydanie",
+      "sameTrolley": "Ten sam wózek",
+      "differentTrolley": "Inny wózek",
       "missingTrolleyNumbers": "Brak numerów",
       "awaitingPickup": "Do wydania",
       "planned": "Termin prania",

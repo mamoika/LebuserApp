@@ -116,9 +116,36 @@
   overflow-wrap: anywhere;
 }
 
-.laundry-history-trolleys--departure .laundry-history-trolley-number {
+.laundry-history [data-matches-arrival="false"] {
   border-color: var(--accent-border);
   background: var(--accent-light);
+}
+
+.laundry-history [data-matches-arrival="true"] {
+  border-color: color-mix(in srgb, var(--laundry-green) 32%, transparent);
+  background: var(--laundry-success-bg);
+}
+
+.laundry-history-trolley-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  padding-inline: 2px;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.laundry-history-trolley-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.laundry-history-trolley-legend i {
+  width: 12px;
+  height: 12px;
+  border: 1px solid;
+  border-radius: 4px;
 }
 
 .laundry-history-trolley-empty {
