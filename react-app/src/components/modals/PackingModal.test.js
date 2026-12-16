@@ -34,9 +34,9 @@ test('ArrivalTrolleyPicker uses createPortal to prevent modal clipping and inclu
 });
 
 test('ready loose laundry can be repacked independently of arrival trolley edits', () => {
-  assert.match(washView, /canRepackLoose = canAddEmptyTrolleys && group\.looseCycleIds\.length > 0/);
+  assert.match(washView, /canRepackLoose = canAddTrolleys && group\.looseCycleIds\.length > 0/);
   assert.match(washView, /repackLooseLaundry\(sessionToken, packingGroup\.looseCycleIds, trolleyNos\)/);
-  assert.match(packingModal, /trolleySelectionOnly = addingEmptyTrolleys \|\| repackingLoose/);
+  assert.match(packingModal, /trolleySelectionOnly = addingTrolleys \|\| repackingLoose/);
   assert.match(entryModals, /trolleyLabelKey=\{isLaundryEditor \? 'entry\.arrivalTrolleys'/);
   assert.match(entryModals, /no === 'brak' \? t\('wash\.packing\.loose'\)/);
 
@@ -64,11 +64,19 @@ test('packing translations are complete in Polish and German simultaneously', ()
     'finishPacking',
     'finishHint',
     'batchWeight',
-    'emptyTrolleysHint',
+    'appendTrolleysHint',
   ];
 
   for (const key of keys) {
     assert.ok(pl.wash.packing[key], `Missing pl.json key: wash.packing.${key}`);
     assert.ok(de.wash.packing[key], `Missing de.json key: wash.packing.${key}`);
   }
+});
+
+test('adding a trolley appends its number to the ready batch', () => {
+  assert.match(washView, /const entryIds = addingTrolleys \? group\.readyIds : group\.washedIds/);
+  assert.match(washView, /saveLaundryTrolleys\(sessionToken, entryIds, trolleyNos, finish, addingTrolleys\)/);
+  assert.match(packingModal, /'wash\.actions\.addTrolleys'/);
+  assert.equal(pl.wash.actions.addTrolleys, 'Dodaj wózki');
+  assert.equal(de.wash.actions.addTrolleys, 'Wagen hinzufügen');
 });

@@ -22,7 +22,7 @@ import ArrivalTrolleyPicker from './ArrivalTrolleyPicker';
 export default function PackingModal({
   group,
   onClose,
-  addingEmptyTrolleys = false,
+  addingTrolleys = false,
   repackingLoose = false,
   onPackMulti,
   onFinishPacking,
@@ -41,8 +41,8 @@ export default function PackingModal({
   const [isPacking, setIsPacking] = useState(false);
   const [packMode, setPackMode] = useState('trolley'); // 'trolley' | 'none'
   const [trolleyPickerOpen, setTrolleyPickerOpen] = useState(false);
-  const trolleySelectionOnly = addingEmptyTrolleys || repackingLoose;
-  const actionKey = repackingLoose ? 'wash.actions.repackLoose' : 'wash.actions.addEmptyTrolleys';
+  const trolleySelectionOnly = addingTrolleys || repackingLoose;
+  const actionKey = repackingLoose ? 'wash.actions.repackLoose' : 'wash.actions.addTrolleys';
 
   // Barcode scanner — dodaje zeskanowany wózek do bieżącej partii
   useBarcodeScanner({
@@ -197,8 +197,8 @@ export default function PackingModal({
                     ? t('wash.packing.batchWeight', { weight: group.kg })
                     : t('wash.packing.noWeightRequired', { client: group.clientName })}
                 </div>
-                {addingEmptyTrolleys && (
-                  <div className="laundry-work-state">{t('wash.packing.emptyTrolleysHint')}</div>
+                {addingTrolleys && (
+                  <div className="laundry-work-state">{t('wash.packing.appendTrolleysHint')}</div>
                 )}
               </div>
             </div>
@@ -472,7 +472,7 @@ export default function PackingModal({
                   fontWeight: 500,
                 }}>
                   <ShoppingCart size={16} />
-                  <span>{t('wash.packing.batchEmpty')}</span>
+                  <span>{t(addingTrolleys ? 'wash.validation.noTrolleys' : 'wash.packing.batchEmpty')}</span>
                 </div>
               )}
             </div>

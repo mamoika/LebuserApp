@@ -373,7 +373,7 @@ export default function WashView() {
   const trolleyInventory = workflow?.trolley_inventory;
   const [busyKey, setBusyKey] = useState('');
   const [packingGroup, setPackingGroup] = useState(null);
-  const addingEmptyTrolleys = packingGroup?.packingMode === 'empty';
+  const addingTrolleys = packingGroup?.packingMode === 'append';
   const repackingLoose = packingGroup?.packingMode === 'repack';
   const [trolleysModalOpen, setTrolleysModalOpen] = useState(false);
   const [historyTrolley, setHistoryTrolley] = useState(null);
@@ -692,9 +692,10 @@ export default function WashView() {
         await repackLooseLaundry(sessionToken, packingGroup.looseCycleIds, trolleyNos);
         toastSuccess(t('wash.messages.looseLaundryRepacked', { client: group.clientName }));
       } else {
-        await saveLaundryTrolleys(sessionToken, addingEmptyTrolleys ? group.readyIds : group.washedIds, trolleyNos, finish, addingEmptyTrolleys);
-        const messageKey = addingEmptyTrolleys
-          ? 'wash.messages.emptyTrolleysAdded'
+        const entryIds = addingTrolleys ? group.readyIds : group.washedIds;
+        await saveLaundryTrolleys(sessionToken, entryIds, trolleyNos, finish, addingTrolleys);
+        const messageKey = addingTrolleys
+          ? 'wash.messages.trolleysAddedToBatch'
           : finish ? 'wash.messages.packingFinished' : 'wash.messages.packingSavedInProgress';
         toastSuccess(t(messageKey, { client: group.clientName, count: trolleyNos.length }));
       }
@@ -958,8 +959,8 @@ export default function WashView() {
             const canMarkWashed = hasWashRole && group.pendingIds.length > 0 && !group.hasInTransitLaundry;
             const canUnmarkWashed = hasWashRole && !groupIssuedToDriver && group.readyIds.length === 0 && group.entries.some(entry => entry.washed);
             const canPack = hasPackRole && !group.hasInTransitLaundry && isPackCandidate(group);
-            const canAddEmptyTrolleys = hasPackRole && group.stage === 'ready' && !groupIssuedToDriver && !group.hasInTransitLaundry;
-            const canRepackLoose = canAddEmptyTrolleys && group.looseCycleIds.length > 0;
+            const canAddTrolleys = hasPackRole && group.stage === 'ready' && !groupIssuedToDriver && !group.hasInTransitLaundry;
+            const canRepackLoose = canAddTrolleys && group.looseCycleIds.length > 0;
             const busyWashed = busyKey === `washed:${group.key}`;
             const busyUnwashed = busyKey === `unwashed:${group.key}`;
             const busyPack = busyKey === `pack:${group.key}`;
@@ -1108,7 +1109,7 @@ export default function WashView() {
                     {/* modal={false}: bez blokady przewijania — tryb modalny zmieniał
                         style <body> (overflow, margines za pasek przewijania)
                         i strona robiła się szersza po otwarciu menu. */}
-                    {(hasCorrections || canAddEmptyTrolleys) && (
+                    {(hasCorrections || canAddTrolleys) && (
                       <DropdownMenu modal={false}>
                         <DropdownMenuTrigger asChild>
                           <Button
@@ -1122,13 +1123,13 @@ export default function WashView() {
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" collisionPadding={12}>
-                          {canAddEmptyTrolleys && (
+                          {canAddTrolleys && (
                             <DropdownMenuItem
                               disabled={busyPack}
-                              onSelect={() => setPackingGroup({ ...group, packingMode: 'empty' })}
+                              onSelect={() => setPackingGroup({ ...group, packingMode: 'append' })}
                             >
                               <Plus size={14} aria-hidden="true" />
-                              {t('wash.actions.addEmptyTrolleys')}
+                              {t('wash.actions.addTrolleys')}
                             </DropdownMenuItem>
                           )}
                           {canUnmarkWashed && (
@@ -1234,7 +1235,7 @@ export default function WashView() {
         <PackingModal
           group={laundryGroups.find(g => g.key === packingGroup.key) || packingGroup}
           onClose={() => setPackingGroup(null)}
-          addingEmptyTrolleys={addingEmptyTrolleys}
+          addingTrolleys={addingTrolleys}
           repackingLoose={repackingLoose}
           onPackMulti={handlePackMulti}
           onFinishPacking={handleFinishPacking}
