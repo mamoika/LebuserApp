@@ -672,14 +672,13 @@ export default function CostsView() {
   const recordedTotals = calculateTotals(true);
   const elecReconciliation = electricityReconciliation(settings, recordedTotals.kWh, recordedTotals.elec);
   const gasProdReconciliation = gasProductionReconciliation(settings, recordedTotals.m3GasProd, recordedTotals.gasProd, daysInMonth);
-  const plannedCosts = Math.max(0, recordedTotals.total - monthlyTotals.total);
   const projection = activeTab === 'overview' && currentDateStr.startsWith(monthKey)
     ? projectMeterUsage({ days, dailyData, meterSeries, profiles: usageProfiles, settings })
     : null;
   const forecastTotal = projection?.hasEstimates ? calculateTotals(true, projection).total : recordedTotals.total;
   const forecast = {
     total: forecastTotal,
-    recorded: recordedTotals.total,
+    planned: recordedTotals.total - monthlyTotals.total,
     estimated: forecastTotal - recordedTotals.total,
     partial: projection?.hasGaps,
     hasEstimates: projection?.hasEstimates,
@@ -959,7 +958,6 @@ export default function CostsView() {
             <OverviewTab
               totals={monthlyTotals}
               forecast={forecast}
-              plannedCosts={plannedCosts}
               plnPerKg={plnPerKg}
               ton={perfTotals.kg}
               perfTotals={perfTotals}
@@ -1016,7 +1014,6 @@ export default function CostsView() {
 function OverviewTab({
   totals,
   forecast,
-  plannedCosts,
   plnPerKg,
   ton,
   perfTotals,
@@ -1079,8 +1076,11 @@ function OverviewTab({
 
   const dForecast = forecast.comparisonTotal > 0 && (!forecast.partial || forecast.hasEstimates)
     ? ((forecast.total - forecast.comparisonTotal) / forecast.comparisonTotal) * 100 : null;
+  const currency = t('costs.currency');
+  const showPlanned = isOngoing || forecast.planned !== 0;
+  const showEstimate = isCurrentMonth && (forecast.partial || forecast.hasEstimates);
   const forecastBreakdown = t('costs.forecastFormula', {
-    entered: FMT(forecast.recorded), estimated: FMT(forecast.estimated), currency: t('costs.currency'),
+    accrued: FMT(totals.total), planned: FMT(forecast.planned), estimated: FMT(forecast.estimated), currency,
   });
   const forecastDetailKey = forecast.hasEstimates
     ? (forecast.partial ? 'costs.forecastEstimatedPartial' : 'costs.forecastEstimated')
@@ -1093,7 +1093,6 @@ function OverviewTab({
 
   return (
     <div className="costs-overview" style={{ display: 'flex', flexDirection: 'column', gap: '22px' }}>
-      {/* KPI GRID — 6 kart; liczba kolumn zależy od szerokości obszaru (menu rozwinięte / zwinięte) */}
       <div className="costs-kpi-grid">
         <KpiCard
           label={t('costs.kpiCostsToDate')}
@@ -1110,14 +1109,6 @@ function OverviewTab({
           spark={sTotal}
         />
         <KpiCard
-          label={t('costs.kpiPlannedCosts')}
-          value={FMT(plannedCosts)}
-          unit={t('costs.currency')}
-          icon={<CalendarDays size={20}/>}
-          color={IOS_THEME.warning}
-          subtitle={isOngoing ? t('costs.remainingDays', { count: Math.max(0, daysInMonth - accruedDays) }) : t('costs.endOfMonth')}
-        />
-        <KpiCard
           label={t('costs.kpiMonthForecast')}
           value={FMT(forecast.total)}
           unit={t('costs.currency')}
@@ -1125,9 +1116,12 @@ function OverviewTab({
           color={CAT.gas}
           delta={dForecast}
           deltaLabel={t('costs.vsPrevMonthShort')}
-          subtitle={isCurrentMonth && (forecast.partial || forecast.hasEstimates)
-            ? t(forecastDetailKey, { value: FMT(forecast.estimated), currency: t('costs.currency') })
-            : undefined}
+          subtitle={(showPlanned || showEstimate) && (
+            <>
+              {showPlanned && <span>{t('costs.forecastPlanned', { value: FMT(forecast.planned), currency })}</span>}
+              {showEstimate && <span>{t(forecastDetailKey, { value: FMT(forecast.estimated), currency })}</span>}
+            </>
+          )}
           subtitleTitle={isCurrentMonth ? `${forecastBreakdown}\n${t('costs.forecastMethod')}${forecast.partial ? `\n${t('costs.forecastPartial')}` : ''}` : undefined}
           deltaTitle={dForecast != null ? t('costs.forecastComparison', { value: FMT(forecast.comparisonTotal), currency: t('costs.currency') }) : undefined}
           goodWhenDown
@@ -1386,7 +1380,7 @@ function KpiCard({ label, value, unit, icon, color, hero, delta, deltaLabel, del
           </span>
         )}
         {subtitle ? (
-          <span title={subtitleTitle || subtitle} style={{ flex: '1 1 100%', minWidth: 0, fontSize: '11.5px', fontWeight: 600, color: IOS_THEME.textSecondary, overflowWrap: 'break-word' }}>
+          <span title={subtitleTitle} style={{ display: 'grid', gap: '2px', flex: '1 1 100%', minWidth: 0, fontSize: '11.5px', fontWeight: 600, fontVariantNumeric: 'tabular-nums', color: IOS_THEME.textSecondary, overflowWrap: 'break-word' }}>
             {subtitle}
           </span>
         ) : !hasDelta && (
@@ -3151,7 +3145,7 @@ const COSTS_CSS = `
 }
 .costs-kpi-grid {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 16px;
 }
 .costs-kpi-card { container-type: inline-size; }
@@ -3200,8 +3194,10 @@ const COSTS_CSS = `
   text-align: center;
 }
 .costs-insight-cell + .costs-insight-cell { border-left: 1px solid rgba(0, 0, 0, 0.06); }
-@container costs-overview (max-width: 1480px) {
-  .costs-kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@container costs-overview (720px < width <= 1280px) {
+  .costs-kpi-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .costs-kpi-grid > * { grid-column: span 2; }
+  .costs-kpi-grid > :nth-child(-n+2) { grid-column: span 3; }
 }
 @container costs-overview (max-width: 1180px) {
   .costs-detail-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -3212,6 +3208,7 @@ const COSTS_CSS = `
 }
 @container costs-overview (max-width: 720px) {
   .costs-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .costs-kpi-grid > :last-child { grid-column: 1 / -1; }
   .costs-detail-grid { grid-template-columns: minmax(0, 1fr); }
 }
 @container costs-overview (max-width: 440px) {
