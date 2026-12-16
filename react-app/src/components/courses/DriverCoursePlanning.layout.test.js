@@ -10,10 +10,10 @@ test('planning opens one pickup dialog and confirms the three parts of the troll
   assert.match(source, /onClick=\{\(\) => onPickup\(group\)\}/);
   assert.doesNotMatch(source, /course\.planning\.pickup(?:WithTrolley|LeaveTrolley)/);
   assert.match(source, /<PlannedPickupSheet[\s\S]*?onConfirm=\{pickupClean\}/);
-  assert.match(pickupSheet, /const taking = !left\.includes\(cycle\.id\)/);
-  assert.match(pickupSheet, /checked=\{taking\}/);
-  assert.match(pickupSheet, /canUseFreeTrolley\(no, occupied\.get\(no\), workflow\.trolley_inventory\)/);
-  assert.match(pickupSheet, /onConfirm\(\{ packedCycleIds: packedTrolleys\.map\(cycle => cycle\.id\), leftCycleIds: left, addedTrolleyNos: added \}\)/);
+  assert.match(pickupSheet, /useState\(\(\) => packed\.map\(cycle => cycle\.trolley_no\.trim\(\)\)\)/);
+  assert.match(pickupSheet, /const taking = selected\.includes\(no\)/);
+  assert.match(pickupSheet, /canUseFreeTrolley\(no, occupancy\.get\(no\), workflow\.trolley_inventory\)/);
+  assert.match(pickupSheet, /onConfirm\(\{\s+packedCycleIds: packed\.map\(cycle => cycle\.id\),\s+leftCycleIds: left\.map\(cycle => cycle\.id\),\s+addedTrolleyNos: selected\.filter\(no => !packedByNo\.has\(no\)\)/);
 });
 
 test('an automatically scheduled stop can be removed during planning', () => {

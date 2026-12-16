@@ -1,217 +1,223 @@
 import { useId, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Check, ChevronDown, Plus, Search, ShoppingCart, Truck, X } from 'lucide-react';
+import { Check, Search, X } from 'lucide-react';
+import { useBarcodeScanner } from '../../../hooks/useBarcodeScanner';
 import { useLaundryWorkflow } from '../../../hooks/useLaundryWorkflow';
+import { notifyScan } from '../../../lib/scanFeedback';
 import { buildTrolleyOccupancy, canUseFreeTrolley } from '../../../lib/trolleyOccupancy';
 import { formatTrolleyCode, parseTrolleyCode } from '../../../lib/trolleyCodes';
 import CourseSheet from '../CourseSheet';
+import '../../modals/ArrivalTrolleyPicker.css';
 import './PlannedPickupSheet.css';
 
-function FreeTrolleyPicker({ choices, disabled, onAdd, triggerRef }) {
+function PickupTrolleys({ group, workflow, busy, onConfirm, refresh }) {
   const { t } = useTranslation();
-  const panelId = useId();
   const searchRef = useRef(null);
-  const [open, setOpen] = useState(false);
+  const gridRef = useRef(null);
+  const currentPacked = useMemo(() => {
+    const pending = new Set(group.pendingIds);
+    return (workflow.trolleys || []).filter(cycle => !cycle.returned_at
+      && ['packed', 'released'].includes(cycle.status)
+      && cycle.load_kind !== 'empty_transfer' && /^\d+$/.test(cycle.trolley_no?.trim())
+      && cycle.entry_ids?.some(id => pending.has(id)));
+  }, [group.pendingIds, workflow.trolleys]);
+  const [packed] = useState(currentPacked);
+  const [selected, setSelected] = useState(() => packed.map(cycle => cycle.trolley_no.trim()));
+  const [filter, setFilter] = useState('available');
   const [query, setQuery] = useState('');
+  const [scanError, setScanError] = useState('');
+
+  const packedByNo = new Map(packed.map(cycle => [cycle.trolley_no.trim(), cycle]));
+  const currentIds = new Set(currentPacked.map(cycle => cycle.id));
+  const packedChanged = packed.length !== currentPacked.length || packed.some(cycle => !currentIds.has(cycle.id));
+  const { numbers, occupancy } = useMemo(() => {
+    const fleetSize = Number(workflow.trolley_count) || 25;
+    const configured = Array.from({ length: fleetSize }, (_, index) => String(index + 1));
+    const numbers = [...new Set([...configured, ...packed.map(cycle => cycle.trolley_no.trim())])]
+      .sort((a, b) => Number(a) - Number(b));
+    return { numbers, occupancy: buildTrolleyOccupancy(workflow.trolleys, workflow.arrival_reservations) };
+  }, [packed, workflow]);
+
+  const available = new Set(numbers.filter(no => packedByNo.has(no)
+    || canUseFreeTrolley(no, occupancy.get(no), workflow.trolley_inventory)));
+  const addedUnavailable = selected.some(no => !available.has(no));
+  const left = packed.filter(cycle => !selected.includes(cycle.trolley_no.trim()));
   const search = query.trim().toLowerCase();
-  const numberQuery = parseTrolleyCode(search);
-  const matches = choices.filter(number => (
-    !search || formatTrolleyCode(number).toLowerCase().includes(search)
-    || (numberQuery && number.includes(numberQuery))
+  const searchNo = parseTrolleyCode(search);
+  const visible = numbers.filter(no => (
+    (filter === 'all' || (filter === 'available' ? available.has(no) : !available.has(no)))
+    && (!search || formatTrolleyCode(no).toLowerCase().includes(search) || (searchNo && no.includes(searchNo)))
   ));
 
-  const closePicker = () => {
-    setOpen(false);
-    setQuery('');
-    triggerRef.current?.focus();
+  const updateFilter = value => {
+    setFilter(value);
+    gridRef.current?.scrollTo(0, 0);
   };
 
-  return (
-    <div className="planned-pickup-picker" onKeyDown={event => {
-      if (event.key === 'Escape' && open && !disabled) {
-        event.stopPropagation();
-        closePicker();
-      }
-    }}>
-      <button
-        ref={triggerRef}
-        type="button"
-        className="planned-pickup-add"
-        aria-expanded={open}
-        aria-controls={open ? panelId : undefined}
-        disabled={disabled}
-        aria-disabled={(!open && choices.length === 0) || undefined}
-        onClick={() => {
-          if (open) {
-            closePicker();
-          } else if (choices.length) {
-            setOpen(true);
-            requestAnimationFrame(() => searchRef.current?.focus());
-          }
-        }}
-      >
-        <Plus size={18} aria-hidden="true" />
-        <span>{t(choices.length || open ? 'course.planning.pickupAddTrolley' : 'course.planning.pickupNoFree')}</span>
-        {(open || choices.length > 0) && <ChevronDown size={16} aria-hidden="true" />}
-      </button>
-      {open && (
-        <div id={panelId} className="planned-pickup-picker-panel">
-          <div className="planned-pickup-search">
-            <Search size={16} aria-hidden="true" />
-            <input
-              ref={searchRef}
-              type="search"
-              inputMode="numeric"
-              autoComplete="off"
-              aria-label={t('course.sheets.delivery.searchPlaceholder')}
-              placeholder={t('course.sheets.delivery.searchPlaceholder')}
-              value={query}
-              disabled={disabled}
-              onChange={event => setQuery(event.target.value)}
-            />
-          </div>
-          {matches.length > 0 ? (
-            <ul className="planned-pickup-picker-list" aria-label={t('course.planning.pickupSelectFree')}>
-              {matches.map(number => (
-                <li key={number}>
-                  <button type="button" disabled={disabled} onClick={() => {
-                    onAdd(number);
-                    closePicker();
-                  }}>
-                    {formatTrolleyCode(number)}
-                    <Plus size={15} aria-hidden="true" />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="planned-pickup-empty" role="status">
-              {t(choices.length ? 'course.sheets.delivery.noSearchResults' : 'course.planning.pickupNoFree')}
-            </p>
-          )}
-        </div>
-      )}
-    </div>
-  );
-}
+  const unavailableMessage = no => {
+    const trolley = formatTrolleyCode(no);
+    const client = occupancy.get(no)?.client_name;
+    return client
+      ? t('entry.trolleyBusy', { no: trolley, client })
+      : t('wash.fleet.inventory.unavailable', { trolley });
+  };
 
-function PickupTrolleys({ group, workflow, busy, onClose, onConfirm, refresh }) {
-  const { t } = useTranslation();
-  const listId = useId();
-  const addButtonRef = useRef(null);
-  const pendingIds = useMemo(() => new Set(group.pendingIds), [group.pendingIds]);
-  const currentTrolleys = useMemo(() => (workflow.trolleys || [])
-    .filter(cycle => !cycle.returned_at && ['packed', 'released'].includes(cycle.status)
-      && cycle.load_kind !== 'empty_transfer' && /^\d+$/.test(cycle.trolley_no?.trim())
-      && cycle.entry_ids?.some(id => pendingIds.has(id)))
-    .sort((a, b) => Number(a.trolley_no) - Number(b.trolley_no)), [pendingIds, workflow.trolleys]);
-  const [packedTrolleys] = useState(currentTrolleys);
-  const [left, setLeft] = useState([]);
-  const [added, setAdded] = useState([]);
-  const available = useMemo(() => {
-    const occupied = buildTrolleyOccupancy(workflow.trolleys, workflow.arrival_reservations);
-    return Array.from({ length: Number(workflow.trolley_count) || 25 }, (_, i) => String(i + 1))
-      .filter(no => canUseFreeTrolley(no, occupied.get(no), workflow.trolley_inventory));
-  }, [workflow]);
-  const packedChanged = packedTrolleys.length !== currentTrolleys.length
-    || packedTrolleys.some((cycle, i) => cycle.id !== currentTrolleys[i]?.id);
-  const addedUnavailable = added.some(number => !available.includes(number));
-  const choices = available.filter(number => !added.includes(number));
-  const travelCount = packedTrolleys.length - left.length + added.length;
+  const toggle = no => {
+    setScanError('');
+    setSelected(current => current.includes(no) ? current.filter(item => item !== no) : [...current, no]);
+  };
+
+  const selectNumber = (code, fromScanner = false) => {
+    const no = parseTrolleyCode(code);
+    const trolley = no ? formatTrolleyCode(no) : undefined;
+    let message;
+    if (!no || !numbers.includes(no)) {
+      message = t('entry.trolleyScanUnknown', { code });
+    } else if (!available.has(no) && !selected.includes(no)) {
+      message = unavailableMessage(no);
+    }
+    if (message) {
+      setScanError(message);
+      if (fromScanner) notifyScan({ kind: 'error', title: trolley, message });
+      return;
+    }
+    const removing = selected.includes(no);
+    toggle(no);
+    setQuery('');
+    if (fromScanner) notifyScan({
+      kind: removing ? 'removed' : 'success',
+      title: trolley,
+      message: t(removing ? 'scanFeedback.removed' : 'scanFeedback.added'),
+    });
+  };
+
+  useBarcodeScanner({
+    enabled: !busy && !packedChanged,
+    onScan: (code, event) => {
+      if (event.defaultPrevented) return;
+      event.preventDefault();
+      selectNumber(code, true);
+    },
+  });
+
+  const tabs = [
+    ['available', t('course.planning.pickupAvailableCount', { count: available.size })],
+    ['all', t('entry.trolleyAllCount', { count: numbers.length })],
+    ['busy', t('entry.trolleyOccupiedCount', { count: numbers.length - available.size })],
+  ];
 
   return (
     <>
-      <div className="planned-pickup-body">
-        <section aria-labelledby={listId} className="planned-pickup-selection">
-          <h3 id={listId}>{t('course.planning.pickupTrolleysTitle')}</h3>
-          <FreeTrolleyPicker
-            choices={choices}
-            disabled={busy || packedChanged}
-            onAdd={number => setAdded(current => [...current, number])}
-            triggerRef={addButtonRef}
+      <div className="live-trolley-picker-toolbar">
+        <div className="live-trolley-search-box">
+          <Search size={16} className="live-trolley-search-icon" aria-hidden="true" />
+          <input
+            ref={searchRef}
+            type="text"
+            inputMode="numeric"
+            autoComplete="off"
+            className="live-trolley-search-input"
+            placeholder={t('entry.trolleySearchPlaceholder')}
+            aria-label={t('entry.trolleySearchPlaceholder')}
+            value={query}
+            disabled={busy}
+            onChange={event => {
+              const value = event.target.value;
+              setQuery(value);
+              setScanError('');
+              if (value.trim()) updateFilter('all');
+            }}
+            onKeyDown={event => {
+              if (!event.defaultPrevented && event.key === 'Enter' && search && !packedChanged) {
+                event.preventDefault();
+                selectNumber(search);
+              }
+            }}
           />
-          {packedTrolleys.length + added.length > 0 ? (
-            <ul className="planned-pickup-trolleys">
-              {packedTrolleys.map(cycle => {
-                const code = formatTrolleyCode(cycle.trolley_no);
-                const taking = !left.includes(cycle.id);
-                return (
-                  <li key={cycle.id}>
-                    <label className="planned-pickup-trolley" data-taking={taking}>
-                      <span className="planned-pickup-cart-icon"><ShoppingCart size={18} aria-hidden="true" /></span>
-                      <span className="planned-pickup-cart-copy">
-                        <strong>{code}</strong>
-                        <small>{t(taking ? 'course.planning.pickupTake' : 'course.planning.pickupKeepAtLaundry')}</small>
-                      </span>
-                      <input
-                        className="sr-only"
-                        type="checkbox"
-                        aria-label={t('course.planning.pickupTakeAria', { trolley: code })}
-                        checked={taking}
-                        disabled={busy || packedChanged}
-                        onChange={event => {
-                          const take = event.target.checked;
-                          setLeft(current => take ? current.filter(id => id !== cycle.id) : [...current, cycle.id]);
-                        }}
-                      />
-                      <span className="planned-pickup-check" aria-hidden="true">{taking && <Check size={14} strokeWidth={2.75} />}</span>
-                    </label>
-                  </li>
-                );
-              })}
-              {added.map(number => {
-                const code = formatTrolleyCode(number);
-                return (
-                  <li key={number} className="planned-pickup-trolley" data-taking="true">
-                    <span className="planned-pickup-cart-icon"><ShoppingCart size={18} aria-hidden="true" /></span>
-                    <span className="planned-pickup-cart-copy">
-                      <strong>{code}</strong>
-                      <small>{t(available.includes(number) ? 'course.planning.pickupExtraTrolley' : 'course.planning.pickupUnavailableTrolley')}</small>
-                    </span>
-                    <button
-                      type="button"
-                      className="planned-pickup-remove"
-                      disabled={busy}
-                      onClick={() => {
-                        setAdded(current => current.filter(item => item !== number));
-                        addButtonRef.current?.focus();
-                      }}
-                      aria-label={t('course.planning.pickupRemoveTrolley', { trolley: code })}
-                    >
-                      <X size={17} aria-hidden="true" />
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          ) : <p className="planned-pickup-empty">{t('course.planning.noTrolley')}</p>}
-        </section>
-
-        {packedChanged && (
-          <div className="planned-pickup-warning" role="alert">
+          {query && (
+            <button type="button" className="live-trolley-search-clear" disabled={busy} aria-label={t('entry.trolleyClearSearch')} onClick={() => {
+              setQuery('');
+              setScanError('');
+              searchRef.current?.focus();
+            }}>
+              <X size={16} aria-hidden="true" />
+            </button>
+          )}
+        </div>
+        <div className="live-trolley-filter-chips" role="group" aria-label={t('entry.trolleyFilters')}>
+          {tabs.map(([value, label]) => (
+            <button key={value} type="button" className="live-trolley-chip" aria-pressed={filter === value} onClick={() => updateFilter(value)}>
+              {label}
+            </button>
+          ))}
+        </div>
+        {packedChanged ? (
+          <div className="live-trolley-picker-error" role="alert">
             <p>{t('course.planning.pickupTrolleysChanged')}</p>
-            <button type="button" className="driver-tool-btn" onClick={refresh} disabled={busy}>{t('common.refresh')}</button>
+            <button type="button" className="live-trolley-picker-link" onClick={refresh} disabled={busy}>{t('common.refresh')}</button>
           </div>
+        ) : (addedUnavailable || scanError) && (
+          <p className="live-trolley-picker-error" role="alert">{addedUnavailable ? t('entry.trolleySelectionChanged') : scanError}</p>
         )}
-        {addedUnavailable && <p className="planned-pickup-warning" role="alert">{t('entry.trolleySelectionChanged')}</p>}
       </div>
-      <footer className="planned-pickup-footer">
-        <div className="planned-pickup-summary" aria-live="polite">
-          <Truck size={17} aria-hidden="true" />
-          <strong>{t('course.planning.pickupTravelCount', { count: travelCount })}</strong>
+      <div className="live-trolley-picker-selection">
+        <div className="live-trolley-selection-title" aria-live="polite">
+          <span>{t('entry.trolleySelectedCount', { count: selected.length })}</span>
           {left.length > 0 && <span>{t('course.planning.pickupLeftCount', { count: left.length })}</span>}
         </div>
-        <div className="planned-pickup-actions">
-          <button type="button" className="ap-btn ap-btn-secondary" onClick={onClose} disabled={busy}>{t('common.cancel')}</button>
-          <button
-            type="button"
-            className="ap-btn ap-btn-primary"
-            disabled={busy || packedChanged || addedUnavailable}
-            onClick={() => onConfirm({ packedCycleIds: packedTrolleys.map(cycle => cycle.id), leftCycleIds: left, addedTrolleyNos: added })}
-          >
-            {t(busy ? 'common.saving' : 'course.planning.pickupConfirm')}
-          </button>
-        </div>
+        {selected.length > 0 && (
+          <div className="live-trolley-selection-list">
+            {selected.map(no => {
+              const code = formatTrolleyCode(no);
+              return (
+                <button key={no} type="button" className="live-trolley-selection-chip" disabled={busy || packedChanged} aria-label={t('entry.trolleyRemove', { no: code })} onClick={event => {
+                  toggle(no);
+                  if (event.detail === 0) searchRef.current?.focus();
+                }}>
+                  {code}
+                  <X size={13} aria-hidden="true" />
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
+      <div className="live-trolley-picker-content" ref={gridRef}>
+        {visible.length > 0 ? (
+          <div className="live-arrival-trolley-grid" role="group" aria-label={t('entry.trolleys')}>
+            {visible.map(no => {
+              const taking = selected.includes(no);
+              const selectable = available.has(no);
+              const state = !selectable ? 'busy' : taking ? 'selected' : 'free';
+              const label = !selectable ? unavailableMessage(no)
+                : t('course.planning.pickupTakeAria', { trolley: formatTrolleyCode(no) });
+              return (
+                <button key={no} type="button" className={`live-arrival-trolley-cell is-${state}`}
+                  aria-pressed={taking} aria-label={label} title={label}
+                  disabled={busy || packedChanged || (!selectable && !taking)} onClick={() => toggle(no)}>
+                  {taking && <Check size={14} aria-hidden="true" />}
+                  {no}
+                </button>
+              );
+            })}
+          </div>
+        ) : <p className="live-trolley-picker-note" role="status">{t('course.sheets.delivery.noSearchResults')}</p>}
+      </div>
+      <footer className="live-trolley-picker-footer">
+        <button type="button" className="live-trolley-picker-clear-btn" disabled={busy || packedChanged || !selected.length} onClick={event => {
+          setSelected([]);
+          setScanError('');
+          if (event.detail === 0) searchRef.current?.focus({ preventScroll: true });
+        }}>
+          {t('common.clear')}
+        </button>
+        <button type="button" className="live-trolley-picker-save-btn" disabled={busy || packedChanged || addedUnavailable} onClick={() => onConfirm({
+          packedCycleIds: packed.map(cycle => cycle.id),
+          leftCycleIds: left.map(cycle => cycle.id),
+          addedTrolleyNos: selected.filter(no => !packedByNo.has(no)),
+        })}>
+          {t(busy ? 'common.saving' : selected.length ? 'course.planning.pickupConfirm' : 'course.planning.pickupConfirmWithoutTrolley')}
+        </button>
       </footer>
     </>
   );
@@ -219,41 +225,44 @@ function PickupTrolleys({ group, workflow, busy, onClose, onConfirm, refresh }) 
 
 export default function PlannedPickupSheet({ group, sessionToken, busy, onClose, onConfirm }) {
   const { t } = useTranslation();
+  const titleId = useId();
   const { data: workflow, error, refresh } = useLaundryWorkflow(sessionToken);
   const [revision, setRevision] = useState(0);
   const refreshSelection = async () => {
     await refresh();
     setRevision(current => current + 1);
   };
+
   return (
-    <CourseSheet titleId="planned-pickup-title" title={t('course.planning.pickupTitle')} onClose={onClose} busy={busy} className="planned-pickup-sheet">
-      <p className="planned-pickup-client">{group.client_name}</p>
-      {workflow && !error ? (
-        <PickupTrolleys
-          key={revision}
-          group={group}
-          workflow={workflow}
-          busy={busy}
-          onClose={onClose}
-          onConfirm={onConfirm}
-          refresh={refreshSelection}
-        />
-      ) : (
-        <>
-          <div className="planned-pickup-body">
-            {error ? (
-              <div className="planned-pickup-warning" role="alert">
-                <p>{t('entry.trolleyAvailabilityError')}</p>
-                <button type="button" className="driver-tool-btn" onClick={refreshSelection} disabled={busy}>{t('common.refresh')}</button>
-              </div>
-            ) : <p className="planned-pickup-empty" role="status">{t('course.sheets.delivery.checkingTrolleys')}</p>}
+    <CourseSheet
+      titleId={titleId}
+      onClose={onClose}
+      busy={busy}
+      className="live-trolley-picker-sheet planned-pickup-sheet"
+      overlayClassName="live-trolley-picker-overlay"
+      header={(
+        <header className="live-trolley-picker-header">
+          <div>
+            <h2 id={titleId} className="live-trolley-picker-title">{t('course.planning.pickupTitle')}</h2>
+            <p className="live-trolley-picker-subtitle">{group.client_name}</p>
           </div>
-          <footer className="planned-pickup-footer">
-            <div className="planned-pickup-actions">
-              <button type="button" className="ap-btn ap-btn-secondary" onClick={onClose} disabled={busy}>{t('common.cancel')}</button>
+          <button type="button" className="live-trolley-picker-close" disabled={busy} onClick={onClose} aria-label={t('common.close')}>
+            <X size={18} aria-hidden="true" />
+          </button>
+        </header>
+      )}
+    >
+      {workflow && !error ? (
+        <PickupTrolleys key={revision} group={group} workflow={workflow} busy={busy} onConfirm={onConfirm} refresh={refreshSelection} />
+      ) : (
+        <div className="live-trolley-picker-content">
+          {error ? (
+            <div className="live-trolley-picker-error" role="alert">
+              <p>{t('entry.trolleyAvailabilityError')}</p>
+              <button type="button" className="live-trolley-picker-link" onClick={refreshSelection}>{t('common.refresh')}</button>
             </div>
-          </footer>
-        </>
+          ) : <p className="live-trolley-picker-note" role="status">{t('entry.trolleyLoading')}</p>}
+        </div>
       )}
     </CourseSheet>
   );

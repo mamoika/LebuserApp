@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 
-export default function CourseSheet({ titleId, title, onClose, busy = false, className = '', children }) {
+export default function CourseSheet({ titleId, title, header, onClose, busy = false, className = '', overlayClassName = '', children }) {
   const sheetRef = useRef(null);
   const onCloseRef = useRef(onClose);
 
@@ -23,7 +23,7 @@ export default function CourseSheet({ titleId, title, onClose, busy = false, cla
         if (!focusable.length) return;
         const first = focusable[0];
         const last = focusable[focusable.length - 1];
-        if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+        if (event.shiftKey && [first, sheetRef.current].includes(document.activeElement)) { event.preventDefault(); last.focus(); }
         else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
       }
     };
@@ -32,7 +32,7 @@ export default function CourseSheet({ titleId, title, onClose, busy = false, cla
   }, [busy]);
 
   const node = (
-    <div className="ap-overlay" style={{ display: 'flex' }} onPointerDown={() => !busy && onClose()}>
+    <div className={`ap-overlay ${overlayClassName}`.trim()} style={{ display: 'flex' }} onPointerDown={() => !busy && onClose()}>
       <div
         ref={sheetRef}
         className={`ap-sheet ${className}`.trim()}
@@ -44,7 +44,7 @@ export default function CourseSheet({ titleId, title, onClose, busy = false, cla
       >
         <div className="ap-handle" />
         <div className="ap-content">
-          <h2 id={titleId} className="ap-title">{title}</h2>
+          {header ?? <h2 id={titleId} className="ap-title">{title}</h2>}
           {children}
         </div>
       </div>
