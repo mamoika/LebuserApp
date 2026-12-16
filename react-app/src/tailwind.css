@@ -30,6 +30,7 @@
 @source "./components/courses/DriverCourseStart.jsx";
 @source "./components/MapView.jsx";
 @source "./components/ClientsRoutesView.jsx";
+@source "./components/HistoryView.jsx";
 
 /*
  * Zawężony preflight dla SnowUI.
