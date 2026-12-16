@@ -35,6 +35,15 @@ test('employee profile captures an exact employment period', () => {
   assert.equal(pl.admin.employmentStatusEnded, 'Zatrudnienie zakończone');
 });
 
+test('a planned last working day is accepted in the editor and shown as a planned exit', () => {
+  const editor = dashboard.slice(dashboard.indexOf('function EmployeeModal'), dashboard.indexOf('function EmployeesSection'));
+  assert.match(editor, /lastWorkingOn >= employmentStartedOn/);
+  assert.doesNotMatch(editor, /employmentLastWorkingOn <= todayKey|max=\{todayKey\(\)\} value=\{employmentLastWorkingOn\}/);
+  assert.match(editor, /lastWorkingOn < employmentToday \? 'ended' : 'planned'/);
+  assert.ok(pl.admin.employmentStatusPlanned);
+  assert.ok(de.admin.employmentStatusPlanned);
+});
+
 test('existing employee names open settings while add and rehire stay explicit actions', () => {
   assert.match(dashboard, /__profileOnly: true/);
   assert.match(dashboard, /else if \(isProfileOnly\) await onSaveProfile/);

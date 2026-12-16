@@ -22,6 +22,7 @@ import {
   getDriverTripsData,
 } from '../lib/readRpc';
 import { currentLocale, monthNames, operationalYmd } from '../lib/dateUtils';
+import { calendarTodayYmd } from '../lib/workTime';
 import { withRetry } from '../lib/fetchRetry';
 import { getLaundryWorkflow } from '../lib/laundryRpc';
 import DataError from './DataError';
@@ -1194,6 +1195,11 @@ function RolesSection() {
 }
 
 const CONTRACT_TYPES = ['UoP', 'UZ', 'UoD', 'B2B'];
+const EMPLOYMENT_STATUS = {
+  current: { label: 'employmentStatusCurrent', color: '#248A3D', background: 'rgba(52,199,89,0.1)' },
+  planned: { label: 'employmentStatusPlanned', color: '#8A4B08', background: 'rgba(255,149,0,0.13)' },
+  ended: { label: 'employmentStatusEnded', color: '#A52F27', background: 'rgba(255,59,48,0.09)' },
+};
 const isDriversGroup = (groupName) => String(groupName || '').trim().toLocaleUpperCase('pl-PL') === 'KIEROWCY';
 const isZd2Group = (groupName) => /^ZD\s*2$/i.test(String(groupName || '').trim());
 const formatEmployeeDate = (value) => {
@@ -1206,29 +1212,27 @@ function EmployeeModal({ employee, groups, monthLabel, monthStart, onClose, onSa
   const isNew = !employee;
   const isRehire = Boolean(employee?.__rehire);
   const isProfileOnly = Boolean(employee?.__profileOnly);
-  const profileIsFormerEmployee = isProfileOnly && Boolean(employee?.employment_last_working_on);
+  const employmentToday = calendarTodayYmd();
+  const previousLastWorkingOn = employee?.employment_last_working_on;
+  const profileIsFormerEmployee = isProfileOnly && Boolean(previousLastWorkingOn && previousLastWorkingOn < employmentToday);
   const [name, setName] = useState(employee?.name || '');
   const [groupName, setGroupName] = useState(employee?.group_name || (groups[0]?.name || ''));
   const [contractType, setContractType] = useState(employee?.contract_type || 'UoP');
   const [defaultStart, setDefaultStart] = useState(employee?.default_start || '7');
   const [defaultEnd, setDefaultEnd] = useState(employee?.default_end || '15');
   const [active, setActive] = useState(employee?.active !== false);
-  const [employmentStartedOn, setEmploymentStartedOn] = useState(isRehire ? monthStart : (employee?.employment_started_on || todayKey()));
-  const [currentlyEmployed, setCurrentlyEmployed] = useState(isRehire || !employee?.employment_last_working_on);
+  const [employmentStartedOn, setEmploymentStartedOn] = useState(isRehire ? monthStart : (employee?.employment_started_on || employmentToday));
+  const [openEnded, setOpenEnded] = useState(isRehire || !previousLastWorkingOn);
   const [employmentLastWorkingOn, setEmploymentLastWorkingOn] = useState(isRehire ? '' : (employee?.employment_last_working_on || ''));
   const [driverCardRequired, setDriverCardRequired] = useState(Boolean(employee?.driver_card_required));
   const [driverCardLastDownloadedOn, setDriverCardLastDownloadedOn] = useState(employee?.driver_card_last_downloaded_on || '');
   const [saving, setSaving] = useState(false);
   const driverGroupSelected = isDriversGroup(groupName);
-  const employmentEnded = !currentlyEmployed && Boolean(employmentLastWorkingOn);
-  const employmentDatesValid = Boolean(
-    employmentStartedOn
-    && (currentlyEmployed || (
-      employmentLastWorkingOn
-      && employmentLastWorkingOn >= employmentStartedOn
-      && employmentLastWorkingOn <= todayKey()
-    ))
-  );
+  const lastWorkingOn = openEnded ? null : employmentLastWorkingOn;
+  const employmentDatesValid = Boolean(employmentStartedOn && (openEnded || (lastWorkingOn && lastWorkingOn >= employmentStartedOn)));
+  const employmentStatus = employmentDatesValid && lastWorkingOn
+    ? EMPLOYMENT_STATUS[lastWorkingOn < employmentToday ? 'ended' : 'planned']
+    : EMPLOYMENT_STATUS.current;
 
   const handleSave = async () => {
     if (!name.trim() || !employmentDatesValid) return;
@@ -1242,8 +1246,8 @@ function EmployeeModal({ employee, groups, monthLabel, monthStart, onClose, onSa
       default_end: defaultEnd,
       active,
       employment_started_on: employmentStartedOn,
-      currently_employed: currentlyEmployed,
-      employment_last_working_on: currentlyEmployed ? null : employmentLastWorkingOn,
+      currently_employed: openEnded,
+      employment_last_working_on: lastWorkingOn,
       driver_card_required: driverGroupSelected && driverCardRequired,
       driver_card_last_downloaded_on: driverCardLastDownloadedOn,
     };
@@ -1299,35 +1303,35 @@ function EmployeeModal({ employee, groups, monthLabel, monthStart, onClose, onSa
             </legend>
             <div
               role="status"
-              style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', minHeight: '28px', marginBottom: '10px', padding: '4px 9px', borderRadius: '999px', background: employmentEnded ? 'rgba(255,59,48,0.09)' : 'rgba(52,199,89,0.1)', color: employmentEnded ? '#A52F27' : '#248A3D', fontSize: '11px', fontWeight: 750 }}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', minHeight: '28px', marginBottom: '10px', padding: '4px 9px', borderRadius: '999px', background: employmentStatus.background, color: employmentStatus.color, fontSize: '11px', fontWeight: 750 }}
             >
               <span aria-hidden="true" style={{ width: '7px', height: '7px', borderRadius: '50%', background: 'currentColor' }} />
-              {employmentEnded ? t('admin.employmentStatusEnded') : t('admin.employmentStatusCurrent')}
+              {t(`admin.${employmentStatus.label}`)}
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: currentlyEmployed ? '1fr' : '1fr 1fr', gap: '10px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: openEnded ? '1fr' : '1fr 1fr', gap: '10px' }}>
               <label style={{ display: 'block' }}>
                 <span style={LABEL_STYLE}>{t('admin.employedSince')}</span>
                 <input className="ap-input" type="date" value={employmentStartedOn} onChange={event => setEmploymentStartedOn(event.target.value)} />
               </label>
-              {!currentlyEmployed && (
+              {!openEnded && (
                 <label style={{ display: 'block' }}>
                   <span style={LABEL_STYLE}>{t('admin.lastWorkingDay')}</span>
-                  <input className="ap-input" type="date" min={employmentStartedOn || undefined} max={todayKey()} value={employmentLastWorkingOn} onChange={event => setEmploymentLastWorkingOn(event.target.value)} />
+                  <input className="ap-input" type="date" min={employmentStartedOn || undefined} value={employmentLastWorkingOn} onChange={event => setEmploymentLastWorkingOn(event.target.value)} />
                 </label>
               )}
             </div>
             <label style={{ display: 'flex', alignItems: 'center', gap: '10px', minHeight: '44px', marginTop: '8px', fontSize: '13px', fontWeight: 650, cursor: isRehire || profileIsFormerEmployee ? 'default' : 'pointer' }}>
               <input
                 type="checkbox"
-                checked={currentlyEmployed}
+                checked={openEnded}
                 disabled={isRehire || profileIsFormerEmployee}
-                onChange={event => setCurrentlyEmployed(event.target.checked)}
+                onChange={event => setOpenEnded(event.target.checked)}
                 style={{ width: '18px', height: '18px' }}
               />
               <span>
-                <span style={{ display: 'block', color: currentlyEmployed ? '#248A3D' : 'var(--text-primary)' }}>{t('admin.currentlyEmployed')}</span>
+                <span style={{ display: 'block', color: openEnded ? '#248A3D' : 'var(--text-primary)' }}>{t('admin.currentlyEmployed')}</span>
                 <span style={{ display: 'block', marginTop: '2px', fontSize: '11px', fontWeight: 400, lineHeight: 1.35, color: 'var(--text-tertiary)' }}>
-                  {profileIsFormerEmployee ? t('admin.restoreUsingActionHint') : currentlyEmployed ? t('admin.currentlyEmployedHint') : t('admin.endedEmploymentHint')}
+                  {profileIsFormerEmployee ? t('admin.restoreUsingActionHint') : openEnded ? t('admin.currentlyEmployedHint') : t('admin.endedEmploymentHint')}
                 </span>
               </span>
             </label>
@@ -1616,6 +1620,7 @@ function EmployeesSection() {
   if (error) return <DataError onRetry={fetchAll} error={error} />;
 
   const rosterIds = new Set(roster.map(r => r.id));
+  const employmentToday = calendarTodayYmd();
   const selectedMonthStart = `${cur.year}-${String(cur.month).padStart(2, '0')}-01`;
   const nextMonthYear = cur.month === 12 ? cur.year + 1 : cur.year;
   const nextMonth = cur.month === 12 ? 1 : cur.month + 1;
@@ -1725,13 +1730,15 @@ function EmployeesSection() {
                     <span style={{ flex: 1, fontSize: '14px', fontWeight: 600 }}>{employee.name}</span>
                     <span style={{ fontSize: '11px', color: '#A52F27', fontWeight: 650 }}>{t('admin.lastWorkedOn', { date: formatEmployeeDate(employee.employment_last_working_on) })}</span>
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => setModal({ ...employee, __rehire: true })}
-                    style={{ minHeight: '36px', padding: '6px 10px', border: '1px solid rgba(52,199,89,0.28)', borderRadius: '8px', background: 'rgba(52,199,89,0.08)', color: '#248A3D', fontSize: '12px', fontWeight: 750, cursor: 'pointer' }}
-                  >
-                    {t('admin.restoreSmall')}
-                  </button>
+                  {employee.employment_last_working_on && employee.employment_last_working_on < employmentToday && (
+                    <button
+                      type="button"
+                      onClick={() => setModal({ ...employee, __rehire: true })}
+                      style={{ minHeight: '36px', padding: '6px 10px', border: '1px solid rgba(52,199,89,0.28)', borderRadius: '8px', background: 'rgba(52,199,89,0.08)', color: '#248A3D', fontSize: '12px', fontWeight: 750, cursor: 'pointer' }}
+                    >
+                      {t('admin.restoreSmall')}
+                    </button>
+                  )}
                 </div>
               ))}
             </>
