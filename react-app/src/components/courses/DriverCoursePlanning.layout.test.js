@@ -16,6 +16,14 @@ test('planning opens one pickup dialog and confirms the three parts of the troll
   assert.match(pickupSheet, /onConfirm\(\{\s+packedCycleIds: packed\.map\(cycle => cycle\.id\),\s+leftCycleIds: left\.map\(cycle => cycle\.id\),\s+addedTrolleyNos: selected\.filter\(no => !packedByNo\.has\(no\)\)/);
 });
 
+test('pickup starts with packed carts and confines number selection to the active filter', () => {
+  assert.match(pickupSheet, /\[filter, setFilter\] = useState\('packed'\)/);
+  assert.match(pickupSheet, /filter === 'packed' \? numbers\.filter\(no => packedByNo\.has\(no\)\) : numbers/);
+  assert.match(pickupSheet, /visible = filterNumbers\.filter/);
+  assert.match(pickupSheet, /!filterNumbers\.includes\(no\)/);
+  assert.doesNotMatch(pickupSheet, /updateFilter\('all'\)/);
+});
+
 test('an automatically scheduled stop can be removed during planning', () => {
   assert.match(
     source,

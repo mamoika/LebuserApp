@@ -23,7 +23,7 @@ function PickupTrolleys({ group, workflow, busy, onConfirm, refresh }) {
   }, [group.pendingIds, workflow.trolleys]);
   const [packed] = useState(currentPacked);
   const [selected, setSelected] = useState(() => packed.map(cycle => cycle.trolley_no.trim()));
-  const [filter, setFilter] = useState('available');
+  const [filter, setFilter] = useState('packed');
   const [query, setQuery] = useState('');
   const [scanError, setScanError] = useState('');
 
@@ -44,13 +44,14 @@ function PickupTrolleys({ group, workflow, busy, onConfirm, refresh }) {
   const left = packed.filter(cycle => !selected.includes(cycle.trolley_no.trim()));
   const search = query.trim().toLowerCase();
   const searchNo = parseTrolleyCode(search);
-  const visible = numbers.filter(no => (
-    (filter === 'all' || (filter === 'available' ? available.has(no) : !available.has(no)))
-    && (!search || formatTrolleyCode(no).toLowerCase().includes(search) || (searchNo && no.includes(searchNo)))
+  const filterNumbers = filter === 'packed' ? numbers.filter(no => packedByNo.has(no)) : numbers;
+  const visible = filterNumbers.filter(no => (
+    !search || formatTrolleyCode(no).toLowerCase().includes(search) || (searchNo && no.includes(searchNo))
   ));
 
   const updateFilter = value => {
     setFilter(value);
+    setScanError('');
     gridRef.current?.scrollTo(0, 0);
   };
 
@@ -75,6 +76,8 @@ function PickupTrolleys({ group, workflow, busy, onConfirm, refresh }) {
       message = t('entry.trolleyScanUnknown', { code });
     } else if (!available.has(no) && !selected.includes(no)) {
       message = unavailableMessage(no);
+    } else if (!filterNumbers.includes(no)) {
+      message = t('course.planning.pickupExtraTrolleyHint');
     }
     if (message) {
       setScanError(message);
@@ -101,9 +104,8 @@ function PickupTrolleys({ group, workflow, busy, onConfirm, refresh }) {
   });
 
   const tabs = [
-    ['available', t('course.planning.pickupAvailableCount', { count: available.size })],
+    ['packed', t('course.planning.pickupPackedCount', { count: packed.length })],
     ['all', t('entry.trolleyAllCount', { count: numbers.length })],
-    ['busy', t('entry.trolleyOccupiedCount', { count: numbers.length - available.size })],
   ];
 
   return (
@@ -122,10 +124,9 @@ function PickupTrolleys({ group, workflow, busy, onConfirm, refresh }) {
             value={query}
             disabled={busy}
             onChange={event => {
-              const value = event.target.value;
-              setQuery(value);
+                setQuery(event.target.value);
               setScanError('');
-              if (value.trim()) updateFilter('all');
+                gridRef.current?.scrollTo(0, 0);
             }}
             onKeyDown={event => {
               if (!event.defaultPrevented && event.key === 'Enter' && search && !packedChanged) {
@@ -201,7 +202,11 @@ function PickupTrolleys({ group, workflow, busy, onConfirm, refresh }) {
               );
             })}
           </div>
-        ) : <p className="live-trolley-picker-note" role="status">{t('course.sheets.delivery.noSearchResults')}</p>}
+        ) : (
+          <p className="live-trolley-picker-note" role="status">
+            {t(filter === 'packed' && !packed.length ? 'course.planning.pickupNoPackedTrolleys' : 'entry.trolleyNoSearchResults')}
+          </p>
+        )}
       </div>
       <footer className="live-trolley-picker-footer">
         <button type="button" className="live-trolley-picker-clear-btn" disabled={busy || packedChanged || !selected.length} onClick={event => {
