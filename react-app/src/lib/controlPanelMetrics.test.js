@@ -202,7 +202,8 @@ test('rejected course hours leave the approval list until the driver resubmits',
     reported_hours: '16:00–22:00',
   };
   const approvalsFor = boardTrip => collectApprovals({ boardTrips: [boardTrip] });
-  assert.equal(approvalsFor(trip)[0].hoursPending, true);
+  assert.equal(approvalsFor(trip)[0].kind, 'workTime');
+  assert.equal(approvalsFor(trip)[0].report.id, trip.work_time_report_id);
 
   const rejected = { ...trip, hours_status: 'rejected' };
   assert.deepEqual(approvalsFor(rejected), []);
@@ -211,8 +212,40 @@ test('rejected course hours leave the approval list until the driver resubmits',
   assert.equal(kmApproval.kmPending, true);
   assert.equal(kmApproval.hoursPending, false);
 
-  assert.equal(approvalsFor({ ...rejected, hours_status: 'pending' })[0].hoursPending, true);
-  assert.equal(approvalsFor({ ...trip, hours_status: undefined })[0].hoursPending, true);
+  assert.equal(approvalsFor({ ...rejected, hours_status: 'pending' })[0].kind, 'workTime');
+  assert.equal(approvalsFor({ ...trip, hours_status: undefined })[0].kind, 'workTime');
+});
+
+test('one schedule approval per report while pending mileage stays on the course', () => {
+  const trip = {
+    id: 'trip-1',
+    board_status: 'settlement',
+    end_km: 120,
+    km_approval_status: 'pending',
+    work_time_report_id: 'hours-1',
+    hours_status: 'pending',
+    driver_name: 'Kierowca',
+    trip_date: '2026-12-16',
+    reported_start: '16:00',
+    reported_end: '01:00',
+    reported_minutes: 540,
+  };
+  const [settlement, workTime] = collectApprovals({ boardTrips: [trip] });
+  assert.equal(settlement.kmPending, true);
+  assert.equal(settlement.hoursPending, false);
+  assert.equal(workTime.kind, 'workTime');
+  assert.deepEqual(workTime.report, {
+    id: 'hours-1',
+    employee_name: 'Kierowca',
+    work_date: '2026-12-16',
+    reported_start: '16:00',
+    reported_end: '01:00',
+    reported_minutes: 540,
+  });
+  const report = { ...workTime.report, employee_name: 'Pracownik', status: 'pending' };
+  const items = collectApprovals({ boardTrips: [trip], workTimeReports: [report] });
+  assert.deepEqual(items.map(item => item.kind), ['settlement', 'workTime']);
+  assert.equal(items[1].report, report);
 });
 
 test('hours to date are compared with a pro-rata norm', () => {

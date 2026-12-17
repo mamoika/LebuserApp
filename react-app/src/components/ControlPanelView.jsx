@@ -1,13 +1,13 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   AlertTriangle,
   ArrowDownRight,
   ArrowUpRight,
+  CalendarDays,
   CheckCircle2,
   ChevronRight,
-  Clock3,
   Coins,
   CreditCard,
   Gauge,
@@ -23,6 +23,7 @@ import {
 import { useAuth } from '../context/AuthContext';
 import AdminAppStatus from './AdminAppStatus';
 import AdminDatabaseStatus from './AdminDatabaseStatus';
+import ControlPanelWorkTimeDialog from './ControlPanelWorkTimeDialog';
 import { useAppData } from '../hooks/useAppData';
 import { getLaundryWorkflow } from '../lib/laundryRpc';
 import { getDispatchBoard } from '../lib/courseRpc';
@@ -206,7 +207,7 @@ function RouteBadge({ trip }) {
   );
 }
 
-function ApprovalRow({ item, t, locale }) {
+function ApprovalRow({ item, t, locale, onReviewWorkTime }) {
   if (item.kind === 'settlement') {
     const date = item.trip.trip_date
       ? new Date(`${item.trip.trip_date}T00:00:00`).toLocaleDateString(locale, { weekday: 'short', day: '2-digit', month: '2-digit' })
@@ -236,15 +237,22 @@ function ApprovalRow({ item, t, locale }) {
     const time = report.reported_start && report.reported_end
       ? `${String(report.reported_start).slice(0, 5)}–${String(report.reported_end).slice(0, 5)}`
       : null;
-    return (
-      <Link to="/grafik" className="cp-row">
-        <span className="cp-row-icon tone-amber" aria-hidden="true"><Clock3 size={16} /></span>
+    const content = (
+      <>
+        <span className="cp-row-icon tone-amber" aria-hidden="true"><CalendarDays size={16} /></span>
         <span className="cp-row-body">
           <strong>{t('controlPanel.approvals.workTimeTitle', { name: report.employee_name || '—' })}</strong>
-          <small>{[date, time, report.reported_minutes ? formatWorkDuration(report.reported_minutes) : null].filter(Boolean).join(' · ')}</small>
+          <small className="cp-work-time-detail">{[date, time, report.reported_minutes ? formatWorkDuration(report.reported_minutes) : null].filter(Boolean).join(' · ')}</small>
         </span>
         <ChevronRight size={15} className="cp-row-chevron" aria-hidden="true" />
-      </Link>
+      </>
+    );
+    return onReviewWorkTime ? (
+      <button type="button" className="cp-row cp-work-time-row" aria-haspopup="dialog" onClick={event => onReviewWorkTime(report, event.currentTarget)}>
+        {content}
+      </button>
+    ) : (
+      <Link to="/grafik" className="cp-row">{content}</Link>
     );
   }
 
@@ -287,6 +295,11 @@ export default function ControlPanelView() {
   const [issues, setIssues] = useState([]);
   const [loading, setLoading] = useState(true);
   const [updatedAt, setUpdatedAt] = useState(null);
+  const [workTimeReview, setWorkTimeReview] = useState(null);
+  const [showAllApprovals, setShowAllApprovals] = useState(false);
+  const loadRequest = useRef(0);
+  const reviewTrigger = useRef(null);
+  const refreshButton = useRef(null);
   const locale = currentLocale();
 
   // Cały panel pokazuje bieżący dzień kalendarzowy — bez podmiany na poprzedni dzień pracy.
@@ -296,6 +309,7 @@ export default function ControlPanelView() {
 
   const load = useCallback(async () => {
     if (!sessionToken) return;
+    const request = ++loadRequest.current;
     setLoading(true);
     const monthKey = `${year}-${String(month).padStart(2, '0')}`;
     const prevMonthKey = `${prev.year}-${String(prev.month).padStart(2, '0')}`;
@@ -309,6 +323,7 @@ export default function ControlPanelView() {
       getCostsMonth(sessionToken, monthKey),
       getCostsMonth(sessionToken, prevMonthKey),
     ]);
+    if (request !== loadRequest.current) return;
 
     const nextIssues = [];
     if (laundryRes.status === 'rejected') nextIssues.push(t('controlPanel.issues.laundry'));
@@ -422,13 +437,23 @@ export default function ControlPanelView() {
   const dateLabel = capitalizeFirst(new Date(year, month - 1, day).toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long' }));
   const monthLabel = monthNames()[month - 1] || '';
   const prevMonthLabel = monthNames()[prev.month - 1] || '';
-  const visibleApprovals = approvals.slice(0, APPROVALS_VISIBLE);
-  const hiddenApprovals = approvals.length - visibleApprovals.length;
+  const visibleApprovals = showAllApprovals ? approvals : approvals.slice(0, APPROVALS_VISIBLE);
+  const hiddenApprovals = Math.max(0, approvals.length - APPROVALS_VISIBLE);
   const lowTrolleys = !loading && laundry.free <= LOW_TROLLEYS;
   const attentionCount = approvals.length + (lowTrolleys ? 1 : 0);
 
   const costsTrend = costs && prevCosts ? percentChange(costs.plnPerKg, prevCosts.plnPerKg) : null;
   const tonnageTrend = costs && prevCosts ? percentChange(costs.kg, prevCosts.kg) : null;
+
+  const reviewWorkTime = (report, trigger) => {
+    reviewTrigger.current = trigger;
+    setWorkTimeReview(report);
+  };
+
+  const finishWorkTimeApproval = async () => {
+    await load();
+    setWorkTimeReview(null);
+  };
 
   return (
     <div className="cp">
@@ -438,7 +463,7 @@ export default function ControlPanelView() {
           <h2>{t(greetingKey(now), { name: firstName })}</h2>
           <p className="cp-subtitle">{t('controlPanel.subtitle')}</p>
         </div>
-        <button type="button" className="cp-refresh" onClick={load} disabled={loading}>
+        <button ref={refreshButton} type="button" className="cp-refresh" onClick={load} disabled={loading}>
           <RefreshCw size={15} className={loading ? 'spin' : ''} aria-hidden="true" />
           <span>
             {updatedAt
@@ -464,7 +489,7 @@ export default function ControlPanelView() {
               <span className="cp-count tone-amber">{attentionCount}</span>
             </span>
           </header>
-          <div className="cp-attention-rows">
+          <div className="cp-attention-rows" id="cp-attention-rows">
             {lowTrolleys && (
               <Link to="/wash" className="cp-row">
                 <span className={`cp-row-icon ${laundry.free === 0 ? 'tone-red' : 'tone-amber'}`} aria-hidden="true"><Package size={16} /></span>
@@ -475,15 +500,32 @@ export default function ControlPanelView() {
                 <ChevronRight size={15} className="cp-row-chevron" aria-hidden="true" />
               </Link>
             )}
-            {visibleApprovals.map(item => <ApprovalRow key={item.id} item={item} t={t} locale={locale} />)}
+            {visibleApprovals.map(item => (
+              <ApprovalRow key={item.id} item={item} t={t} locale={locale} onReviewWorkTime={isAdmin ? reviewWorkTime : undefined} />
+            ))}
           </div>
-          {hiddenApprovals > 0 && <p className="cp-more">{t('controlPanel.approvals.more', { count: hiddenApprovals })}</p>}
+          {hiddenApprovals > 0 && (
+            <button type="button" className="cp-more-toggle" aria-expanded={showAllApprovals} aria-controls="cp-attention-rows" onClick={() => setShowAllApprovals(value => !value)}>
+              {showAllApprovals ? t('controlPanel.approvals.showLess') : t('controlPanel.approvals.showMore', { count: hiddenApprovals })}
+            </button>
+          )}
         </section>
       ) : (
         <div className="cp-all-clear" role="status">
           <CheckCircle2 size={16} aria-hidden="true" />
           <span>{t('controlPanel.attention.allClear')}</span>
         </div>
+      )}
+      {isAdmin && workTimeReview && (
+        <ControlPanelWorkTimeDialog
+          key={workTimeReview.id}
+          report={workTimeReview}
+          sessionToken={sessionToken}
+          locale={locale}
+          onApproved={finishWorkTimeApproval}
+          onClose={() => setWorkTimeReview(null)}
+          onRestoreFocus={() => (reviewTrigger.current?.isConnected ? reviewTrigger.current : refreshButton.current)?.focus()}
+        />
       )}
 
       <section className="cp-section" aria-labelledby="cp-today-title">

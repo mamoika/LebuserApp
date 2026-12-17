@@ -31,6 +31,7 @@
 @source "./components/MapView.jsx";
 @source "./components/ClientsRoutesView.jsx";
 @source "./components/HistoryView.jsx";
+@source "./components/ControlPanelWorkTimeDialog.jsx";
 
 /*
  * Zawężony preflight dla SnowUI.

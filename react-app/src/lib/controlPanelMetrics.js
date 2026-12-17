@@ -223,14 +223,29 @@ export function prettyGroupName(name) {
 // Wszystko, co czeka na decyzję admina, w jednej liście ułożonej od najpilniejszego.
 export function collectApprovals({ workTimeReports = [], boardTrips = [], driverCardReminders = [] }) {
   const items = [];
+  const pendingReports = new Map(
+    workTimeReports.filter(report => report.status === 'pending').map(report => [report.id, report]),
+  );
 
   boardTrips.forEach(trip => {
     if (trip.isVirtual) return;
     if (trip.board_status === 'settlement') {
       const kmPending = Boolean(trip.end_km) && trip.km_approval_status !== 'approved';
+      const reportId = trip.work_time_report_id;
       const hoursPending = courseHoursStatus(trip) === 'pending';
-      if (kmPending || hoursPending) {
-        items.push({ kind: 'settlement', priority: 1, id: `trip-${trip.id}`, trip, kmPending, hoursPending });
+      if (hoursPending && reportId && !pendingReports.has(reportId)) {
+        pendingReports.set(reportId, {
+          id: reportId,
+          employee_name: trip.employee_name || trip.driver_name,
+          work_date: trip.trip_date,
+          reported_start: trip.reported_start,
+          reported_end: trip.reported_end,
+          reported_minutes: trip.reported_minutes,
+        });
+      }
+      const unresolvedHours = hoursPending && !reportId;
+      if (kmPending || unresolvedHours) {
+        items.push({ kind: 'settlement', priority: 1, id: `trip-${trip.id}`, trip, kmPending, hoursPending: unresolvedHours });
       }
     }
     if (trip.board_status === 'planning' && !trip.driver_id) {
@@ -238,9 +253,7 @@ export function collectApprovals({ workTimeReports = [], boardTrips = [], driver
     }
   });
 
-  workTimeReports
-    .filter(report => report.status === 'pending')
-    .forEach(report => items.push({ kind: 'workTime', priority: 1, id: `report-${report.id}`, report }));
+  pendingReports.forEach(report => items.push({ kind: 'workTime', priority: 1, id: `report-${report.id}`, report }));
 
   driverCardReminders
     .filter(reminder => reminder.state && reminder.state !== 'ok')

@@ -11376,13 +11376,25 @@ select.ap-input {
 .cp-row-body strong { font-size: 13px; font-weight: 650; }
 .cp-row-body small { color: var(--laundry-ink-muted); font-size: 12px; }
 .cp-row-chevron { flex: 0 0 auto; color: var(--laundry-ink-muted); opacity: 0.6; }
+.cp-work-time-row { font: inherit; text-align: start; cursor: pointer; }
+.cp-work-time-detail { font-variant-numeric: tabular-nums; }
 
-.cp-more {
-  margin: 4px 0 0;
-  color: var(--laundry-ink-muted);
+.cp-more-toggle {
+  align-self: center;
+  min-height: 36px;
+  padding: 4px 12px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--laundry-wash-blue-soft);
+  color: var(--laundry-wash-blue-ink);
+  font: inherit;
   font-size: 12px;
-  text-align: center;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
 }
+
+.cp-more-toggle:focus-visible { outline: 3px solid var(--laundry-focus); outline-offset: 1px; }
 
 /* Kierowcy w trasie */
 .cp-trip {
