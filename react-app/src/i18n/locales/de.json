@@ -1907,6 +1907,8 @@
     },
     "km": {
       "title": "Kilometer bestätigen",
+      "sectionTitle": "Kilometerabrechnung",
+      "noReading": "Kein Endkilometerstand erfasst.",
       "endReading": "Endkilometerstand",
       "approveWithCosts": "Bestätigen und in Kosten speichern",
       "approveNoCosts": "Bestätigen ohne Kosten",
@@ -2196,6 +2198,7 @@
       "deliverAdmin": "Liefern",
       "dirty": "Schmutzig",
       "stopsCount": "Haltestellen ({{count}})",
+      "courseSummary": "Kursübersicht",
       "noStops": "Keine Haltestellen",
       "loadingStops": "Haltestellen werden geladen…",
       "loadError": "Fehler beim Laden der Haltestellen: {{message}}",
@@ -2228,8 +2231,8 @@
       "urgent": "Dringend",
       "metrics": {
         "points": "Punkte",
-        "withClean": "mit Sauberem",
-        "withDirty": "mit Schmutzigem",
+        "withClean": "mit Lieferung",
+        "withDirty": "mit Abholung",
         "cleanDelivery": "Sauberlieferung",
         "delivered": "geliefert",
         "fromLaundry": "aus Wäscherei",

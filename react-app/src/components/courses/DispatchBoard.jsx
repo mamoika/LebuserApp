@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { DragDropContext, Draggable, Droppable } from '@hello-pangea/dnd';
+import { Button } from '@holakirr/snow-ui';
 import {
   AlertTriangle, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, Clock3, Gauge, GripVertical,
   History, LoaderCircle, MapPin, PlayCircle, Plus, RefreshCw, Truck, UserCheck, X, XCircle,
@@ -10,6 +11,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useAppData } from '../../hooks/useAppData';
 import { approveWorkTime, rejectWorkTime } from '../../lib/adminRpc';
 import { courseHoursStatus } from '../../lib/courseHoursStatus';
+import { parseMeterReading } from '../../lib/costEngine';
 import { formatCourseDate, formatCourseTime } from '../../lib/courseLocale';
 import { approveCourseKm, callExistingTripRpc, getDispatchBoard, getTripCourse, getTripJournal, getTripWorkTimeReport, setCourseStage } from '../../lib/courseRpc';
 import { getDriverTripsData } from '../../lib/readRpc';
@@ -26,7 +28,9 @@ import AssignTripSheet from './sheets/AssignTripSheet';
 import DispatchTripArchive from './DispatchTripArchive';
 import DriverCoursePlanning from './DriverCoursePlanning';
 import TripCourseStops from './TripCourseStops';
+import CourseMileagePanel from './CourseMileagePanel';
 import '../mockups/mockups.css';
+import './DispatchCoursePanel.css';
 
 const BOARD_COLUMN_KEYS = ['planning', 'ready', 'active', 'settlement', 'closed'];
 
@@ -133,8 +137,6 @@ function JournalPanel({
   const [journal, setJournal] = useState({ events: [], segments: [] });
   const [loading, setLoading] = useState(true);
   const courseMode = dispatchCourseMode(trip);
-  const canApproveKm = isAdmin && trip.status === 'finished'
-    && Boolean(trip.end_km) && trip.km_approval_status !== 'approved';
 
   useEffect(() => {
     let cancelled = false;
@@ -152,7 +154,7 @@ function JournalPanel({
       if (!panelRef.current?.contains(document.activeElement)) return;
       if (event.key === 'Escape') onClose();
       if (event.key === 'Tab') {
-        const focusable = [...panelRef.current.querySelectorAll('a[href], button:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])')];
+        const focusable = [...panelRef.current.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])')];
         if (!focusable.length) return;
         const first = focusable[0];
         const last = focusable[focusable.length - 1];
@@ -166,84 +168,87 @@ function JournalPanel({
 
   return (
     <div className="journal-overlay" onPointerDown={onClose}>
-      <aside ref={panelRef} className="journal-panel" role="dialog" aria-modal="true" aria-labelledby="live-journal-title" tabIndex={-1} onPointerDown={event => event.stopPropagation()}>
-        <div className="live-journal-header">
+      <aside ref={panelRef} className="journal-panel live-course-panel snow" role="dialog" aria-modal="true" aria-labelledby="live-journal-title" tabIndex={-1} onPointerDown={event => event.stopPropagation()}>
+        <header className="live-journal-header">
           <div>
             <div className="live-journal-title-row">
               <span className="kurs-route-badge" style={routeBadgeStyle(trip.route_display || 1)}>T{trip.route_display || '—'}</span>
               <h2 id="live-journal-title" className="journal-title">{trip.route_name || t('course.dailyCourse')}</h2>
             </div>
             <div className="live-journal-subtitle">{trip.driver_name || t('course.noDriver')}{trip.car ? ` · ${VEHICLE_LABELS[trip.car] || trip.car}` : ''}</div>
+            {trip.trip_date && <time className="live-course-date" dateTime={trip.trip_date}>{formatCourseDate(trip.trip_date, locale)}</time>}
           </div>
-          <button className="journal-close" onClick={onClose} aria-label={t('course.closeJournal')}><X size={18} /></button>
-        </div>
+          <Button type="button" className="live-course-close" variant="gray" size="md" onClick={onClose} aria-label={t('course.closeJournal')} startContent={<X size={19} aria-hidden="true" />} />
+        </header>
 
-        {courseMode !== 'planning' && (
-          <div className="journal-status-control">
-            <label htmlFor="live-course-stage">{t('course.board.stageLabel')}</label>
-            <select id="live-course-stage" value={trip.board_status} disabled={!isAdmin} onChange={event => onStageChange(trip.id, event.target.value)}>
-              {boardColumns.map(column => <option key={column.key} value={column.key}>{column.label}</option>)}
-            </select>
-            <small>{isAdmin ? t('course.board.stageHintAdmin') : t('course.board.stageHintView')}</small>
-            {canApproveKm && (
-              <button type="button" className="driver-tool-btn is-primary" onClick={() => onApproveKm(trip)} disabled={busy}>
-                <Gauge size={15} aria-hidden="true" /> {t('course.km.title')}
-              </button>
-            )}
-          </div>
-        )}
-
-        {journal.segments.length > 0 && (
-          <div className="live-segments">
-            {journal.segments.map((segment, index) => (
-              <div className="live-segment" key={segment.id}>
-                <strong>{t('course.board.segment', { n: index + 1 })}</strong>
-                <span>{segment.driver_name || t('course.noDriver')} · {VEHICLE_LABELS[segment.car] || segment.car || t('course.board.noCar')}</span>
-                <small>{formatCourseTime(segment.started_at, locale)}–{segment.ended_at ? formatCourseTime(segment.ended_at, locale) : t('course.board.now')}{segment.end_km ? ` · ${segment.end_km} km` : ''}</small>
-              </div>
-            ))}
-          </div>
-        )}
-
-        {courseMode === 'planning' ? (
-          <DispatchPlanningView trip={trip} sessionToken={sessionToken} readOnly={!isAdmin} onReload={onReload} onCancelled={onDeleted} />
-        ) : (
-          <TripCourseStops
-            trip={trip}
-            sessionToken={sessionToken}
-            isAdmin={isAdmin}
-            entries={entries}
-            clients={clients}
-            routes={routes}
-            routeMap={routeMap}
-            drivers={drivers}
-            allTrips={allTrips}
-            dailyCosts={dailyCosts}
-            busy={busy}
-            setBusy={setBusy}
-            onReload={onReload}
-            onDeleted={onDeleted}
-          />
-        )}
-
-        <div className="live-journal-section-title">{t('course.board.journalTitle')}</div>
-        {loading && <div className="live-loading-row"><LoaderCircle size={16} className="is-spinning" /> {t('course.loading')}</div>}
-        {!loading && journal.events.length === 0 && <div className="driver-empty-row">{t('course.board.noEvents')}</div>}
-        {journal.events.map(event => {
-          const Icon = EVENT_ICONS[event.event_type] || History;
-          return (
-            <div className="journal-event" key={event.id}>
-              <div className="journal-event-icon"><Icon size={14} /></div>
-              <div>
-                <div className="journal-event-time">{formatCourseTime(event.created_at, locale)}{event.actor_name ? ` · ${event.actor_name}` : ''}</div>
-                <div className="journal-event-label">{t(`course.events.${event.event_type}`, { defaultValue: event.event_type })}</div>
-                <div className="journal-event-detail">{event.client_name ? `${event.client_name} · ` : ''}{event.details || ''}</div>
-              </div>
+        <div className="live-course-panel-body">
+          {courseMode !== 'planning' && (
+            <div className="journal-status-control live-course-card">
+              <label htmlFor="live-course-stage">{t('course.board.stageLabel')}</label>
+              <select id="live-course-stage" value={trip.board_status} disabled={!isAdmin || busy} onChange={event => onStageChange(trip.id, event.target.value)}>
+                {boardColumns.map(column => <option key={column.key} value={column.key}>{column.label}</option>)}
+              </select>
             </div>
-          );
-        })}
+          )}
 
-        {trip.board_status === 'active' && <Link to="/route" className="mock-back-link live-journal-driver-link">{t('course.board.openDriverCard')}</Link>}
+          {trip.status === 'finished' && (
+            <CourseMileagePanel trip={trip} isAdmin={isAdmin} busy={busy} locale={locale} onApprove={onApproveKm} />
+          )}
+
+          {journal.segments.length > 0 && (
+            <div className="live-segments live-course-card">
+              {journal.segments.map((segment, index) => (
+                <div className="live-segment" key={segment.id}>
+                  <strong>{t('course.board.segment', { n: index + 1 })}</strong>
+                  <span>{segment.driver_name || t('course.noDriver')} · {VEHICLE_LABELS[segment.car] || segment.car || t('course.board.noCar')}</span>
+                  <small>{formatCourseTime(segment.started_at, locale)}–{segment.ended_at ? formatCourseTime(segment.ended_at, locale) : t('course.board.now')}{segment.end_km != null ? ` · ${new Intl.NumberFormat(locale, { style: 'unit', unit: 'kilometer' }).format(segment.end_km)}` : ''}</small>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {courseMode === 'planning' ? (
+            <DispatchPlanningView trip={trip} sessionToken={sessionToken} readOnly={!isAdmin} onReload={onReload} onCancelled={onDeleted} />
+          ) : (
+            <TripCourseStops
+              trip={trip}
+              sessionToken={sessionToken}
+              isAdmin={isAdmin}
+              entries={entries}
+              clients={clients}
+              routes={routes}
+              routeMap={routeMap}
+              drivers={drivers}
+              allTrips={allTrips}
+              dailyCosts={dailyCosts}
+              busy={busy}
+              setBusy={setBusy}
+              onReload={onReload}
+              onDeleted={onDeleted}
+            />
+          )}
+
+          <section className="live-course-card live-course-journal" aria-labelledby="live-course-journal-title">
+            <h3 id="live-course-journal-title">{t('course.board.journalTitle')}</h3>
+            {loading && <div className="live-loading-row"><LoaderCircle size={16} className="is-spinning" /> {t('course.loading')}</div>}
+            {!loading && journal.events.length === 0 && <div className="driver-empty-row">{t('course.board.noEvents')}</div>}
+            {journal.events.map(event => {
+              const Icon = EVENT_ICONS[event.event_type] || History;
+              return (
+                <div className="journal-event" key={event.id}>
+                  <div className="journal-event-icon"><Icon size={14} /></div>
+                  <div>
+                    <div className="journal-event-time">{formatCourseTime(event.created_at, locale)}{event.actor_name ? ` · ${event.actor_name}` : ''}</div>
+                    <div className="journal-event-label">{t(`course.events.${event.event_type}`, { defaultValue: event.event_type })}</div>
+                    <div className="journal-event-detail">{event.client_name ? `${event.client_name} · ` : ''}{event.details || ''}</div>
+                  </div>
+                </div>
+              );
+            })}
+          </section>
+
+          {trip.board_status === 'active' && <Link to="/route" className="mock-back-link live-journal-driver-link">{t('course.board.openDriverCard')}</Link>}
+        </div>
       </aside>
     </div>
   );
@@ -726,17 +731,30 @@ export default function DispatchBoard() {
     setHoursEnd('');
   };
 
-  const approveKm = async (writeCosts = true) => {
-    const value = Number(String(kmValue).replace(',', '.'));
-    if (!Number.isFinite(value)) { toastError(t('course.board.invalidKm')); return; }
+  const approveKm = async (tripId, input, writeCosts) => {
+    if (!isAdmin || busy) return false;
+    const { value } = parseMeterReading(input);
+    if (value === null) {
+      toastError(t('course.board.invalidKm'));
+      return false;
+    }
     try {
       setBusy(true);
-      await approveCourseKm(sessionToken, kmTrip.id, value, writeCosts);
+      const { trip: savedTrip } = await approveCourseKm(sessionToken, tripId, value, writeCosts);
+      const updateTrip = trip => trip?.id === tripId
+        ? { ...trip, ...savedTrip, end_km: savedTrip?.end_km ?? value, km_approval_status: 'approved' }
+        : trip;
+      setTrips(current => current.map(updateTrip));
+      setAllTrips(current => current.map(updateTrip));
+      setOpenTrip(updateTrip);
       setKmTrip(null);
       toastSuccess(writeCosts ? t('course.km.successWithCosts') : t('course.km.successNoCosts'));
       await loadBoard();
-    } catch (error) { toastError(error.message); }
-    finally { setBusy(false); }
+      return true;
+    } catch (error) {
+      toastError(error.message);
+      return false;
+    } finally { setBusy(false); }
   };
 
   const approveHours = async () => {
@@ -857,7 +875,7 @@ export default function DispatchBoard() {
           setBusy={setBusy}
           sessionToken={sessionToken}
           onOpenTrip={setOpenTrip}
-          onApproveKm={openKmApproval}
+          onApproveKm={isAdmin ? openKmApproval : undefined}
           onPlanPickup={null}
           onReload={loadBoard}
         />
@@ -918,12 +936,12 @@ export default function DispatchBoard() {
           locale={locale}
           onClose={closeTrip}
           onStageChange={moveStage}
-          onApproveKm={openKmApproval}
+          onApproveKm={approveKm}
           onReload={async () => { await loadBoard(); await refetch(); }}
           onDeleted={() => { closeTrip(); loadBoard(); }}
         />
       )}
-      {kmTrip && <KmApprovalSheet trip={kmTrip} value={kmValue} busy={busy} onValue={setKmValue} onApprove={approveKm} onClose={() => setKmTrip(null)} fallbackFocusRef={journalRef} />}
+      {kmTrip && <KmApprovalSheet trip={kmTrip} value={kmValue} busy={busy} onValue={setKmValue} onApprove={writeCosts => approveKm(kmTrip.id, kmValue, writeCosts)} onClose={() => setKmTrip(null)} fallbackFocusRef={journalRef} />}
       {hoursTrip && (
         <HoursApprovalSheet
           trip={hoursTrip}

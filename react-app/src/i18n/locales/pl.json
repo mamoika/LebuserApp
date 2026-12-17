@@ -1933,6 +1933,8 @@
     },
     "km": {
       "title": "Zatwierdź kilometry",
+      "sectionTitle": "Rozliczenie kilometrów",
+      "noReading": "Brak końcowego odczytu licznika.",
       "endReading": "Końcowy stan licznika",
       "approveWithCosts": "Zatwierdź i zapisz w kosztach",
       "approveNoCosts": "Zatwierdź bez kosztów",
@@ -2222,6 +2224,7 @@
       "deliverAdmin": "Dostarcz",
       "dirty": "Brudne",
       "stopsCount": "Przystanki ({{count}})",
+      "courseSummary": "Podsumowanie kursu",
       "noStops": "Brak przystanków",
       "loadingStops": "Ładowanie przystanków…",
       "loadError": "Błąd pobierania przystanków: {{message}}",
@@ -2254,8 +2257,8 @@
       "urgent": "Pilne",
       "metrics": {
         "points": "punkty",
-        "withClean": "z czystym",
-        "withDirty": "z brudnym",
+        "withClean": "z dostawą",
+        "withDirty": "z odbiorem",
         "cleanDelivery": "Dostawa czystego",
         "delivered": "dostarczone",
         "fromLaundry": "z pralni",

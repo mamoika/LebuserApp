@@ -6,6 +6,7 @@ const source = readFileSync(new URL('./DispatchBoard.jsx', import.meta.url), 'ut
 const controlPanel = readFileSync(new URL('../ControlPanelView.jsx', import.meta.url), 'utf8');
 const styles = readFileSync(new URL('../mockups/mockups.css', import.meta.url), 'utf8');
 const sharedStyles = readFileSync(new URL('../../index.css', import.meta.url), 'utf8');
+const mileage = readFileSync(new URL('./CourseMileagePanel.jsx', import.meta.url), 'utf8');
 
 test('dispatch controls and summary share one compact header surface', () => {
   assert.match(
@@ -44,7 +45,14 @@ test('a control panel approval links to the exact course on its original date', 
   assert.match(source, /const requestedDate = searchParams\.get\('date'\)/);
   assert.match(source, /\^\\d\{4\}-\\d\{2\}-\\d\{2\}\$\/\.test\(requestedDate \|\| ''\)/);
   assert.match(source, /trips\.find\(trip => !trip\.isVirtual && trip\.id === requestedTripId && trip\.trip_date === tripDate\)/);
-  assert.match(source, /<JournalPanel[\s\S]*?trip=\{selectedTrip\}[\s\S]*?onApproveKm=\{openKmApproval\}/);
+  assert.match(source, /<JournalPanel[\s\S]*?trip=\{selectedTrip\}[\s\S]*?onApproveKm=\{approveKm\}/);
+});
+
+test('finished course details can approve mileage inline with either cost option', () => {
+  assert.match(source, /trip\.status === 'finished' && \([\s\S]*?<CourseMileagePanel[\s\S]*?onApprove=\{onApproveKm\}/);
+  assert.match(mileage, /isAdmin && recordedMeter !== null && !approved/);
+  assert.match(mileage, /approve\(true\)[\s\S]*?course\.km\.approveWithCosts/);
+  assert.match(mileage, /approve\(false\)[\s\S]*?course\.km\.approveNoCosts/);
 });
 
 test('each workflow stage grows with its content instead of a fixed tall surface', () => {

@@ -33,7 +33,12 @@ const STOP_STATUS_KEYS = {
 function StopStatusBadge({ status, t }) {
   const tone = status === 'completed' ? 'is-done' : status === 'skipped' ? 'is-skipped' : 'is-pending';
   const label = t(`course.stops.${STOP_STATUS_KEYS[status] || 'statusPending'}`);
-  return <span className={`live-stop-status ${tone}`}>{label}</span>;
+  return (
+    <span className={`live-stop-status ${tone}`}>
+      {status === 'completed' && <CheckCircle2 size={13} aria-hidden="true" />}
+      {label}
+    </span>
+  );
 }
 
 function AdminActionBtn({ label, onClick, disabled, tone = 'primary' }) {
@@ -72,6 +77,8 @@ export default function TripCourseStops({
   const [viewEntry, setViewEntry] = useState(null);
   const [isCorrectionEditing, setIsCorrectionEditing] = useState(false);
   const { t, i18n } = useTranslation();
+  const locale = i18n.language?.startsWith('de') ? 'de-DE' : 'pl-PL';
+  const weightFormat = new Intl.NumberFormat(locale, { style: 'unit', unit: 'kilogram' });
   const { id: tripId, isVirtual } = trip;
 
   const loadStops = useCallback(async () => {
@@ -331,6 +338,12 @@ export default function TripCourseStops({
 
   return (
     <div className="live-trip-stops">
+      <section className="live-course-card live-course-summary" aria-labelledby="live-course-summary-title">
+        <h3 id="live-course-summary-title">{t('course.stops.courseSummary')}</h3>
+        <TripProgressBar stats={stats} />
+        <TripMetricsPanel stats={stats} />
+      </section>
+
       {isAdmin && (
         <div className="live-trip-admin-bar">
           {isFinished && (
@@ -375,9 +388,6 @@ export default function TripCourseStops({
         </div>
       )}
 
-      <TripProgressBar stats={stats} />
-      <TripMetricsPanel stats={stats} />
-
       {isAdmin && trip.status === 'planned' && (
         <div className="live-planned-start-row">
           <label className="live-field-label" htmlFor="planned-start">{t('course.stops.plannedStart')}</label>
@@ -412,7 +422,7 @@ export default function TripCourseStops({
         </div>
       )}
 
-      <div className="live-journal-section-title">{t('course.stops.stopsCount', { count: visibleStops.length })}</div>
+      <h3 className="live-course-stops-title">{t('course.stops.stopsCount', { count: visibleStops.length })}</h3>
       {visibleStops.length === 0 && <div className="driver-empty-row">{t('course.stops.noStops')}</div>}
 
       {visibleStops.map((stop, index) => {
@@ -428,14 +438,16 @@ export default function TripCourseStops({
             <div className="live-stop-card-head">
               <span className="driver-upcoming-index">{stopDisplayOrder(stop, clients) ?? index + 1}</span>
               <RouteChip routeId={stop.route_id} routeMap={routeMap} />
-              <strong>{stop.client_name}</strong>
-              {meta.isUrgent && <UrgentChip />}
-              {meta.kg > 0 && <span className="kg-badge">{meta.kg} kg</span>}
-              <LaundryTypeChip hasP={meta.hasP} hasO={meta.hasO} hasF={meta.hasF} hasR={meta.hasR} />
+              <h4>{stop.client_name}</h4>
               <a className="driver-nav-btn live-stop-nav" href={mapsUrlForStop(stop)} target="_blank" rel="noopener noreferrer" aria-label={t('course.navigate')}>
-                <Navigation2 size={14} />
+                <Navigation2 size={15} aria-hidden="true" />
               </a>
+            </div>
+            <div className="live-stop-card-meta">
               <StopStatusBadge status={stop.status === 'pending' && deliveryDone && canCompleteStop(stop) ? 'ready' : stop.status} t={t} />
+              {meta.isUrgent && <UrgentChip />}
+              {meta.kg > 0 && <span className="kg-badge">{weightFormat.format(meta.kg)}</span>}
+              <LaundryTypeChip hasP={meta.hasP} hasO={meta.hasO} hasF={meta.hasF} hasR={meta.hasR} />
             </div>
 
             {clean.pickup.length > 0 && (
@@ -443,7 +455,7 @@ export default function TripCourseStops({
                 <Package size={14} />
                 <div className="live-stop-action-body">
                   <span>{t('course.stops.pickupLaundry')}</span>
-                  <div className={`live-pack-badge ${packInfo.isReady ? 'is-ready' : 'is-waiting'}`}>{formatPackInfoLabel(packInfo, t, i18n.language?.startsWith('de') ? 'de-DE' : 'pl-PL')}</div>
+                  <div className={`live-pack-badge ${packInfo.isReady ? 'is-ready' : 'is-waiting'}`}>{formatPackInfoLabel(packInfo, t, locale)}</div>
                   {pickupDone ? (
                     <span className="live-task-action-meta">✓ {fmtTime(clean.pickup.find(task => task.completed_at)?.completed_at || clean.pickup[0]?.picked_at)}</span>
                   ) : (
@@ -507,7 +519,6 @@ export default function TripCourseStops({
               />
             )}
 
-            {stop.status === 'completed' && <CheckCircle2 size={16} color="var(--accent-green)" className="live-stop-done-icon" />}
           </article>
         );
       })}
