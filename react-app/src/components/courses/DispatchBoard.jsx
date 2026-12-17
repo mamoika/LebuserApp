@@ -127,13 +127,14 @@ function DispatchPlanningView({ trip, sessionToken, readOnly, onReload, onCancel
 
 function JournalPanel({
   trip, sessionToken, isAdmin, entries, clients, routes, routeMap, drivers, allTrips, dailyCosts,
-  busy, setBusy, onClose, onStageChange, onReload, onDeleted, boardColumns, locale,
+  busy, setBusy, onClose, onStageChange, onApproveKm, onReload, onDeleted, boardColumns, locale, panelRef,
 }) {
   const { t } = useTranslation();
   const [journal, setJournal] = useState({ events: [], segments: [] });
   const [loading, setLoading] = useState(true);
-  const panelRef = useRef(null);
   const courseMode = dispatchCourseMode(trip);
+  const canApproveKm = isAdmin && trip.status === 'finished'
+    && Boolean(trip.end_km) && trip.km_approval_status !== 'approved';
 
   useEffect(() => {
     let cancelled = false;
@@ -161,7 +162,7 @@ function JournalPanel({
     };
     document.addEventListener('keydown', keydown);
     return () => { document.removeEventListener('keydown', keydown); previous?.focus?.({ preventScroll: true }); };
-  }, [onClose]);
+  }, [onClose, panelRef]);
 
   return (
     <div className="journal-overlay" onPointerDown={onClose}>
@@ -184,6 +185,11 @@ function JournalPanel({
               {boardColumns.map(column => <option key={column.key} value={column.key}>{column.label}</option>)}
             </select>
             <small>{isAdmin ? t('course.board.stageHintAdmin') : t('course.board.stageHintView')}</small>
+            {canApproveKm && (
+              <button type="button" className="driver-tool-btn is-primary" onClick={() => onApproveKm(trip)} disabled={busy}>
+                <Gauge size={15} aria-hidden="true" /> {t('course.km.title')}
+              </button>
+            )}
           </div>
         )}
 
@@ -243,7 +249,7 @@ function JournalPanel({
   );
 }
 
-function KmApprovalSheet({ trip, value, busy, onValue, onApprove, onClose }) {
+function KmApprovalSheet({ trip, value, busy, onValue, onApprove, onClose, fallbackFocusRef }) {
   const { t } = useTranslation();
   const sheetRef = useRef(null);
   const onCloseRef = useRef(onClose);
@@ -252,9 +258,13 @@ function KmApprovalSheet({ trip, value, busy, onValue, onApprove, onClose }) {
 
   useEffect(() => {
     const previous = document.activeElement;
+    const fallbackFocus = fallbackFocusRef.current;
     sheetRef.current?.focus();
-    return () => { previous?.focus?.(); };
-  }, []);
+    return () => {
+      previous?.focus?.();
+      if (document.activeElement === document.body) fallbackFocus?.focus({ preventScroll: true });
+    };
+  }, [fallbackFocusRef]);
 
   useEffect(() => {
     const keydown = event => {
@@ -506,15 +516,14 @@ function CourseCard({ trip, index, isAdmin, onOpen, onApprove, onApproveHours, o
 
 export default function DispatchBoard() {
   const { t, i18n } = useTranslation();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requestedDate = searchParams.get('date');
+  const requestedTripId = searchParams.get('trip');
+  const tripDate = /^\d{4}-\d{2}-\d{2}$/.test(requestedDate || '') ? requestedDate : operationalYmd();
   const locale = i18n.language?.startsWith('de') ? 'de-DE' : 'pl-PL';
   const { sessionToken, isAdmin } = useAuth();
   const { entries, allRoutes, clients, refetch } = useAppData();
   const [viewMode, setViewMode] = useState('day');
-  const [tripDate, setTripDate] = useState(() => {
-    const requestedDate = searchParams.get('date');
-    return /^\d{4}-\d{2}-\d{2}$/.test(requestedDate || '') ? requestedDate : operationalYmd();
-  });
   const [trips, setTrips] = useState([]);
   const [allTrips, setAllTrips] = useState([]);
   const [dailyCosts, setDailyCosts] = useState([]);
@@ -522,7 +531,17 @@ export default function DispatchBoard() {
   const [loading, setLoading] = useState(true);
   const [openTrip, setOpenTrip] = useState(null);
   const boardRequest = useRef(0);
-  const closeTrip = useCallback(() => setOpenTrip(null), []);
+  const journalRef = useRef(null);
+  const closeTrip = useCallback(() => {
+    setOpenTrip(null);
+    if (requestedTripId) {
+      setSearchParams(previous => {
+        const next = new URLSearchParams(previous);
+        next.delete('trip');
+        return next;
+      }, { replace: true });
+    }
+  }, [requestedTripId, setSearchParams]);
   const [kmTrip, setKmTrip] = useState(null);
   const [assignTrip, setAssignTrip] = useState(null);
   const [kmValue, setKmValue] = useState('');
@@ -530,6 +549,21 @@ export default function DispatchBoard() {
   const [hoursStart, setHoursStart] = useState('');
   const [hoursEnd, setHoursEnd] = useState('');
   const [busy, setBusy] = useState(false);
+  const linkedTrip = requestedTripId
+    ? trips.find(trip => !trip.isVirtual && trip.id === requestedTripId && trip.trip_date === tripDate)
+    : null;
+  const selectedTrip = linkedTrip || openTrip;
+
+  const setTripDate = update => {
+    const nextDate = typeof update === 'function' ? update(tripDate) : update;
+    setOpenTrip(null);
+    setSearchParams(previous => {
+      const next = new URLSearchParams(previous);
+      next.set('date', nextDate);
+      next.delete('trip');
+      return next;
+    }, { replace: true });
+  };
 
   const boardColumns = useMemo(
     () => BOARD_COLUMN_KEYS.map(key => ({ key, label: t(`course.board.columns.${key}`) })),
@@ -808,6 +842,9 @@ export default function DispatchBoard() {
         </div>
       </header>
 
+      {requestedTripId && !loading && !linkedTrip && (
+        <p className="driver-empty-row" role="status">{t('course.board.linkedCourseUnavailable')}</p>
+      )}
       {viewMode === 'archive' ? (
         <DispatchTripArchive
           allTrips={allTrips}
@@ -861,10 +898,11 @@ export default function DispatchBoard() {
         </>
       )}
 
-      {openTrip && !openTrip.isVirtual && (
+      {selectedTrip && !selectedTrip.isVirtual && (
         <JournalPanel
-          key={openTrip.id}
-          trip={openTrip}
+          key={selectedTrip.id}
+          trip={selectedTrip}
+          panelRef={journalRef}
           sessionToken={sessionToken}
           isAdmin={isAdmin}
           entries={entries}
@@ -880,11 +918,12 @@ export default function DispatchBoard() {
           locale={locale}
           onClose={closeTrip}
           onStageChange={moveStage}
+          onApproveKm={openKmApproval}
           onReload={async () => { await loadBoard(); await refetch(); }}
-          onDeleted={() => { setOpenTrip(null); loadBoard(); }}
+          onDeleted={() => { closeTrip(); loadBoard(); }}
         />
       )}
-      {kmTrip && <KmApprovalSheet trip={kmTrip} value={kmValue} busy={busy} onValue={setKmValue} onApprove={approveKm} onClose={() => setKmTrip(null)} />}
+      {kmTrip && <KmApprovalSheet trip={kmTrip} value={kmValue} busy={busy} onValue={setKmValue} onApprove={approveKm} onClose={() => setKmTrip(null)} fallbackFocusRef={journalRef} />}
       {hoursTrip && (
         <HoursApprovalSheet
           trip={hoursTrip}

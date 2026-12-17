@@ -209,6 +209,7 @@ function RouteBadge({ trip }) {
 
 function ApprovalRow({ item, t, locale, onReviewWorkTime }) {
   if (item.kind === 'settlement') {
+    const courseParams = new URLSearchParams({ date: item.trip.trip_date || '', trip: item.trip.id });
     const date = item.trip.trip_date
       ? new Date(`${item.trip.trip_date}T00:00:00`).toLocaleDateString(locale, { weekday: 'short', day: '2-digit', month: '2-digit' })
       : null;
@@ -218,7 +219,7 @@ function ApprovalRow({ item, t, locale, onReviewWorkTime }) {
       item.hoursPending && t('controlPanel.approvals.hours', { hours: item.trip.reported_hours || '—' }),
     ].filter(Boolean);
     return (
-      <Link to={`/routes?date=${item.trip.trip_date || ''}`} className="cp-row">
+      <Link to={`/routes?${courseParams}`} className="cp-row">
         <span className="cp-row-icon tone-amber" aria-hidden="true"><Gauge size={16} /></span>
         <span className="cp-row-body">
           <strong>{t('controlPanel.approvals.settlementTitle', { driver: item.trip.driver_name || t('controlPanel.noDriverName') })}</strong>

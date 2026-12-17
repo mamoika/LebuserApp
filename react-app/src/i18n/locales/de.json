@@ -1685,6 +1685,7 @@
       "problems_one": "{{count}} Problem",
       "problems_other": "{{count}} Probleme",
       "loadingCourses": "Kurse werden geladen…",
+      "linkedCourseUnavailable": "Der verlinkte Kurs konnte nicht geöffnet werden.",
       "loadingPlan": "Plan wird geladen…",
       "routeFallback": "Route {{route}}",
       "noCourses": "Keine Kurse",

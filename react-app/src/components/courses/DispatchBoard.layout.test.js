@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
 const source = readFileSync(new URL('./DispatchBoard.jsx', import.meta.url), 'utf8');
+const controlPanel = readFileSync(new URL('../ControlPanelView.jsx', import.meta.url), 'utf8');
 const styles = readFileSync(new URL('../mockups/mockups.css', import.meta.url), 'utf8');
 const sharedStyles = readFileSync(new URL('../../index.css', import.meta.url), 'utf8');
 
@@ -38,9 +39,12 @@ test('daily toolbar aligns controls and offers one-click date navigation', () =>
   );
 });
 
-test('an approval link can open the dispatch board on its original date', () => {
+test('a control panel approval links to the exact course on its original date', () => {
+  assert.match(controlPanel, /new URLSearchParams\(\{ date: item\.trip\.trip_date \|\| '', trip: item\.trip\.id \}\)/);
   assert.match(source, /const requestedDate = searchParams\.get\('date'\)/);
   assert.match(source, /\^\\d\{4\}-\\d\{2\}-\\d\{2\}\$\/\.test\(requestedDate \|\| ''\)/);
+  assert.match(source, /trips\.find\(trip => !trip\.isVirtual && trip\.id === requestedTripId && trip\.trip_date === tripDate\)/);
+  assert.match(source, /<JournalPanel[\s\S]*?trip=\{selectedTrip\}[\s\S]*?onApproveKm=\{openKmApproval\}/);
 });
 
 test('each workflow stage grows with its content instead of a fixed tall surface', () => {

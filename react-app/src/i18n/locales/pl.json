@@ -1701,6 +1701,7 @@
       "problems_many": "{{count}} problemów",
       "problems_other": "{{count}} problemu",
       "loadingCourses": "Ładowanie kursów…",
+      "linkedCourseUnavailable": "Nie udało się otworzyć kursu z linku.",
       "loadingPlan": "Ładowanie planu…",
       "routeFallback": "Trasa {{route}}",
       "noCourses": "Brak kursów",
