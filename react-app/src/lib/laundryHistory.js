@@ -2,6 +2,48 @@ import { laundryBatchKey, warsawCalendarDate } from './laundryDayPlan.js';
 import { departureDateOf } from './laundryWashDates.js';
 import { normalizeTrolleyNumbers } from './trolleyCodes.js';
 
+const DAY_MS = 86_400_000;
+const WEEK_MS = 7 * DAY_MS;
+
+function utcMonday(day) {
+  const weekday = (day.getUTCDay() + 6) % 7;
+  return day.getTime() - weekday * DAY_MS;
+}
+
+function firstIsoMonday(year) {
+  const januaryFourth = new Date(0);
+  januaryFourth.setUTCFullYear(year, 0, 4);
+  return utcMonday(januaryFourth);
+}
+
+function historyWeekFromMonday(monday) {
+  // The Thursday determines the ISO week-year, even across New Year.
+  const year = new Date(monday + 3 * DAY_MS).getUTCFullYear();
+  return {
+    year,
+    number: 1 + (monday - firstIsoMonday(year)) / WEEK_MS,
+    from: new Date(monday).toISOString().slice(0, 10),
+    to: new Date(monday + 6 * DAY_MS).toISOString().slice(0, 10),
+  };
+}
+
+export function laundryHistoryWeek(date = new Date()) {
+  const day = warsawCalendarDate(date);
+  return historyWeekFromMonday(utcMonday(new Date(`${day}T00:00:00Z`)));
+}
+
+export function laundryHistoryWeeksInYear(year) {
+  return (firstIsoMonday(year + 1) - firstIsoMonday(year)) / WEEK_MS;
+}
+
+export function laundryHistoryWeekByNumber(year, number) {
+  return historyWeekFromMonday(firstIsoMonday(year) + (number - 1) * WEEK_MS);
+}
+
+export function shiftLaundryHistoryWeek(week, distance) {
+  return historyWeekFromMonday(Date.parse(`${week.from}T00:00:00Z`) + distance * WEEK_MS);
+}
+
 function getEvents(entries, getTime, getPerson) {
   const events = new Map();
   for (const entry of entries) {

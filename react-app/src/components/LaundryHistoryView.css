@@ -220,11 +220,42 @@
 
 .laundry-history-notice p { margin: 0 0 12px; }
 
-.laundry-history-pages {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
+.laundry-history-week-nav {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  justify-self: center;
+  align-items: center;
+  gap: 10px;
+  width: min(100%, 380px);
+  padding: 8px;
+  border: 1px solid var(--laundry-line);
+  border-radius: 14px;
+  background: var(--bg-card-solid);
+}
+
+.laundry-history-week-nav button { min-width: 40px; min-height: 40px; }
+.laundry-history-week-label { text-align: center; }
+.laundry-history-week-label h2 { margin: 0; color: var(--text-primary); font-size: 15px; font-weight: 750; }
+.laundry-history-week-label p { margin: 2px 0 0; color: var(--text-secondary); font-size: 13px; }
+
+.laundry-history-week-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 132px) minmax(4.5rem, 84px);
   gap: 8px;
+  min-width: 0;
+}
+
+.laundry-history-week-fields > * { width: 100%; min-width: 0; padding-inline: 8px; }
+
+@media (max-width: 640px) {
+  .laundry-header-controls.laundry-history-search {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+  }
+  .laundry-history-search .laundry-history-search-client { grid-column: 1 / -1; }
+  .laundry-history-week-fields { grid-template-columns: minmax(0, 1fr) minmax(4.5rem, 0.6fr); }
+  .laundry-history-search .laundry-header-actions { width: auto; }
 }
 
 @container laundry-history (max-width: 740px) {

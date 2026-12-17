@@ -3,7 +3,9 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@holakirr/snow-ui';
 import { ChevronDown, ChevronLeft, ChevronRight, Search } from 'lucide-react';
 import { currentLocale } from '../lib/dateUtils';
-import { buildLaundryHistoryDays } from '../lib/laundryHistory';
+import {
+  buildLaundryHistoryDays, laundryHistoryWeek, laundryHistoryWeekByNumber, laundryHistoryWeeksInYear, shiftLaundryHistoryWeek,
+} from '../lib/laundryHistory';
 import { getLaundryHistory } from '../lib/laundryRpc';
 import { plannedWashDateOf } from '../lib/laundryWashDates';
 import './LaundryHistoryView.css';
@@ -68,15 +70,17 @@ function HistoryTrolleys({ direction, label, shortLabel, numbers, arrivalNumbers
   );
 }
 
-export default function LaundryHistoryView({ sessionToken, initialFrom, initialTo, scheduleByRoute, dailyServiceByClient, renderHeader }) {
+export default function LaundryHistoryView({ sessionToken, scheduleByRoute, dailyServiceByClient, renderHeader }) {
   const { t } = useTranslation();
-  const [filters, setFilters] = useState({ from: initialFrom, to: initialTo, client: '' });
-  const [request, setRequest] = useState({ filters, cursors: [null] });
+  const [thisWeek] = useState(() => laundryHistoryWeek());
+  const [filters, setFilters] = useState(() => ({ year: String(thisWeek.year), number: thisWeek.number, client: '' }));
+  const [request, setRequest] = useState({ week: thisWeek, client: '' });
   const [result, setResult] = useState(null);
 
   useEffect(() => {
     let active = true;
-    getLaundryHistory(sessionToken, { ...request.filters, before: request.cursors.at(-1) })
+    const { from, to } = request.week;
+    getLaundryHistory(sessionToken, { from, to, client: request.client })
       .then(data => { if (active) setResult({ request, data }); })
       .catch(() => { if (active) setResult({ request, error: true }); });
     return () => { active = false; };
@@ -99,12 +103,25 @@ export default function LaundryHistoryView({ sessionToken, initialFrom, initialT
   const arrivalShortLabel = t('wash.history.arrivalTrolleysShort');
   const departureShortLabel = t('wash.history.departureTrolleysShort');
   const missingNumbers = t('wash.history.missingTrolleyNumbers');
-  const invalidRange = !filters.from || !filters.to || filters.from > filters.to;
+  const year = Number(filters.year);
+  const validYear = Number.isInteger(year) && year >= 1 && year <= thisWeek.year;
+  const weekLimit = year === thisWeek.year ? thisWeek.number
+    : laundryHistoryWeeksInYear(validYear ? year : request.week.year);
+  const chosenWeekNumber = Math.min(filters.number, weekLimit);
+  const weekRange = new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone: 'UTC' }).formatRange(
+    new Date(`${request.week.from}T00:00:00Z`),
+    new Date(`${request.week.to}T00:00:00Z`),
+  );
   const hasDepartureNumbers = days.some(day => day.batches.some(batch => batch.departureTrolleyNos.length > 0));
+
+  const showWeek = week => {
+    setFilters({ ...filters, year: String(week.year), number: week.number });
+    setRequest({ week, client: filters.client.trim() });
+  };
 
   const search = event => {
     event.preventDefault();
-    if (!invalidRange) setRequest({ filters, cursors: [null] });
+    if (validYear) showWeek(laundryHistoryWeekByNumber(year, chosenWeekNumber));
   };
 
   const searchControls = (
@@ -120,26 +137,26 @@ export default function LaundryHistoryView({ sessionToken, initialFrom, initialT
           onChange={event => setFilters({ ...filters, client: event.target.value })}
         />
       </label>
-      <div className="laundry-history-search-range">
+      <div className="laundry-history-week-fields">
+        <select
+          className="laundry-header-field tabular-nums"
+          value={chosenWeekNumber}
+          aria-label={t('wash.history.week')}
+          onChange={event => setFilters({ ...filters, number: Number(event.target.value) })}
+        >
+          {Array.from({ length: weekLimit }, (_, index) => index + 1).map(week => (
+            <option key={week} value={week}>{t('wash.history.weekNumber', { week })}</option>
+          ))}
+        </select>
         <input
           className="laundry-header-field tabular-nums"
-          type="date"
-          max={filters.to || undefined}
-          value={filters.from}
-          aria-label={t('wash.history.from')}
-          title={t('wash.history.from')}
-          onChange={event => setFilters({ ...filters, from: event.target.value })}
-          required
-        />
-        <span aria-hidden="true">–</span>
-        <input
-          className="laundry-header-field tabular-nums"
-          type="date"
-          min={filters.from || undefined}
-          value={filters.to}
-          aria-label={t('wash.history.to')}
-          title={t('wash.history.to')}
-          onChange={event => setFilters({ ...filters, to: event.target.value })}
+          type="number"
+          inputMode="numeric"
+          min={1}
+          max={thisWeek.year}
+          value={filters.year}
+          aria-label={t('wash.history.year')}
+          onChange={event => setFilters({ ...filters, year: event.target.value })}
           required
         />
       </div>
@@ -149,11 +166,11 @@ export default function LaundryHistoryView({ sessionToken, initialFrom, initialT
           variant="filled"
           size="md"
           className="transport-page-primary laundry-icon-button"
-          disabled={invalidRange}
+          disabled={!validYear}
+          aria-label={t('wash.history.search')}
           title={t('wash.history.search')}
         >
           <Search size={17} aria-hidden="true" />
-          <span className="laundry-icon-button-label">{t('wash.history.search')}</span>
         </Button>
       </div>
     </form>
@@ -163,6 +180,32 @@ export default function LaundryHistoryView({ sessionToken, initialFrom, initialT
     <>
       {renderHeader(searchControls)}
       <section className="laundry-history" aria-label={t('wash.history.title')}>
+        <nav className="laundry-history-week-nav snow" aria-label={t('wash.history.pagination')}>
+          <Button
+            type="button"
+            variant="outline"
+            size="md"
+            startContent={<ChevronLeft size={17} aria-hidden="true" />}
+            aria-label={t('wash.history.previousWeek')}
+            title={t('wash.history.previousWeek')}
+            disabled={request.week.year === 1 && request.week.number === 1}
+            onClick={() => showWeek(shiftLaundryHistoryWeek(request.week, -1))}
+          />
+          <div className="laundry-history-week-label tabular-nums" aria-live="polite">
+            <h2>{t('wash.history.weekNumber', { week: request.week.number })}</h2>
+            <p>{weekRange}</p>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="md"
+            startContent={<ChevronRight size={17} aria-hidden="true" />}
+            aria-label={t('wash.history.nextWeek')}
+            title={t('wash.history.nextWeek')}
+            disabled={request.week.from >= thisWeek.from}
+            onClick={() => showWeek(shiftLaundryHistoryWeek(request.week, 1))}
+          />
+        </nav>
         {hasDepartureNumbers && (
           <div className="laundry-history-trolley-legend">
             <span><i data-matches-arrival="true" aria-hidden="true" />{t('wash.history.sameTrolley')}</span>
@@ -179,7 +222,9 @@ export default function LaundryHistoryView({ sessionToken, initialFrom, initialT
               </button>
             </div>
           )}
-          {current?.data && !days.length && <p className="laundry-history-notice" role="status">{t('wash.history.empty')}</p>}
+          {current?.data && !days.length && (
+            <p className="laundry-history-notice" role="status">{t(request.client ? 'wash.history.emptyClient' : 'wash.history.empty')}</p>
+          )}
 
           {days.map(day => (
             <section key={day.date} className="laundry-history-day">
@@ -242,29 +287,6 @@ export default function LaundryHistoryView({ sessionToken, initialFrom, initialT
             </section>
           ))}
         </div>
-
-        {current?.data && (request.cursors.length > 1 || current.data.older_than) && (
-          <nav className="laundry-history-pages" aria-label={t('wash.history.pagination')}>
-            <button
-              type="button"
-              className="laundry-action-btn"
-              disabled={request.cursors.length === 1}
-              onClick={() => setRequest({ ...request, cursors: request.cursors.slice(0, -1) })}
-            >
-              <ChevronLeft size={16} aria-hidden="true" />
-              {t('wash.history.newer')}
-            </button>
-            <button
-              type="button"
-              className="laundry-action-btn"
-              disabled={!current.data.older_than}
-              onClick={() => setRequest({ ...request, cursors: [...request.cursors, current.data.older_than] })}
-            >
-              {t('wash.history.older')}
-              <ChevronRight size={16} aria-hidden="true" />
-            </button>
-          </nav>
-        )}
       </section>
     </>
   );

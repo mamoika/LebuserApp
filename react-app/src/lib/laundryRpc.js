@@ -67,7 +67,7 @@ export function isMissingRpcError(error) {
   return error?.code === 'PGRST202';
 }
 
-export function getLaundryHistory(sessionToken, { from, to, client, before }) {
+export function getLaundryHistory(sessionToken, { from, to, client, before = null }) {
   return callLaundryRpc('get_laundry_history', {
     p_session_token: sessionToken,
     p_from: from,

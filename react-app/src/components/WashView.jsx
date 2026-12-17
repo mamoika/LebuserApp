@@ -882,8 +882,6 @@ export default function WashView() {
         <LaundryHistoryView
           key={sessionToken}
           sessionToken={sessionToken}
-          initialFrom={addDays(selectedDate, -13)}
-          initialTo={selectedDate}
           scheduleByRoute={scheduleByRoute}
           dailyServiceByClient={dailyServiceByClient}
           renderHeader={renderHeader}

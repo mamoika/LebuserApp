@@ -9871,21 +9871,7 @@ select.ap-input {
   font-size: 14px;
 }
 
-.laundry-history-search-range {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--text-tertiary);
-}
-
-.laundry-history-search-range input {
-  width: 132px;
-  padding: 0 8px;
-  font-size: 13px;
-}
-
-/* Przyciski z samą ikoną w nagłówku (Odśwież, Szukaj) — kwadrat 44 px.
-   Napis jest dla czytników ekranu; na telefonie (dużo miejsca w pionie) widoczny. */
+/* Przyciski nagłówka — kwadrat 44 px w widokach szerokich. */
 .laundry-header-actions > .laundry-icon-button {
   width: 44px;
   min-width: 44px;
@@ -9937,9 +9923,7 @@ select.ap-input {
 }
 
 @media (max-width: 640px) {
-  .laundry-history-search-client,
-  .laundry-history-search-range { width: 100%; }
-  .laundry-history-search-range input { flex: 1; min-width: 0; width: auto; }
+  .laundry-history-search-client { width: 100%; }
   .laundry-header-stat { align-items: flex-start; text-align: start; }
 }
 

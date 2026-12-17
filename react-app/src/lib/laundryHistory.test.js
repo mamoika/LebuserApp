@@ -1,6 +1,28 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { buildLaundryHistoryDays } from './laundryHistory.js';
+import {
+  buildLaundryHistoryDays, laundryHistoryWeek, laundryHistoryWeekByNumber, laundryHistoryWeeksInYear, shiftLaundryHistoryWeek,
+} from './laundryHistory.js';
+
+test('laundry history weeks follow the Warsaw calendar from Monday to Sunday', () => {
+  assert.deepEqual(laundryHistoryWeek(new Date('2026-03-29T21:59:59Z')), {
+    year: 2026, number: 13, from: '2026-03-23', to: '2026-03-29',
+  });
+  assert.deepEqual(laundryHistoryWeek(new Date('2026-03-29T22:00:00Z')), {
+    year: 2026, number: 14, from: '2026-03-30', to: '2026-04-05',
+  });
+});
+
+test('chooses weeks by ISO week-year and navigates to the adjacent calendar week', () => {
+  const last = laundryHistoryWeekByNumber(2026, 53);
+  assert.equal(laundryHistoryWeeksInYear(2026), 53);
+  assert.equal(laundryHistoryWeeksInYear(2027), 52);
+  assert.deepEqual(last, { year: 2026, number: 53, from: '2026-12-28', to: '2027-01-03' });
+  assert.deepEqual(laundryHistoryWeek(new Date('2027-01-01T10:00:00Z')), last);
+  const next = shiftLaundryHistoryWeek(last, 1);
+  assert.deepEqual(next, { year: 2027, number: 1, from: '2027-01-04', to: '2027-01-10' });
+  assert.deepEqual(shiftLaundryHistoryWeek(next, -1), last);
+});
 
 test('groups by the actual Warsaw wash day and includes collected entries', () => {
   const radisson = {
