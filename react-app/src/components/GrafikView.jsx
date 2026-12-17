@@ -1,5 +1,6 @@
 import { memo, useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Button, Chip, Dialog, DialogBody, DialogClose, DialogContent, DialogDescription, DialogTitle, Tabs, TabsContent, TabsList, TabsTrigger } from '@holakirr/snow-ui';
 import { supabase } from '../lib/supabaseClient';
 import { useAuth } from '../context/AuthContext';
 import { isHoliday } from '../utils/holidays';
@@ -133,110 +134,89 @@ function driverCardStatusText(reminder, t) {
   return t('grafik.driverCard.dueIn', { count: reminder.daysRemaining });
 }
 
-function DriverCardDialog({ canOpenDdd, canImportDdd, schedule, history, open, onClose, onOpenDdd, t, locale }) {
+function DriverCardDialog({ canOpenDdd, canImportDdd, schedule, history, open, onClose, onClosed, onOpenDdd, t, locale }) {
   const [activeTab, setActiveTab] = useState('schedule');
-
-  useEffect(() => {
-    if (!open) return undefined;
-    const previousOverflow = document.body.style.overflow;
-    const closeOnEscape = event => { if (event.key === 'Escape') onClose(); };
-    document.body.style.overflow = 'hidden';
-    window.addEventListener('keydown', closeOnEscape);
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener('keydown', closeOnEscape);
-    };
-  }, [open, onClose]);
-
-  if (!open) return null;
 
   const formatDate = value => value
     ? new Date(`${value}T00:00:00`).toLocaleDateString(locale, { day: '2-digit', month: '2-digit', year: 'numeric' })
     : '—';
-  const handleTabKeyDown = event => {
-    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
-    event.preventDefault();
-    const nextTab = activeTab === 'schedule' ? 'history' : 'schedule';
-    setActiveTab(nextTab);
-    requestAnimationFrame(() => document.getElementById(`driver-card-${nextTab}-tab`)?.focus());
-  };
 
   return (
-    <div className="work-time-history-backdrop print-hide" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
-      <section className="work-time-history-dialog driver-card-dialog" role="dialog" aria-modal="true" aria-labelledby="driver-card-dialog-title">
-        <header className="work-time-history-header">
-          <div className="work-time-history-icon" style={{ color: '#B45309', background: 'rgba(245,158,11,.13)' }}>
-            <CreditCard size={19} aria-hidden="true" />
-          </div>
-          <div style={{ flex: 1 }}>
-            <div id="driver-card-dialog-title" style={{ fontSize: '16px', fontWeight: 800 }}>{t('grafik.driverCard.title')}</div>
-            <div style={{ fontSize: '11px', color: 'var(--text-tertiary)', marginTop: '2px' }}>{t('grafik.driverCard.dialogSubtitle')}</div>
-          </div>
-          <button type="button" className="work-time-history-close" onClick={onClose} aria-label={t('common.close')} autoFocus><X size={18} /></button>
-        </header>
-        <div className="driver-card-dialog-tabs" role="tablist" aria-label={t('grafik.driverCard.title')} onKeyDown={handleTabKeyDown}>
-          <button id="driver-card-schedule-tab" type="button" role="tab" aria-controls="driver-card-schedule-panel" aria-selected={activeTab === 'schedule'} tabIndex={activeTab === 'schedule' ? 0 : -1} className={activeTab === 'schedule' ? 'active' : ''} onClick={() => setActiveTab('schedule')}>
-            <CreditCard size={14} aria-hidden="true" /> {t('grafik.driverCard.schedule')} <span>{schedule.length}</span>
-          </button>
-          <button id="driver-card-history-tab" type="button" role="tab" aria-controls="driver-card-history-panel" aria-selected={activeTab === 'history'} tabIndex={activeTab === 'history' ? 0 : -1} className={activeTab === 'history' ? 'active' : ''} onClick={() => setActiveTab('history')}>
-            <History size={14} aria-hidden="true" /> {t('grafik.driverCard.history')} <span>{history.length}</span>
-          </button>
-        </div>
-        {activeTab === 'schedule' ? (
-          <div id="driver-card-schedule-panel" className="driver-card-schedule-list" role="tabpanel" aria-labelledby="driver-card-schedule-tab">
-            {schedule.length === 0 && <div className="work-time-history-empty">{t('grafik.driverCard.noCards')}</div>}
-            {schedule.map(reminder => {
-              const danger = reminder.state === 'overdue' || reminder.state === 'missing';
-              const warning = reminder.state === 'dueSoon';
-              const statusColor = danger ? '#B42318' : warning ? '#B45309' : '#15803D';
-              return (
-                <div className="driver-card-schedule-row" key={reminder.employee_id}>
-                  <div className="driver-card-schedule-person">
-                    <span className="driver-card-schedule-icon" style={{ color: statusColor, background: `${statusColor}14` }}><CreditCard size={15} aria-hidden="true" /></span>
-                    <strong>{reminder.name}</strong>
+    <Dialog open={open} onOpenChange={next => { if (!next) onClose(); }}>
+      <DialogContent className="snow print-hide driver-card-dialog" onCloseAutoFocus={event => { event.preventDefault(); onClosed(); }}>
+        <DialogBody className="driver-card-dialog-body">
+          <header className="driver-card-dialog-header">
+            <div>
+              <DialogTitle className="driver-card-dialog-title">{t('grafik.driverCard.title')}</DialogTitle>
+              <DialogDescription className="driver-card-dialog-subtitle">{t('grafik.driverCard.dialogSubtitle')}</DialogDescription>
+            </div>
+            <DialogClose asChild>
+              <Button type="button" variant="gray" size="md" className="driver-card-dialog-close" aria-label={t('common.close')} startContent={<X size={19} aria-hidden="true" />} />
+            </DialogClose>
+          </header>
+          <Tabs value={activeTab} onValueChange={setActiveTab} className="driver-card-dialog-content">
+            <TabsList variant="pill" className="driver-card-dialog-tabs" aria-label={t('grafik.driverCard.title')}>
+              <TabsTrigger value="schedule" icon={<CreditCard size={14} aria-hidden="true" />}>
+                {t('grafik.driverCard.schedule')} <Chip color="grey">{schedule.length}</Chip>
+              </TabsTrigger>
+              <TabsTrigger value="history" icon={<History size={14} aria-hidden="true" />}>
+                {t('grafik.driverCard.history')} <Chip color="grey">{history.length}</Chip>
+              </TabsTrigger>
+            </TabsList>
+            <TabsContent value="schedule" className="driver-card-schedule-list">
+              {schedule.length === 0 && <div className="work-time-history-empty">{t('grafik.driverCard.noCards')}</div>}
+              {schedule.map(reminder => {
+                const danger = reminder.state === 'overdue' || reminder.state === 'missing';
+                const warning = reminder.state === 'dueSoon';
+                const statusColor = danger ? '#B42318' : warning ? '#B45309' : '#15803D';
+                return (
+                  <div className="driver-card-schedule-row" key={reminder.employee_id}>
+                    <div className="driver-card-schedule-person">
+                      <span className="driver-card-schedule-icon" style={{ color: statusColor, background: `${statusColor}14` }}><CreditCard size={15} aria-hidden="true" /></span>
+                      <strong>{reminder.name}</strong>
+                    </div>
+                    <div className="driver-card-schedule-date">
+                      <span>{t('grafik.driverCard.lastDownload')}</span>
+                      <strong>{formatDate(reminder.last_downloaded_on)}</strong>
+                    </div>
+                    <div className="driver-card-schedule-date">
+                      <span>{t('grafik.driverCard.nextDownload')}</span>
+                      <strong>{formatDate(reminder.dueOn)}</strong>
+                    </div>
+                    <div className="driver-card-schedule-status" style={{ color: statusColor, background: `${statusColor}12` }}>
+                      {driverCardStatusText(reminder, t)}
+                    </div>
+                    {canOpenDdd && <button type="button" className="driver-card-ddd-button" onClick={() => onOpenDdd(reminder)}>
+                      {canImportDdd ? <FileUp size={14} aria-hidden="true" /> : <FileArchive size={14} aria-hidden="true" />} {t('grafik.driverCard.dddFiles')}
+                    </button>}
                   </div>
-                  <div className="driver-card-schedule-date">
-                    <span>{t('grafik.driverCard.lastDownload')}</span>
-                    <strong>{formatDate(reminder.last_downloaded_on)}</strong>
+                );
+              })}
+            </TabsContent>
+            <TabsContent value="history" className="work-time-history-list">
+              {history.length === 0 && <div className="work-time-history-empty">{t('grafik.driverCard.noHistory')}</div>}
+              {history.map(event => (
+                <div className="work-time-history-item" key={event.id || `${event.employee_id}-${event.downloaded_on}`}>
+                  <div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '7px', flexWrap: 'wrap' }}>
+                      <span style={{ display: 'inline-grid', placeItems: 'center', width: '22px', height: '22px', borderRadius: '7px', color: '#15803D', background: 'rgba(34,197,94,.12)' }}><CheckCircle2 size={14} aria-hidden="true" /></span>
+                      <strong style={{ fontSize: '12px' }}>{event.name}</strong>
+                      <span style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>{formatDate(event.downloaded_on)}</span>
+                    </div>
+                    <div style={{ marginTop: '4px', fontSize: '10px', color: 'var(--text-tertiary)' }}>
+                      {t('grafik.driverCard.recordedBy', { name: event.recorded_by_name || '—' })}
+                    </div>
                   </div>
-                  <div className="driver-card-schedule-date">
-                    <span>{t('grafik.driverCard.nextDownload')}</span>
-                    <strong>{formatDate(reminder.dueOn)}</strong>
+                  <div style={{ alignSelf: 'center', fontSize: '10px', color: 'var(--text-quaternary)', whiteSpace: 'nowrap' }}>
+                    {event.recorded_at ? new Date(event.recorded_at).toLocaleString(locale, { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : ''}
                   </div>
-                  <div className="driver-card-schedule-status" style={{ color: statusColor, background: `${statusColor}12` }}>
-                    {driverCardStatusText(reminder, t)}
-                  </div>
-                  {canOpenDdd && <button type="button" className="driver-card-ddd-button" onClick={() => onOpenDdd(reminder)}>
-                    {canImportDdd ? <FileUp size={14} aria-hidden="true" /> : <FileArchive size={14} aria-hidden="true" />} {t('grafik.driverCard.dddFiles')}
-                  </button>}
                 </div>
-              );
-            })}
-          </div>
-        ) : (
-          <div id="driver-card-history-panel" className="work-time-history-list" role="tabpanel" aria-labelledby="driver-card-history-tab">
-            {history.length === 0 && <div className="work-time-history-empty">{t('grafik.driverCard.noHistory')}</div>}
-            {history.map(event => (
-              <div className="work-time-history-item" key={event.id || `${event.employee_id}-${event.downloaded_on}`}>
-                <div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '7px', flexWrap: 'wrap' }}>
-                    <span style={{ display: 'inline-grid', placeItems: 'center', width: '22px', height: '22px', borderRadius: '7px', color: '#15803D', background: 'rgba(34,197,94,.12)' }}><CheckCircle2 size={14} aria-hidden="true" /></span>
-                    <strong style={{ fontSize: '12px' }}>{event.name}</strong>
-                    <span style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>{formatDate(event.downloaded_on)}</span>
-                  </div>
-                  <div style={{ marginTop: '4px', fontSize: '10px', color: 'var(--text-tertiary)' }}>
-                    {t('grafik.driverCard.recordedBy', { name: event.recorded_by_name || '—' })}
-                  </div>
-                </div>
-                <div style={{ alignSelf: 'center', fontSize: '10px', color: 'var(--text-quaternary)', whiteSpace: 'nowrap' }}>
-                  {event.recorded_at ? new Date(event.recorded_at).toLocaleString(locale, { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : ''}
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </section>
-    </div>
+              ))}
+            </TabsContent>
+          </Tabs>
+        </DialogBody>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -679,6 +659,8 @@ export default function GrafikView({ historyOpen = false, onHistoryClose = () =>
   const [employmentPeriods, setEmploymentPeriods] = useState([]);
   const [driverCardHistoryOpen, setDriverCardHistoryOpen] = useState(false);
   const [dddDriver, setDddDriver] = useState(null);
+  const driverCardsButton = useRef(null);
+  const pendingDddDriver = useRef(null);
   const [loading, setLoading] = useState(true);
   const [selectedCell, setSelectedCell] = useState(null);
   const [showGuide, setShowGuide] = useState(false);
@@ -1162,9 +1144,17 @@ export default function GrafikView({ historyOpen = false, onHistoryClose = () =>
         history={driverCardHistory}
         open={driverCardHistoryOpen && !dddDriver}
         onClose={() => setDriverCardHistoryOpen(false)}
+        onClosed={() => {
+          if (pendingDddDriver.current) {
+            setDddDriver(pendingDddDriver.current);
+            pendingDddDriver.current = null;
+          } else {
+            driverCardsButton.current?.focus({ preventScroll: true });
+          }
+        }}
         onOpenDdd={driver => {
+          pendingDddDriver.current = driver;
           setDriverCardHistoryOpen(false);
-          setDddDriver(driver);
         }}
         t={t}
         locale={i18n.language}
@@ -1204,9 +1194,12 @@ export default function GrafikView({ historyOpen = false, onHistoryClose = () =>
 
         <div className="action-buttons grafik-action-buttons" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
           <button
+            ref={driverCardsButton}
             type="button"
             className={`grafik-driver-card-button${hasCriticalDriverCardReminder ? ' has-critical' : driverCardReminders.length > 0 ? ' has-alerts' : ''}`}
             onClick={() => setDriverCardHistoryOpen(true)}
+            aria-haspopup="dialog"
+            aria-expanded={driverCardHistoryOpen}
             aria-label={t('grafik.driverCard.openButton', { count: driverCardReminders.length })}
           >
             <CreditCard size={16} aria-hidden="true" />

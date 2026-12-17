@@ -5301,6 +5301,7 @@ select.ap-input {
   .add-btn,
   .action-buttons,
   .print-hide,
+  [data-state]:has(+ .driver-card-dialog),
   .rodo-footer,
   .Toastify {
     display: none !important;
@@ -8868,46 +8869,37 @@ select.ap-input {
   font-size:13px;
   text-align:center;
 }
-.driver-card-dialog { width:min(780px,100%); }
+.driver-card-dialog { width:min(780px,calc(100% - 32px)); max-width:none; }
+.driver-card-dialog-body {
+  display:flex;
+  flex-direction:column;
+  gap:14px;
+  min-width:0;
+  max-height:min(760px,calc(100dvh - 32px));
+  padding:22px;
+  overflow:hidden;
+}
+.driver-card-dialog-header { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
+.driver-card-dialog-title { margin:0; text-align:start; font-size:24px; line-height:1.2; }
+.driver-card-dialog-subtitle { margin:4px 0 0; text-align:start; color:var(--text-secondary); font-size:13px; }
+.driver-card-dialog-close { flex:0 0 auto; border-radius:999px; min-height:40px; min-width:40px; }
+.driver-card-dialog-content { display:flex; flex-direction:column; gap:10px; min-height:0; }
 .driver-card-dialog-tabs {
   display:grid;
   grid-template-columns:repeat(2,minmax(0,1fr));
-  gap:4px;
-  margin:12px 12px 0;
-  padding:4px;
-  border-radius:12px;
-  background:rgba(118,118,128,.12);
+  flex-shrink:0;
 }
 .driver-card-dialog-tabs button {
-  min-height:38px;
-  display:flex;
-  align-items:center;
+  min-width:0;
+  min-height:40px;
   justify-content:center;
-  gap:7px;
-  padding:6px 12px;
-  border:0;
-  border-radius:9px;
-  background:transparent;
-  color:var(--text-secondary);
-  font:inherit;
-  font-size:12px;
-  font-weight:750;
-  cursor:pointer;
+  white-space:normal;
+  padding-inline:8px;
+  font-variant-numeric:tabular-nums;
 }
-.driver-card-dialog-tabs button:hover { background:rgba(255,255,255,.55); }
-.driver-card-dialog-tabs button:focus-visible { outline:3px solid rgba(0,122,255,.28); outline-offset:1px; }
-.driver-card-dialog-tabs button.active { background:var(--bg-card-solid); color:var(--text-primary); box-shadow:0 1px 4px rgba(15,23,42,.12); }
-.driver-card-dialog-tabs button span {
-  min-width:19px;
-  height:19px;
-  display:grid;
-  place-items:center;
-  padding:0 5px;
-  border-radius:10px;
-  background:var(--bg-tertiary);
-  color:var(--text-tertiary);
-  font-size:9px;
-}
+.driver-card-dialog [role=tabpanel] { min-height:0; padding:2px; }
+.driver-card-dialog [role=tabpanel][hidden] { display:none; }
+.driver-card-dialog .work-time-history-empty { padding:18px 0; }
 .driver-card-schedule-list {
   min-height:140px;
   overflow:auto;
@@ -8954,6 +8946,12 @@ select.ap-input {
 .driver-card-ddd-button:hover { background:rgba(0,122,255,.1); border-color:rgba(0,122,255,.32); }
 .driver-card-ddd-button:active { transform:scale(.98); }
 .driver-card-ddd-button:focus-visible { outline:3px solid rgba(0,122,255,.28); outline-offset:2px; }
+
+@media (max-width:420px) {
+  .driver-card-dialog .driver-card-schedule-row { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .driver-card-dialog .driver-card-schedule-date { grid-column:auto; }
+  .driver-card-dialog .driver-card-schedule-status { grid-column:1 / -1; grid-row:auto; justify-self:start; white-space:normal; }
+}
 
 /* ── Apple Admin Dashboard UI ── */
 .admin-shell-container {
@@ -9153,6 +9151,7 @@ select.ap-input {
   .work-time-history-backdrop { padding:10px; place-items:end center; }
   .work-time-history-dialog { max-height:calc(100vh - 20px); border-radius:18px 18px 12px 12px; }
   .work-time-history-item { grid-template-columns:1fr; }
+  .driver-card-dialog-body{padding:16px}
   .driver-card-dialog-tabs button{min-height:44px;padding-inline:6px}
   .driver-card-schedule-row{grid-template-columns:minmax(0,1fr) auto;gap:8px 12px}
   .driver-card-schedule-person{grid-column:1 / -1}
