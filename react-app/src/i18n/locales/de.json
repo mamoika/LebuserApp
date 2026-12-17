@@ -1905,6 +1905,17 @@
         "size": "Die Datei ist leer oder überschreitet das Limit von 2 MB."
       }
     },
+    "trolleyMovements": {
+      "title": "Wagen auf der Tour",
+      "loaded_clean": "Aus der Wäscherei mitgenommen",
+      "left_at_laundry": "In der Wäscherei geblieben",
+      "left_at_client": "Beim Kunden gelassen",
+      "collected_empty": "Leer mitgenommen",
+      "collected_dirty": "Mit Schmutzwäsche abgeholt",
+      "received_dirty": "Zur Wäscherei zurückgebracht",
+      "empty": "Für diese Tour sind keine Wagennummern erfasst.",
+      "unavailable": "Die Wagenbewegungen sind derzeit nicht verfügbar."
+    },
     "km": {
       "title": "Kilometer bestätigen",
       "sectionTitle": "Kilometerabrechnung",

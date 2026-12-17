@@ -1931,6 +1931,17 @@
         "size": "Plik jest pusty albo przekracza limit 2 MB."
       }
     },
+    "trolleyMovements": {
+      "title": "Wózki na kursie",
+      "loaded_clean": "Zabrane z pralni",
+      "left_at_laundry": "Pozostawione w pralni",
+      "left_at_client": "Zostawione u klienta",
+      "collected_empty": "Zabrane puste",
+      "collected_dirty": "Odebrane z brudnym praniem",
+      "received_dirty": "Przywiezione do pralni",
+      "empty": "Brak zarejestrowanych numerów wózków na tym kursie.",
+      "unavailable": "Dane o ruchu wózków są niedostępne."
+    },
     "km": {
       "title": "Zatwierdź kilometry",
       "sectionTitle": "Rozliczenie kilometrów",

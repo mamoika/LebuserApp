@@ -1,5 +1,5 @@
 .live-course-panel.journal-panel {
-  width: min(520px, 100%);
+  width: min(560px, 100%);
   padding: 0;
   background: var(--laundry-surface-soft);
   overscroll-behavior: contain;
@@ -109,6 +109,15 @@
 .live-course-summary .trip-metric-label { font-size: 11px; text-transform: none; letter-spacing: 0; text-align: center; }
 .live-course-summary .trip-metric-grouplabel { font-size: 12px; font-weight: 700; letter-spacing: 0; }
 
+.live-course-trolleys { display: grid; gap: 10px; }
+.live-course-trolleys > p { margin: 0; color: var(--text-secondary); font-size: 13px; }
+.live-course-trolley-rows { margin: 0; display: grid; gap: 8px; }
+.live-course-trolley-row { display: grid; gap: 5px; min-width: 0; }
+.live-course-trolley-row + .live-course-trolley-row { padding-top: 8px; border-top: 1px solid var(--laundry-divider); }
+.live-course-trolley-row dt { font-size: 12px; font-weight: 700; color: var(--text-secondary); }
+.live-course-trolley-row dd { margin: 0; display: flex; flex-wrap: wrap; gap: 5px; font-variant-numeric: tabular-nums; }
+.live-stop-card .live-course-trolley-rows { padding: 9px 10px; border-radius: 12px; background: var(--laundry-surface-soft); }
+
 .live-course-panel .live-trip-admin-bar { margin: 0; gap: 6px; }
 .live-course-panel .live-trip-admin-bar .driver-tool-btn {
   display: inline-flex;
@@ -155,7 +164,11 @@
 .live-course-journal .journal-event { min-width: 0; overflow-wrap: anywhere; }
 .live-course-journal .journal-event-time { font-variant-numeric: tabular-nums; }
 
-@media (max-width: 520px) {
+@media (min-width: 461px) {
+  .live-course-trolleys .live-course-trolley-row { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 10px; align-items: baseline; }
+}
+
+@media (max-width: 560px) {
   .live-course-panel .live-journal-header { padding-inline: 14px; }
   .live-course-panel-body { padding-inline: 12px; }
 }

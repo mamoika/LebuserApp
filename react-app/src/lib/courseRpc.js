@@ -25,6 +25,15 @@ export const getTripCourse = (sessionToken, tripId) => callCourseRpc(
   'get_trip_course', sessionToken, { p_trip_id: tripId }
 );
 
+export async function getTripCourseWithTrolleys(sessionToken, tripId) {
+  try {
+    return await callCourseRpc('get_trip_course_with_trolleys', sessionToken, { p_trip_id: tripId });
+  } catch (error) {
+    if (error.code !== 'PGRST202') throw error;
+    return getTripCourse(sessionToken, tripId);
+  }
+}
+
 export const setCourseStage = (sessionToken, tripId, stage) => callCourseRpc(
   'admin_set_course_stage', sessionToken, { p_trip_id: tripId, p_stage: stage }
 );

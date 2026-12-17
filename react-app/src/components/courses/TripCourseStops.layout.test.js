@@ -14,3 +14,11 @@ test('finished courses expose an explicit admin correction mode', () => {
   assert.match(source, /course\.stops\.editFinished/);
   assert.match(source, /course\.stops\.finishedEditHint/);
 });
+
+test('course and stop trolley lists use recorded movements', () => {
+  assert.match(source, /getTripCourseWithTrolleys\(sessionToken, tripId\)/);
+  assert.match(source, /setTrolleyMovements\(data\.trolley_movements \?\? null\)/);
+  assert.match(source, /<CourseTrolleyMovements overview movements=\{trolleyMovements\}/);
+  assert.match(source, /const stopMovements = movementsByStop\.get\(stop\.id\)/);
+  assert.match(source, /<CourseTrolleyMovements movements=\{stopMovements\}/);
+});

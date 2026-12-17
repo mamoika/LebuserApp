@@ -4,7 +4,7 @@ import { Check, CheckCircle2, LoaderCircle, Navigation2, Package, Pencil, Printe
 import { supabase } from '../../lib/supabaseClient';
 import { laundryActionErrorMessage } from '../../lib/laundryRpc';
 import { formatPackInfoLabel } from '../../lib/courseLocale';
-import { callExistingTripRpc, getTripCourse } from '../../lib/courseRpc';
+import { callExistingTripRpc, getTripCourseWithTrolleys } from '../../lib/courseRpc';
 import { printDayWorkCard, printTripWorkCard } from '../../lib/coursePrint';
 import { logAction } from '../../lib/logger';
 import {
@@ -21,6 +21,7 @@ import {
   LaundryTypeChip, mapsUrlForStop, RouteChip, TripMetricsPanel, TripProgressBar, UrgentChip,
 } from './CourseUiBits';
 import CourseSheet from './CourseSheet';
+import CourseTrolleyMovements from './CourseTrolleyMovements';
 import AddDirtyToTripSheet from './sheets/AddDirtyToTripSheet';
 
 const STOP_STATUS_KEYS = {
@@ -66,6 +67,7 @@ export default function TripCourseStops({
   setBusy,
 }) {
   const [stops, setStops] = useState([]);
+  const [trolleyMovements, setTrolleyMovements] = useState(null);
   const [loading, setLoading] = useState(true);
   const loadRequest = useRef(0);
   const [addOpen, setAddOpen] = useState(false);
@@ -85,9 +87,10 @@ export default function TripCourseStops({
     if (!sessionToken || !tripId || isVirtual) return;
     const request = ++loadRequest.current;
     try {
-      const data = await getTripCourse(sessionToken, tripId);
+      const data = await getTripCourseWithTrolleys(sessionToken, tripId);
       if (request !== loadRequest.current) return;
       setStops(data.stops || []);
+      setTrolleyMovements(data.trolley_movements ?? null);
     } catch (error) {
       if (request === loadRequest.current) toastError(t('course.stops.loadError', { message: error.message }));
     } finally {
@@ -122,6 +125,14 @@ export default function TripCourseStops({
     () => statsFromCourseStops(visibleStops, entries, trip.trip_date, trip.started_at, tripId),
     [visibleStops, entries, trip.trip_date, trip.started_at, tripId],
   );
+  const movementsByStop = useMemo(() => {
+    const groups = new Map();
+    for (const movement of trolleyMovements ?? []) {
+      if (!groups.has(movement.stop_id)) groups.set(movement.stop_id, []);
+      groups.get(movement.stop_id).push(movement);
+    }
+    return groups;
+  }, [trolleyMovements]);
   const isFinished = trip.status === 'finished';
   const canCorrectFinished = isAdmin && !trip.isVirtual && isFinished && isCorrectionEditing;
   const canAdminAct = isAdmin && !trip.isVirtual && (
@@ -343,6 +354,7 @@ export default function TripCourseStops({
         <TripProgressBar stats={stats} />
         <TripMetricsPanel stats={stats} />
       </section>
+      <CourseTrolleyMovements overview movements={trolleyMovements} />
 
       {isAdmin && (
         <div className="live-trip-admin-bar">
@@ -432,6 +444,9 @@ export default function TripCourseStops({
         const deliveryDone = clean.pendingDelivery.length === 0 && clean.completedDelivery.length > 0;
         const dirtyToday = dirtyEntriesForStop(entries, stop.client_name, trip.trip_date, tripId);
         const meta = stopLaundryMeta(stop.tasks || [], dirtyToday);
+        const stopMovements = movementsByStop.get(stop.id);
+        const hasPickupMovements = stopMovements?.some(movement => movement.kind === 'loaded_clean' || movement.kind === 'left_at_laundry');
+        const packingLabel = formatPackInfoLabel(hasPickupMovements ? { ...packInfo, trolleyNos: [] } : packInfo, t, locale);
 
         return (
           <article className={`live-stop-card ${stop.status === 'completed' ? 'is-done' : ''}`} key={stop.id}>
@@ -450,12 +465,14 @@ export default function TripCourseStops({
               <LaundryTypeChip hasP={meta.hasP} hasO={meta.hasO} hasF={meta.hasF} hasR={meta.hasR} />
             </div>
 
+            <CourseTrolleyMovements movements={stopMovements} />
+
             {clean.pickup.length > 0 && (
               <div className="live-stop-action">
                 <Package size={14} />
                 <div className="live-stop-action-body">
                   <span>{t('course.stops.pickupLaundry')}</span>
-                  <div className={`live-pack-badge ${packInfo.isReady ? 'is-ready' : 'is-waiting'}`}>{formatPackInfoLabel(packInfo, t, locale)}</div>
+                  <div className={`live-pack-badge ${packInfo.isReady ? 'is-ready' : 'is-waiting'}`}>{packingLabel}</div>
                   {pickupDone ? (
                     <span className="live-task-action-meta">✓ {fmtTime(clean.pickup.find(task => task.completed_at)?.completed_at || clean.pickup[0]?.picked_at)}</span>
                   ) : (
