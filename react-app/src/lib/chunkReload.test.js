@@ -34,6 +34,28 @@ test('route chunks use the guarded dynamic import path', () => {
   assert.doesNotMatch(dashboardSource, /lazy\(\(\) => import\(/);
 });
 
+test('a Safari cross-origin script failure during a dynamic import requests one reload', async () => {
+  const values = new Map();
+  let reloads = 0;
+  const storage = {
+    getItem: key => values.get(key) || null,
+    setItem: (key, value) => values.set(key, value),
+  };
+  const runtime = { storage, reload: () => { reloads += 1; } };
+  const error = new TypeError('Cross-origin script load denied by Cross-Origin Resource Sharing policy.');
+  const failedImport = chunkReload.importWithChunkReload(() => Promise.reject(error), runtime);
+
+  const outcome = await Promise.race([
+    failedImport.then(() => 'resolved', () => 'rejected'),
+    new Promise(resolve => setTimeout(() => resolve('pending'), 10)),
+  ]);
+  assert.equal(outcome, 'pending');
+  assert.equal(reloads, 1);
+
+  await assert.rejects(chunkReload.importWithChunkReload(() => Promise.reject(error), runtime), error);
+  assert.equal(reloads, 1);
+});
+
 test('a second chunk failure is reported instead of causing a reload loop', async () => {
   const storage = {
     getItem: () => '1',

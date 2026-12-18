@@ -6,8 +6,12 @@
 // zdarzeniem `vite:preloadError` — łapiemy je i robimy JEDNORAZOWY reload, żeby
 // pobrać świeży index.html + aktualne chunki. Crash zamienia się w cichy refresh.
 const RELOAD_KEY = 'lebuser_chunk_reload';
-const CHUNK_IMPORT_ERROR = /Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module|Loading chunk [^ ]+ failed|ChunkLoadError/i;
+const CHUNK_IMPORT_ERROR = /Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module|Loading chunk [^ ]+ failed|ChunkLoadError|Cross-origin script load denied by Cross-Origin Resource Sharing policy/i;
 const waitForReload = () => new Promise(() => {});
+
+export function isChunkImportError(error) {
+  return CHUNK_IMPORT_ERROR.test(String(error?.message || error));
+}
 
 function browserRuntime() {
   if (typeof window === 'undefined') return null;
@@ -18,7 +22,7 @@ function browserRuntime() {
 }
 
 function requestChunkReload(error, runtime = browserRuntime(), force = false) {
-  if (!runtime || (!force && !CHUNK_IMPORT_ERROR.test(String(error?.message || error)))) return false;
+  if (!runtime || (!force && !isChunkImportError(error))) return false;
 
   try {
     if (runtime.storage.getItem(RELOAD_KEY)) return false;
