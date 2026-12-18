@@ -258,6 +258,7 @@ export function buildTimelineStats(timelineEntries, { workingMap, startFor, endF
   };
 
   (timelineEntries || []).forEach(entry => {
+    if (entry.include_in_performance === false) return;
     if (!workingMap[`${entry.employee_id}_${entry.entry_date}`]) return;
     if (!stats[entry.entry_date]) {
       stats[entry.entry_date] = {

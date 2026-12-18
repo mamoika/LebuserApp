@@ -84,6 +84,50 @@ test('production clock time uses the exact union of partial shift intervals', ()
   assert.equal(stats[date].productionClockHourCount, 0.5);
 });
 
+test('excluded stations do not add labour or clock hours to production performance', () => {
+  const date = '2026-12-18';
+  const entries = [
+    { employee_id: 1, entry_date: date, hour: 8, role: 'PR1', role_group_name: 'ZD 1', include_in_performance: true },
+    { employee_id: 2, entry_date: date, hour: 8, role: 'SP2', role_group_name: 'ZD 2', include_in_performance: false },
+    { employee_id: 1, entry_date: date, hour: 9, role: 'SP1', role_group_name: 'ZD 1', include_in_performance: false },
+    { employee_id: 3, entry_date: date, hour: 8, role: 'PR2', role_group_name: 'ZD 2' },
+    { employee_id: 4, entry_date: date, hour: 10, role: 'K', role_group_name: 'Kierowcy', include_in_performance: false },
+  ];
+  const stats = buildTimelineStats(entries, {
+    workingMap: Object.fromEntries(entries.map(entry => [`${entry.employee_id}_${date}`, true])),
+    startFor: () => 6,
+    endFor: () => 14,
+    employeeBuckets: {},
+  });
+  const day = stats[date];
+  const metrics = dailyPerformanceMetrics({ kgZd1: 100, kgZd2: 100, timelineDay: day });
+
+  assert.equal(day.roles.ZD1.hrs, 1);
+  assert.equal(day.roles.ZD2.hrs, 1);
+  assert.equal(day.roles.ZD2.emp.has(2), false);
+  assert.equal(day.roles.Kierowcy.hrs, 0);
+  assert.equal(metrics.productionClockHourCount, 1);
+  assert.equal(metrics.plantThroughputKgPerHour, 200);
+  assert.equal(metrics.overallKgPerLaborHour, 100);
+  assert.equal(metrics.zd1KgPerLaborHour, 100);
+  assert.equal(metrics.zd2WashersKgPerLaborHour, 100);
+});
+
+test('a cleaning-only day contributes no production performance hours', () => {
+  const date = '2026-12-18';
+  const stats = buildTimelineStats([
+    { employee_id: 1, entry_date: date, hour: 8, role: 'SP1', role_group_name: 'ZD 1', include_in_performance: false },
+  ], {
+    workingMap: { [`1_${date}`]: true },
+    startFor: () => 6,
+    endFor: () => 14,
+    employeeBuckets: {},
+  });
+
+  assert.equal(dailyPerformanceMetrics({ kgZd1: 100, timelineDay: stats[date] }).totalLaborHours, 0);
+  assert.equal(dailyPerformanceMetrics({ kgZd1: 100, timelineDay: stats[date] }).plantThroughputKgPerHour, 0);
+});
+
 test('performance translations distinguish labour productivity from plant throughput', async () => {
   for (const locale of ['pl', 'de']) {
     const raw = await readFile(new URL(`../i18n/locales/${locale}.json`, import.meta.url), 'utf8');

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Activity, AlertTriangle, Archive, CheckCircle2, ChevronRight, Clock3, CreditCard, KeyRound, Monitor, Pencil, RefreshCw, Route, ShieldCheck, ShieldOff, Trash2, UserRound, Users, WashingMachine, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
+import { Switch } from '@holakirr/snow-ui';
 import { supabase } from '../lib/supabaseClient';
 import { toastError, toastSuccess } from '../lib/toast';
 import { useAuth } from '../context/AuthContext';
@@ -909,6 +910,7 @@ function RoleModal({ role, duplicateFrom, groups, onClose, onSave, onDelete }) {
   const [color, setColor] = useState(seed.color || '#455a64');
   const [textColor, setTextColor] = useState(seed.text_color || '#ffffff');
   const [sortOrder, setSortOrder] = useState(seed.sort_order || 9999);
+  const [includeInPerformance, setIncludeInPerformance] = useState(seed.include_in_performance !== false);
   const [saving, setSaving] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
@@ -924,6 +926,7 @@ function RoleModal({ role, duplicateFrom, groups, onClose, onSave, onDelete }) {
       color,
       text_color: textColor,
       sort_order: parseInt(sortOrder, 10) || 9999,
+      include_in_performance: includeInPerformance,
     });
     setSaving(false);
   };
@@ -985,6 +988,14 @@ function RoleModal({ role, duplicateFrom, groups, onClose, onSave, onDelete }) {
             </div>
           </div>
 
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '14px', padding: '12px', borderRadius: '12px', border: '1px solid var(--border)', background: 'var(--bg-secondary)' }}>
+            <label htmlFor="station-include-in-performance" style={{ flex: 1, minWidth: 0, cursor: 'pointer' }}>
+              <span id="station-performance-label" style={{ display: 'block', fontWeight: 650, fontSize: '13px' }}>{t('admin.stationIncludeInPerformance')}</span>
+              <span id="station-performance-hint" style={{ display: 'block', marginTop: '4px', fontSize: '12px', lineHeight: 1.4, color: 'var(--text-secondary)' }}>{t('admin.stationPerformanceHint')}</span>
+            </label>
+            <Switch id="station-include-in-performance" type="button" checked={includeInPerformance} onCheckedChange={setIncludeInPerformance} disabled={saving} aria-labelledby="station-performance-label" aria-describedby="station-performance-hint" size={32} style={{ flexShrink: 0 }} />
+          </div>
+
           <div className="ap-btn-group" style={{ marginTop: '24px' }}>
             <button className="ap-btn ap-btn-primary" onClick={handleSave} disabled={saving || !code.trim() || !namePl.trim() || !groupId}>{saving ? t('common.saving') : t('common.save')}</button>
             {!isNew && <button className="ap-btn ap-btn-danger" onClick={handleDelete} disabled={saving}>{confirmDelete ? t('admin.confirmDelete') : t('common.delete')}</button>}
@@ -1022,7 +1033,7 @@ function RolesSection() {
 
   useEffect(() => { fetch(); }, [fetch]);
 
-  const handleSave = async ({ id, code, name_pl, name_de, group_id, color, text_color, sort_order }) => {
+  const handleSave = async ({ id, code, name_pl, name_de, group_id, color, text_color, sort_order, include_in_performance }) => {
     const args = {
       p_session_token: sessionToken,
       p_code: code,
@@ -1032,10 +1043,10 @@ function RolesSection() {
       p_color: color,
       p_text_color: text_color,
       p_sort_order: sort_order,
+      p_include_in_performance: include_in_performance,
+      p_role_id: id ?? null,
     };
-    const { data, error } = id
-      ? await supabase.rpc('admin_update_role', { ...args, p_role_id: id })
-      : await supabase.rpc('admin_create_role', args);
+    const { data, error } = await supabase.rpc('admin_save_role_with_performance', args);
     if (error) {
       toastError(t('admin.errSaveStation') + ' ' + error.message);
       return;
@@ -1158,6 +1169,9 @@ function RolesSection() {
                             <div style={{ flex: 1, minWidth: 0 }}>
                               <div style={{ fontWeight: 600, fontSize: '15px' }}>{r.name_pl}</div>
                               <div style={{ fontSize: '12px', color: 'var(--text-tertiary)' }}>{r.name_de}</div>
+                              {r.include_in_performance === false && (
+                                <span style={{ display: 'inline-block', marginTop: '4px', padding: '2px 6px', borderRadius: '6px', fontSize: '11px', fontWeight: 600, color: 'var(--text-secondary)', background: 'var(--bg-secondary)' }}>{t('admin.stationExcludedFromPerformance')}</span>
+                              )}
                             </div>
                             <button
                               type="button"
