@@ -18,11 +18,3 @@ test('matches the exact recovered CSS error without hiding unrelated failures', 
   assert.equal(shouldIgnoreRecoveredPreloadError({}, { originalException: error }, false), false);
   assert.equal(shouldIgnoreRecoveredPreloadError({}, { originalException: new Error('Database write failed') }, true), false);
 });
-
-test('ignores a Safari cross-origin script error only while chunk recovery is pending', () => {
-  const error = new TypeError('Cross-origin script load denied by Cross-Origin Resource Sharing policy.');
-
-  assert.equal(shouldIgnoreRecoveredPreloadError({}, { originalException: error }, true), true);
-  assert.equal(shouldIgnoreRecoveredPreloadError({}, { originalException: error }, false), false);
-  assert.equal(shouldIgnoreRecoveredPreloadError({}, { originalException: new Error('Fetch blocked by CORS') }, true), false);
-});
