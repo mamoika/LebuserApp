@@ -156,6 +156,14 @@ test('admin route plan uses full-cell assignment and vacancy surfaces', () => {
   );
 });
 
+test('admin route plan prints in landscape without the free drivers row', () => {
+  const printStyles = stylesSource.slice(stylesSource.indexOf('@page weekly-route-plan'));
+  assert.match(printStyles, /@page weekly-route-plan\s*\{[^}]*size: A4 landscape;/);
+  assert.match(printStyles, /html:has\(\.weekly-route-plan:not\(\.is-driver-plan\)\)\s*\{[^}]*page: weekly-route-plan;/);
+  assert.match(printStyles, /@media print\s*\{[\s\S]*?\.weekly-plan-free-row\s*\{\s*display: none !important;/);
+  assert.match(weeklyPlanSource, /<tr className="weekly-plan-free-row">/);
+});
+
 test('driver keeps the weekly route table with a compact touch-friendly mobile layout', () => {
   assert.doesNotMatch(weeklyPlanSource, /DriverWeeklyAgenda/);
   assert.match(weeklyPlanSource, /weekly-plan-table-wrap \$\{!canManagePlan \? 'is-driver-view'/);

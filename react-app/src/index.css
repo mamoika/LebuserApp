@@ -12542,11 +12542,11 @@ body:has(.app-shell--map) { padding: 0; }
 
 @media print {
   html:has(.weekly-route-plan:not(.is-driver-plan)) {
+    page: weekly-route-plan;
     overflow: visible;
     background: #fff;
   }
   body:has(.weekly-route-plan:not(.is-driver-plan)) {
-    page: weekly-route-plan;
     min-height: 0;
     padding: 0;
     overflow: visible;
@@ -12589,7 +12589,7 @@ body:has(.app-shell--map) { padding: 0; }
   .weekly-route-plan:not(.is-driver-plan) .weekly-plan-screen-only,
   .weekly-route-plan:not(.is-driver-plan) .weekly-plan-avatar,
   .weekly-route-plan:not(.is-driver-plan) .weekly-plan-route-coverage i,
-  .weekly-route-plan:not(.is-driver-plan) .weekly-plan-free-chip i {
+  .weekly-route-plan:not(.is-driver-plan) .weekly-plan-free-row {
     display: none !important;
   }
   .weekly-route-plan:not(.is-driver-plan) .weekly-plan-print-only { display: block !important; }
@@ -12674,8 +12674,7 @@ body:has(.app-shell--map) { padding: 0; }
   .weekly-route-plan:not(.is-driver-plan) .weekly-plan-route-name,
   .weekly-route-plan:not(.is-driver-plan) .weekly-plan-card-head strong,
   .weekly-route-plan:not(.is-driver-plan) .weekly-plan-card-meta,
-  .weekly-route-plan:not(.is-driver-plan) .weekly-plan-visit-count,
-  .weekly-route-plan:not(.is-driver-plan) .weekly-plan-free-chip {
+  .weekly-route-plan:not(.is-driver-plan) .weekly-plan-visit-count {
     white-space: normal;
     overflow: visible;
     overflow-wrap: anywhere;
@@ -12705,14 +12704,5 @@ body:has(.app-shell--map) { padding: 0; }
   .weekly-route-plan:not(.is-driver-plan) .weekly-plan-cell em {
     margin: 1mm 0 0;
     font-size: 7pt;
-  }
-  .weekly-route-plan:not(.is-driver-plan) .weekly-plan-free-row td { padding: 1mm; }
-  .weekly-route-plan:not(.is-driver-plan) .weekly-plan-free-chip {
-    display: block;
-    margin: 0 0 .5mm;
-    padding: 0;
-    border: 0;
-    box-shadow: none;
-    background: none;
   }
 }
