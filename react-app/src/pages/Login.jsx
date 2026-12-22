@@ -28,7 +28,7 @@ export default function LoginPage({ setup = false, initialSetup = null, onExitSe
   const handleSubmit = async event => {
     event.preventDefault();
     if (loading || !username.trim()) return;
-    if (settingPassword && ([...password.trim()].length < 12 || new TextEncoder().encode(password).length > 72)) {
+    if (settingPassword && ([...password.trim()].length < 5 || new TextEncoder().encode(password).length > 72)) {
       setError(t('auth.passwordSetupRequirements'));
       return;
     }
@@ -126,7 +126,7 @@ export default function LoginPage({ setup = false, initialSetup = null, onExitSe
                 autoComplete={settingPassword ? 'new-password' : 'current-password'}
                 aria-describedby={settingPassword ? 'auth-password-hint' : undefined}
                 disabled={loading} autoFocus={!codeStep || fromLink} />
-              {settingPassword && <span id="auth-password-hint" className="auth-hint">{t('auth.passwordSetupRequirements')}</span>}
+              {settingPassword && <span id="auth-password-hint" className="auth-hint">{t('auth.passwordSetupHint')}</span>}
             </div>
           )}
           {settingPassword && (
