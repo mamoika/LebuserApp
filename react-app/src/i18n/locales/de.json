@@ -199,6 +199,7 @@
     "week": "Woche",
     "currentWeek": "Aktuell",
     "copyPrevious": "Vorherige kopieren",
+    "printPlan": "Plan drucken",
     "copyConfirm": "Besetzung, Fahrzeuge und Startzeiten der Vorwoche kopieren? Die Zielwoche muss leer sein. Die Stopplisten werden für die neuen Termine festgelegt.",
     "copySuccess": "Plan der vorherigen Woche wurde kopiert",
     "chooseRoutes": "Routen auswählen",

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Check, ChevronDown, ChevronLeft, ChevronRight, ClipboardCopy, Clock3, Eye, EyeOff, ListChecks, Plus, Search, Settings2, Trash2, TriangleAlert, Truck, Users, X } from 'lucide-react';
+import { Check, ChevronDown, ChevronLeft, ChevronRight, ClipboardCopy, Clock3, Eye, EyeOff, ListChecks, Plus, Printer, Search, Settings2, Trash2, TriangleAlert, Truck, Users, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { effectiveRouteServiceRules, isRuleScheduledOnDate } from '../lib/serviceSchedule';
 import { VEHICLES, VEHICLE_LABELS, weeklyVehicleErrorMessage } from '../lib/vehicles';
@@ -68,13 +68,6 @@ function initialsOf(name) {
     .slice(0, 2)
     .map(part => part[0]?.toUpperCase())
     .join('') || '?';
-}
-
-function formatTime(value) {
-  if (!value) return null;
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return null;
-  return date.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
 }
 
 function formatPlanDate(value, locale) {
@@ -401,6 +394,7 @@ export default function WeeklyRoutePlanView({ showBackLink = true, onRouteSelect
   const [weekStart, setWeekStart] = useState(() => mondayOf());
   const [plan, setPlan] = useState({ trips: [], routes: [], clients: [], drivers: [], availability: [] });
   const [loading, setLoading] = useState(true);
+  const [loadedWeek, setLoadedWeek] = useState(null);
   const [busy, setBusy] = useState(false);
   const [selection, setSelection] = useState(null);
   const [visitPreview, setVisitPreview] = useState(null);
@@ -411,6 +405,7 @@ export default function WeeklyRoutePlanView({ showBackLink = true, onRouteSelect
   const load = useCallback(async () => {
     if (!sessionToken) return;
     setLoading(true);
+    setLoadedWeek(null);
     try {
       const [data, visibility] = await Promise.all([
         getWeeklyRoutePlan(sessionToken, ymd(weekStart)),
@@ -424,6 +419,7 @@ export default function WeeklyRoutePlanView({ showBackLink = true, onRouteSelect
         availability: data?.availability || [],
       };
       setPlan(nextPlan);
+      setLoadedWeek(ymd(weekStart));
       if (visibility) {
         setHiddenRouteIds(new Set((visibility.hidden_route_ids || []).map(Number)));
         setVisibilityUpdatedAt(visibility.updated_at || null);
@@ -582,7 +578,7 @@ export default function WeeklyRoutePlanView({ showBackLink = true, onRouteSelect
               <button type="button" className="week-nav-btn" aria-label={t('weeklyPlan.nextWeek')} onClick={() => setWeekStart(value => addDays(value, 7))}><ChevronRight size={19} aria-hidden="true" /></button>
               <button type="button" className="week-today-btn" onClick={() => setWeekStart(mondayOf())}>{t('weeklyPlan.currentWeek')}</button>
             </div>
-            {(canManagePlan || showBackLink) && (
+            {(canManagePlan || isAdminPlanView || showBackLink) && (
               <div className="transport-page-actions weekly-plan-actions">
                 {canManagePlan && (
                   <>
@@ -592,6 +588,11 @@ export default function WeeklyRoutePlanView({ showBackLink = true, onRouteSelect
                     </button>
                     <button type="button" onClick={copyPreviousWeek} disabled={busy}><ClipboardCopy size={15} aria-hidden="true" /> {t('weeklyPlan.copyPrevious')}</button>
                   </>
+                )}
+                {isAdminPlanView && (
+                  <button type="button" onClick={() => window.print()} disabled={loading || busy || loadedWeek !== ymd(weekStart)}>
+                    <Printer size={15} aria-hidden="true" /> {t('weeklyPlan.printPlan')}
+                  </button>
                 )}
                 {showBackLink && <Link to="/clients">{t('weeklyPlan.backToRoutes')}</Link>}
               </div>
@@ -618,7 +619,8 @@ export default function WeeklyRoutePlanView({ showBackLink = true, onRouteSelect
                 <th>{t('weeklyPlan.route')}</th>
                 {days.map(date => (
                   <th key={ymd(date)} className={ymd(date) === today ? 'is-today' : ''}>
-                    <span>{ymd(date) === today ? t('weeklyPlan.today') : date.toLocaleDateString(locale, { weekday: 'short' })}</span>
+                    <span className={ymd(date) === today && isAdminPlanView ? 'weekly-plan-screen-only' : undefined}>{ymd(date) === today ? t('weeklyPlan.today') : date.toLocaleDateString(locale, { weekday: 'short' })}</span>
+                    {isAdminPlanView && ymd(date) === today && <span className="weekly-plan-print-only">{date.toLocaleDateString(locale, { weekday: 'short' })}</span>}
                     <strong>{date.toLocaleDateString(locale, { day: '2-digit', month: '2-digit' })}</strong>
                   </th>
                 ))}
@@ -659,6 +661,7 @@ export default function WeeklyRoutePlanView({ showBackLink = true, onRouteSelect
                   </th>
                   {days.map(date => {
                     const trip = assignmentFor(date, route.id);
+                    const startTime = localTimeValue(trip?.planned_start);
                     const scheduledForDate = isRouteScheduledOnDate(route, ymd(date));
                     const crewNames = [trip?.driver_name, trip?.co_driver_name].filter(Boolean);
                     const hasCoDriver = crewNames.length > 1;
@@ -696,23 +699,27 @@ export default function WeeklyRoutePlanView({ showBackLink = true, onRouteSelect
                                 {crewNames.map((name, index) => (
                                   <span className="weekly-plan-card-driver" key={index === 0 ? trip.driver_id : trip.co_driver_id}>
                                     <span className="weekly-plan-avatar" aria-hidden="true">{initialsOf(name)}</span>
-                                    <strong>
+                                    <strong className={hasCoDriver ? 'weekly-plan-screen-only' : undefined}>
                                       {hasCoDriver ? name.trim().split(/\s+/, 1)[0] : name}
                                       {index < crewNames.length - 1 && ','}
                                     </strong>
+                                    {hasCoDriver && <strong className="weekly-plan-print-only">{name}</strong>}
                                   </span>
                                 ))}
                               </span>
-                            ) : <strong className="weekly-plan-driver-time">{formatTime(trip.planned_start) || '—'}</strong>}
+                            ) : <strong className="weekly-plan-driver-time">{startTime || '—'}</strong>}
                             <span className="weekly-plan-card-meta">
                               {trip.car ? VEHICLE_LABELS[trip.car] || trip.car : t('weeklyPlan.vehicleToConfirm')}
-                              {isAdminPlanView && formatTime(trip.planned_start) ? ` · ${formatTime(trip.planned_start)}` : ''}
+                              {isAdminPlanView && startTime ? ` · ${startTime}` : ''}
                             </span>
                             {!isAdminPlanView && partnerLabel && <span className="weekly-plan-partner">{partnerLabel}</span>}
                             {visitLabel && <span className="weekly-plan-visit-count"><ListChecks size={13} aria-hidden="true" />{visitLabel}</span>}
                             {/* Status pokazujemy tylko, gdy coś mówi: wyjątek poza harmonogramem. */}
                             {!scheduledForDate && <em>{t('weeklyPlan.exceptionShort')}</em>}
-                          </> : <span className="weekly-plan-empty">{canManagePlan ? <>{scheduledForDate && <Plus size={13} aria-hidden="true" />}{t(scheduledForDate ? 'weeklyPlan.assign' : 'weeklyPlan.assignException')}</> : '—'}</span>}
+                          </> : <>
+                            <span className="weekly-plan-empty weekly-plan-screen-only">{canManagePlan ? <>{scheduledForDate && <Plus size={13} aria-hidden="true" />}{t(scheduledForDate ? 'weeklyPlan.assign' : 'weeklyPlan.assignException')}</> : '—'}</span>
+                            {isAdminPlanView && scheduledForDate && <span className="weekly-plan-print-only">{t('weeklyPlan.unassignedShort')}</span>}
+                          </>}
                         </button>
                       </td>
                     );

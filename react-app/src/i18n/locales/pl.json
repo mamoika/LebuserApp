@@ -199,6 +199,7 @@
     "week": "Tydzień",
     "currentWeek": "Bieżący",
     "copyPrevious": "Kopiuj poprzedni",
+    "printPlan": "Drukuj plan",
     "copyConfirm": "Skopiować obsadę, auta i godziny z poprzedniego tygodnia? Docelowy tydzień musi być pusty. Listy punktów ustalisz dla nowych dat.",
     "copySuccess": "Skopiowano plan poprzedniego tygodnia",
     "chooseRoutes": "Wybierz trasy",

@@ -12531,3 +12531,188 @@ body:has(.app-shell--map) { padding: 0; }
     color: var(--accent);
   }
 }
+
+/* Weekly route plan — paper layout independent of the screen and sidebar. */
+.weekly-plan-print-only { display: none !important; }
+
+@page weekly-route-plan {
+  size: A4 landscape;
+  margin: 8mm;
+}
+
+@media print {
+  html:has(.weekly-route-plan:not(.is-driver-plan)) {
+    overflow: visible;
+    background: #fff;
+  }
+  body:has(.weekly-route-plan:not(.is-driver-plan)) {
+    page: weekly-route-plan;
+    min-height: 0;
+    padding: 0;
+    overflow: visible;
+    background: #fff;
+  }
+  body:has(.weekly-route-plan:not(.is-driver-plan)) > :not(#root),
+  .app-shell:has(.weekly-route-plan:not(.is-driver-plan)) > :not(.app-frame),
+  .app-frame:has(.weekly-route-plan:not(.is-driver-plan)) > :not(.app-workspace),
+  .app-workspace:has(.weekly-route-plan:not(.is-driver-plan)) > :not(.app-main-content),
+  .app-main-content:has(.weekly-route-plan:not(.is-driver-plan)) > :not(.weekly-route-plan) {
+    display: none !important;
+  }
+  .app-shell:has(.weekly-route-plan:not(.is-driver-plan)),
+  .app-frame:has(.weekly-route-plan:not(.is-driver-plan)),
+  .app-workspace:has(.weekly-route-plan:not(.is-driver-plan)),
+  .app-main-content:has(.weekly-route-plan:not(.is-driver-plan)) {
+    display: block;
+    width: 100%;
+    min-height: 0;
+    height: auto;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+    border: 0;
+    background: #fff;
+  }
+  .weekly-route-plan:not(.is-driver-plan) {
+    display: block;
+    color: #1d1d1f;
+    font-variant-numeric: tabular-nums;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .weekly-route-plan:not(.is-driver-plan) .weekly-plan-heading p,
+  .weekly-route-plan:not(.is-driver-plan) .weekly-plan-navigation button,
+  .weekly-route-plan:not(.is-driver-plan) .weekly-plan-actions,
+  .weekly-route-plan:not(.is-driver-plan) .weekly-plan-mobile-hint,
+  .weekly-route-plan:not(.is-driver-plan) .weekly-plan-overlay,
+  .weekly-route-plan:not(.is-driver-plan) .weekly-plan-summary svg,
+  .weekly-route-plan:not(.is-driver-plan) .weekly-plan-screen-only,
+  .weekly-route-plan:not(.is-driver-plan) .weekly-plan-avatar,
+  .weekly-route-plan:not(.is-driver-plan) .weekly-plan-route-coverage i,
+  .weekly-route-plan:not(.is-driver-plan) .weekly-plan-free-chip i {
+    display: none !important;
+  }
+  .weekly-route-plan:not(.is-driver-plan) .weekly-plan-print-only { display: block !important; }
+  .weekly-route-plan:not(.is-driver-plan) .weekly-plan-header,
+  .weekly-route-plan:not(.is-driver-plan) .weekly-plan-navigation,
+  .weekly-route-plan:not(.is-driver-plan) .weekly-plan-summary,
+  .weekly-route-plan:not(.is-driver-plan) .weekly-plan-table-wrap {
+    border: 0;
+    box-shadow: none;
+    border-radius: 0;
+    background: #fff;
+  }
+  .weekly-route-plan:not(.is-driver-plan) .weekly-plan-toolbar {
+    padding: 0;
+    flex-wrap: nowrap;
+    gap: 4mm;
+  }
+  .weekly-route-plan:not(.is-driver-plan) .weekly-plan-heading { flex: 1 1 auto; }
+  .weekly-route-plan:not(.is-driver-plan) .transport-page-title { font-size: 15pt; }
+  .weekly-route-plan:not(.is-driver-plan) .weekly-plan-controls,
+  .weekly-route-plan:not(.is-driver-plan) .weekly-plan-navigation { display: block; width: auto; }
+  .weekly-route-plan:not(.is-driver-plan) .weekly-plan-week-label { padding: 0; white-space: nowrap; }
+  .weekly-route-plan:not(.is-driver-plan) .weekly-plan-summary {
+    padding: 2mm 0 3mm;
+    font-size: 8pt;
+    color: #333;
+  }
+  .weekly-route-plan:not(.is-driver-plan) .weekly-plan-table-wrap { overflow: visible; }
+  .weekly-route-plan:not(.is-driver-plan) .weekly-plan-table-wrap .weekly-plan-table {
+    width: 100%;
+    min-width: 0;
+    border-collapse: collapse;
+    table-layout: fixed;
+    font-size: 8pt;
+  }
+  .weekly-route-plan:not(.is-driver-plan) .weekly-plan-table-wrap .weekly-plan-table thead { display: table-header-group; }
+  .weekly-route-plan:not(.is-driver-plan) .weekly-plan-table-wrap .weekly-plan-table tr { break-inside: avoid; }
+  .weekly-route-plan:not(.is-driver-plan) .weekly-plan-table-wrap .weekly-plan-table :is(th, td),
+  .weekly-route-plan:not(.is-driver-plan) .weekly-plan-table-wrap .weekly-plan-table :is(th, td).is-today {
+    position: static;
+    width: auto;
+    height: auto;
+    padding: 1mm;
+    overflow: visible;
+    border: .2mm solid #d5d5da;
+    box-shadow: none;
+    vertical-align: middle;
+    color: #1d1d1f;
+    background: #fff;
+  }
+  .weekly-route-plan:not(.is-driver-plan) .weekly-plan-table-wrap .weekly-plan-table thead th:first-child {
+    position: static;
+    width: 15%;
+    padding: 1.5mm;
+  }
+  .weekly-route-plan:not(.is-driver-plan) .weekly-plan-table-wrap .weekly-plan-table thead th,
+  .weekly-route-plan:not(.is-driver-plan) .weekly-plan-table-wrap .weekly-plan-table thead th :is(span, strong),
+  .weekly-route-plan:not(.is-driver-plan) .weekly-plan-table-wrap .weekly-plan-table thead th.is-today :is(span, strong) {
+    font-size: 8pt;
+    color: #1d1d1f;
+    background: #fff;
+    box-shadow: none;
+    padding: 0;
+  }
+  .weekly-route-plan:not(.is-driver-plan) .weekly-plan-table-wrap .weekly-plan-table td { padding: 0; }
+  .weekly-route-plan:not(.is-driver-plan) .weekly-plan-table-wrap .weekly-plan-table td.is-off-schedule { background: #f3f4f6; }
+  .weekly-route-plan:not(.is-driver-plan) .weekly-plan-table-wrap .weekly-plan-table td:has(.has-assignment) {
+    background: color-mix(in srgb, var(--route-color) 12%, #fff);
+  }
+  .weekly-route-plan:not(.is-driver-plan) .weekly-plan-table-wrap .weekly-plan-table td.is-off-schedule:has(.has-assignment),
+  .weekly-route-plan:not(.is-driver-plan) .weekly-plan-table-wrap .weekly-plan-table td:not(.is-off-schedule):has(.is-empty) {
+    background: #fff5e3;
+  }
+  .weekly-route-plan:not(.is-driver-plan) .weekly-plan-route-head { gap: 1mm; align-items: flex-start; }
+  .weekly-route-plan:not(.is-driver-plan) .weekly-plan-route-number {
+    min-width: 0;
+    height: auto;
+    margin: 0;
+    padding: .5mm 1mm;
+    font-size: 8pt;
+  }
+  .weekly-route-plan:not(.is-driver-plan) .weekly-plan-route-name,
+  .weekly-route-plan:not(.is-driver-plan) .weekly-plan-card-head strong,
+  .weekly-route-plan:not(.is-driver-plan) .weekly-plan-card-meta,
+  .weekly-route-plan:not(.is-driver-plan) .weekly-plan-visit-count,
+  .weekly-route-plan:not(.is-driver-plan) .weekly-plan-free-chip {
+    white-space: normal;
+    overflow: visible;
+    overflow-wrap: anywhere;
+    text-overflow: clip;
+    font-size: 8pt !important;
+    line-height: 1.25;
+  }
+  .weekly-route-plan:not(.is-driver-plan) .weekly-plan-route-coverage { font-size: 7pt; }
+  .weekly-route-plan:not(.is-driver-plan) .weekly-plan-cell {
+    display: block;
+    min-height: 0;
+    padding: 1mm;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    color: #1d1d1f;
+    font-size: 8pt;
+    text-align: left;
+  }
+  .weekly-route-plan:not(.is-driver-plan) .weekly-plan-cell:is(.has-assignment, .is-empty) {
+    background: transparent !important;
+  }
+  .weekly-route-plan:not(.is-driver-plan) .weekly-plan-cell.is-empty .weekly-plan-print-only { color: #8a4708; font-size: 8pt; }
+  .weekly-route-plan:not(.is-driver-plan) .weekly-plan-card-head,
+  .weekly-route-plan:not(.is-driver-plan) .weekly-plan-card-driver { display: block; }
+  .weekly-route-plan:not(.is-driver-plan) .weekly-plan-card-meta { display: block; padding: 0; color: #444; }
+  .weekly-route-plan:not(.is-driver-plan) .weekly-plan-cell em {
+    margin: 1mm 0 0;
+    font-size: 7pt;
+  }
+  .weekly-route-plan:not(.is-driver-plan) .weekly-plan-free-row td { padding: 1mm; }
+  .weekly-route-plan:not(.is-driver-plan) .weekly-plan-free-chip {
+    display: block;
+    margin: 0 0 .5mm;
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+    background: none;
+  }
+}
