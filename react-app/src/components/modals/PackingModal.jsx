@@ -28,6 +28,7 @@ export default function PackingModal({
   onFinishPacking,
   workflowAvailable = true,
   workflowError = null,
+  batchChanged = false,
   onRefreshAvailability,
   sessionToken,
   trolleyNumbers = [],
@@ -210,6 +211,7 @@ export default function PackingModal({
               <button type="button" className="ap-btn ap-btn-secondary" onClick={onRefreshAvailability}>{t('common.refresh')}</button>
             </div>
           )}
+          {batchChanged && <div className="ap-error" role="alert">{t('wash.messages.packingBatchChanged')}</div>}
           {error && (
             <div
               className="ap-error"
@@ -530,7 +532,7 @@ export default function PackingModal({
                   <span>{isPacking ? t('wash.packing.packing') : t('wash.packing.finishPackingOnly')}</span>
                 </div>
                 <small style={{ fontSize: '11px', opacity: 0.85, fontWeight: 500 }}>
-                  {t('wash.packing.finishOnlyHint')}
+                  {t(group.hasRemainingLaundry ? 'wash.packing.finishSelectedHint' : 'wash.packing.finishOnlyHint')}
                 </small>
               </button>
             ) : (
@@ -586,14 +588,14 @@ export default function PackingModal({
                   }}
                   onClick={() => handleConfirm(true)}
                   disabled={isPacking || !workflowAvailable || (packMode === 'trolley' && scannedTrolleys.length === 0)}
-                  title={t('wash.packing.finishHint')}
+                  title={t(group.hasRemainingLaundry ? 'wash.packing.finishSelectedHint' : 'wash.packing.finishHint')}
                 >
                   <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
                     <PackageCheck size={16} />
                     <span>{t('wash.packing.finishPacking')}</span>
                   </div>
                   <small style={{ fontSize: '10px', opacity: 0.85, fontWeight: 500, lineHeight: 1.2 }}>
-                    {t('wash.packing.finishHint')}
+                    {t(group.hasRemainingLaundry ? 'wash.packing.finishSelectedHint' : 'wash.packing.finishHint')}
                   </small>
                 </button>
               </div>

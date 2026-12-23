@@ -34,7 +34,8 @@ test('ArrivalTrolleyPicker uses createPortal to prevent modal clipping and inclu
 });
 
 test('ready loose laundry can be repacked independently of arrival trolley edits', () => {
-  assert.match(washView, /canRepackLoose = canAddTrolleys && group\.looseCycleIds\.length > 0/);
+  assert.match(washView, /canRepackLoose = canAddTrolleys && getPackingSelection\(group, 'repack'\)\.entryIds\.length > 0/);
+  assert.match(washView, /cycle\.entry_ids\.every\(id => appendableIdSet\.has\(id\)\)/);
   assert.match(washView, /repackLooseLaundry\(sessionToken, packingGroup\.looseCycleIds, trolleyNos\)/);
   assert.match(packingModal, /trolleySelectionOnly = addingTrolleys \|\| repackingLoose/);
   assert.match(entryModals, /trolleyLabelKey=\{isLaundryEditor \? 'entry\.arrivalTrolleys'/);
@@ -63,6 +64,7 @@ test('packing translations are complete in Polish and German simultaneously', ()
     'continueHint',
     'finishPacking',
     'finishHint',
+    'finishSelectedHint',
     'batchWeight',
     'appendTrolleysHint',
   ];
@@ -79,4 +81,11 @@ test('adding a trolley appends its number to the ready batch', () => {
   assert.match(packingModal, /'wash\.actions\.addTrolleys'/);
   assert.equal(pl.wash.actions.addTrolleys, 'Dodaj wózki');
   assert.equal(de.wash.actions.addTrolleys, 'Wagen hinzufügen');
+});
+
+test('packing keeps its selected entries when the shipment changes', () => {
+  assert.match(washView, /packingGroup\.selectionIds\.every\(id => currentSelection\.entryIds\.includes\(id\)\)/);
+  assert.match(washView, /selectLaundryPackingGroup\(currentPackingGroup, packingGroup\.selectionIds\)/);
+  assert.match(washView, /workflowAvailable=\{Boolean\(livePackingGroup\) && Boolean\(workflow\) && !workflowError\}/);
+  assert.match(packingModal, /batchChanged && [\s\S]*?wash\.messages\.packingBatchChanged/);
 });

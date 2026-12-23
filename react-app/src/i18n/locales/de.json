@@ -527,6 +527,8 @@
     "todayLaundry": "Heutige Wäsche",
     "batchCount_one": "{{count}} Charge",
     "batchCount_other": "{{count}} Chargen",
+    "shipmentCount_one": "{{count}} Sendung",
+    "shipmentCount_other": "{{count}} Sendungen",
     "filterAria": "Wäsche filtern",
     "noLaundry": "Keine Wäsche für den gewählten Tag.",
     "noFilterResults": "Keine Einträge für diesen Filter.",
@@ -545,7 +547,7 @@
     "trolleyNumber": "Wagen {{number}}",
     "historyTitle": "Wagenverlauf und -plan",
     "editEntriesKicker": "Details bearbeiten",
-    "editEntriesDescription": "Diese Karte enthält mehrere Einträge. Wählen Sie die Wäscheart, die Sie korrigieren möchten.",
+    "editEntriesDescription": "Diese Karte enthält mehrere Einträge. Wählen Sie den Eintrag, den Sie korrigieren möchten.",
     "manualPlan": {
       "open": "Wäsche hinzufügen",
       "sundayUnavailable": "Sonntag ist kein Betriebstag der Wäscherei"
@@ -647,6 +649,7 @@
       "packedLoose": "{{client}}: gepackt (ohne Wagen)",
       "packedTrolleys": "{{client}}: in {{count}} Wagen gepackt",
       "packingFinished": "{{client}}: Packen abgeschlossen — Wäsche bereit für den Fahrer",
+      "packingPartFinished": "{{client}}: Ausgewählte Wäsche gepackt. Die übrigen Chargen bleiben im Plan.",
       "looseLaundryRepacked": "{{client}}: Wäsche in Wagen umgepackt. Bereit für den Fahrer.",
       "trolleysAddedToBatch": "Wagen zur Charge für {{client}} hinzugefügt.",
       "packingSavedInProgress": "{{client}}: {{count}} Wagen gespeichert — Packen bleibt in Bearbeitung",
@@ -709,6 +712,7 @@
       "continueHint": "Speichert Wagen. Packen bleibt in Bearbeitung — andere Personen können weitere Wagen packen.",
       "finishPacking": "Packen abschließen",
       "finishHint": "Alles gepackt — Hotel wird für den Fahrer zur Abholung bereitgestellt.",
+      "finishSelectedHint": "Die ausgewählte Wäsche ist zur Abholung bereit. Die übrigen Chargen bleiben im Plan.",
       "finishPackingOnly": "Packen abschließen (alles gepackt)",
       "finishOnlyHint": "Alle Wagen wurden bereits gepackt. Hotel an den Fahrer übergeben.",
       "currentBatch": "Neu gewählte Wagen (jetzt speichern):",

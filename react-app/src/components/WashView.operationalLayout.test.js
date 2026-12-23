@@ -78,3 +78,16 @@ test('laundry history is a separate view and requires history access', () => {
   assert.match(washView, /if \(showingHistory\) \{[\s\S]*?<LaundryHistoryView/);
   assert.deepEqual(Object.keys(pl.wash.history).sort(), Object.keys(de.wash.history).sort());
 });
+
+test('one shipment card shows its batches and lets washed entries be packed together', () => {
+  assert.match(washView, /groupLaundryShipments\(\[\.\.\.groups\.values\(\)\]\)/);
+  assert.match(washView, /t\('wash\.batchCount', \{ count: group\.batches\.length \}\)/);
+  assert.match(washView, /group\.batches\.map\(batch =>/);
+  assert.match(washView, /onClick=\{\(\) => handleMarkWashed\(batch\)\}/);
+  assert.match(washView, /return group\.packableIds\.length > 0/);
+  for (const locale of [pl, de]) {
+    assert.ok(locale.wash.shipmentCount_one);
+    assert.ok(locale.wash.shipmentCount_other);
+    assert.ok(locale.wash.messages.packingPartFinished);
+  }
+});

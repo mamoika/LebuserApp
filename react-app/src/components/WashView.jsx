@@ -56,7 +56,16 @@ import { currentLocale, operationalYmd } from '../lib/dateUtils';
 import { effectiveServiceRules, isEveryWorkdayService } from '../lib/serviceSchedule';
 import { activePhysicalTrolleyCycles, buildTrolleyOccupancy, canUseFreeTrolley, trolleyInventoryFoundCount } from '../lib/trolleyOccupancy';
 import { formatTrolleyCode } from '../lib/trolleyCodes';
-import { calculateLaundryDayMetrics, isLaundryWashed, isReadyForDriver, laundryBatchKey } from '../lib/laundryDayPlan';
+import {
+  calculateLaundryDayMetrics,
+  groupLaundryShipments,
+  isEntryCollectedByDriver,
+  isLaundryWashed,
+  isReadyForDriver,
+  laundryBatchKey,
+  packableLaundryEntryIds,
+  selectLaundryPackingGroup,
+} from '../lib/laundryDayPlan';
 import { arrivalDateOf, departureDateOf, plannedWashDateOf } from '../lib/laundryWashDates';
 import { routeBadgeStyle } from '../lib/visualSystem';
 const EMPTY_WORKFLOW_ROWS = [];
@@ -145,19 +154,7 @@ function filterGroup(group, filterKey) {
 }
 
 function isPackCandidate(group) {
-  return group.stage !== 'ready'
-    && group.pendingIds.length === 0
-    && group.washedIds.length > 0;
-}
-
-function isEntryCollectedByDriver(entry) {
-  return Boolean(
-    entry?.picked_at
-    || entry?.delivered_at
-    || entry?.delivered
-    || entry?.done
-    || ['released', 'at_client', 'returned'].includes(entry?.laundry_status)
-  );
+  return group.packableIds.length > 0;
 }
 
 const isRealTrolley = (cycle) => Boolean(cycle?.trolley_no && String(cycle.trolley_no).trim().toLowerCase() !== 'brak');
@@ -341,6 +338,8 @@ function LaundryEntryPicker({ group, onSelect, onClose }) {
                     {t('entry.arrival')}: {formatDate(arrivalDateOf(entry))}
                     {' · '}
                     {t('entry.pickup')}: {formatDate(departureDateOf(entry))}
+                    {' · '}
+                    {t('wash.plannedWashDate', { date: formatDate(group.batches.find(batch => batch.entries.some(item => item.id === entry.id))?.washDate) })}
                   </small>
                 </span>
                 <span className="laundry-entry-picker-action">{t('common.edit')}</span>
@@ -471,7 +470,7 @@ export default function WashView() {
       groups.get(key).entries.push(entry);
     });
 
-    return [...groups.values()].map(group => {
+    const summarizeGroup = group => {
       const totalKg = group.entries.reduce((sum, entry) => sum + (parseFloat(entry.weight) || 0), 0);
       const pending = group.entries.filter(entry => !isLaundryWashed(entry));
       const washed = group.entries.filter(isLaundryWashed);
@@ -514,9 +513,10 @@ export default function WashView() {
           .filter(reservation => entryIdSet.has(reservation.entry_id) && isRealTrolley(reservation) && !reservation.dirty_received_at)
           .map(reservation => reservation.entry_id),
       );
-      const hasInTransitLaundry = group.entries.some(entry => (
+      const inTransitIds = new Set(group.entries.filter(entry => (
         arrivalEntryIds.has(entry.id) && !entry.dirty_received_at
-      ));
+      )).map(entry => entry.id));
+      const hasInTransitLaundry = inTransitIds.size > 0;
       const packedTrolleySet = new Set(packedTrolleyNos);
       const arrivalOnlyTrolleyNos = [...new Set(arrivalTrolleyNos)].filter(no => !packedTrolleySet.has(no))
         .sort((a, b) => Number(a) - Number(b) || a.localeCompare(b, 'pl'));
@@ -529,6 +529,7 @@ export default function WashView() {
         stage,
         pendingIds: pending.map(entry => entry.id),
         washedIds: washed.filter(entry => !isReadyForDriver(entry)).map(entry => entry.id),
+        packableIds: packableLaundryEntryIds(group.entries, inTransitIds),
         readyIds: groupReady ? entryIds : ready.map(entry => entry.id),
         cycles: activeCycles,
         allCycles: groupCycles,
@@ -543,7 +544,12 @@ export default function WashView() {
           ? group.entries.map(entry => entry.laundry_packed_at || entry.laundry_ready_at).filter(Boolean).sort().at(-1)
           : null,
       };
-    }).sort((a, b) => {
+    };
+
+    return groupLaundryShipments([...groups.values()]).map(shipment => ({
+      ...summarizeGroup(shipment),
+      batches: shipment.batches.map(summarizeGroup),
+    })).sort((a, b) => {
       // Keep the list stable while operators mark items as washed/packed.
       // Status changes should update the row in place, not move the client away.
       const routeDiff = (routeMap.get(a.routeId)?.num || 9999) - (routeMap.get(b.routeId)?.num || 9999);
@@ -551,6 +557,47 @@ export default function WashView() {
       return a.clientName.localeCompare(b.clientName, currentLocale());
     });
   }, [arrivalReservations, clientByName, dailyServiceByClient, entries, routeMap, scheduleByRoute, selectedDate, trolleys]);
+
+  const isGroupIssuedToDriver = group => group.issuedToDriver
+    || group.allCycles.some(cycle => isRealTrolley(cycle) && (
+      cycle.status === 'released' || getCycleTransportState(cycle, entryById, t).isIssuedToDriver
+    ));
+
+  const getAppendableIds = group => group.batches
+    .filter(batch => batch.stage === 'ready' && !batch.hasInTransitLaundry && !isGroupIssuedToDriver(batch))
+    .flatMap(batch => batch.readyIds);
+
+  const getPackingSelection = (group, mode) => {
+    if (mode === 'pack') return { entryIds: group.packableIds, looseCycleIds: [] };
+    const appendableIds = getAppendableIds(group);
+    if (mode === 'append') return { entryIds: appendableIds, looseCycleIds: [] };
+
+    const appendableIdSet = new Set(appendableIds);
+    const looseCycleIds = new Set([
+      ...group.looseCycleIds,
+      ...group.batches.flatMap(batch => batch.looseCycleIds),
+    ]);
+    const looseCycles = group.cycles.filter(cycle => (
+      looseCycleIds.has(cycle.id) && cycle.entry_ids.every(id => appendableIdSet.has(id))
+    ));
+    return {
+      entryIds: [...new Set(looseCycles.flatMap(cycle => cycle.entry_ids))],
+      looseCycleIds: looseCycles.map(cycle => cycle.id),
+    };
+  };
+
+  const openPacking = (group, mode = 'pack') => {
+    const { entryIds, looseCycleIds } = getPackingSelection(group, mode);
+    const selected = selectLaundryPackingGroup(group, entryIds);
+    if (selected) setPackingGroup({ ...selected, packingMode: mode, looseCycleIds });
+  };
+
+  const currentPackingGroup = packingGroup && laundryGroups.find(group => group.key === packingGroup.key);
+  const currentSelection = currentPackingGroup && getPackingSelection(currentPackingGroup, packingGroup.packingMode);
+  const packingSelectionAvailable = currentSelection
+    && packingGroup.selectionIds.every(id => currentSelection.entryIds.includes(id))
+    && packingGroup.looseCycleIds.every(id => currentSelection.looseCycleIds.includes(id));
+  const livePackingGroup = packingSelectionAvailable && selectLaundryPackingGroup(currentPackingGroup, packingGroup.selectionIds);
 
   // Tylko realne fizyczne wózki 1–40 (wykluczamy 'brak' pakowany bez wózka)
   const activeTrolleys = useMemo(
@@ -696,7 +743,9 @@ export default function WashView() {
         await saveLaundryTrolleys(sessionToken, entryIds, trolleyNos, finish, addingTrolleys);
         const messageKey = addingTrolleys
           ? 'wash.messages.trolleysAddedToBatch'
-          : finish ? 'wash.messages.packingFinished' : 'wash.messages.packingSavedInProgress';
+          : finish
+            ? group.hasRemainingLaundry ? 'wash.messages.packingPartFinished' : 'wash.messages.packingFinished'
+            : 'wash.messages.packingSavedInProgress';
         toastSuccess(t(messageKey, { client: group.clientName, count: trolleyNos.length }));
       }
       await Promise.all([refetch(), fetchWorkflow()]);
@@ -714,7 +763,7 @@ export default function WashView() {
     try {
       const entryIds = group.washedIds;
       await finishLaundryPacking(sessionToken, entryIds, user?.name);
-      toastSuccess(t('wash.messages.packingFinished', { client: group.clientName }));
+      toastSuccess(t(group.hasRemainingLaundry ? 'wash.messages.packingPartFinished' : 'wash.messages.packingFinished', { client: group.clientName }));
       await Promise.all([refetch(), fetchWorkflow()]);
       setPackingGroup(null);
     } catch (err) {
@@ -927,7 +976,7 @@ export default function WashView() {
         <h2 className="sr-only" id="laundry-plan-title">{t('wash.title')}</h2>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Typography size={14} className="tabular-nums text-text-secondary max-sm:hidden">
-            {t('wash.batchCount', { count: filteredLaundryGroups.length })}
+            {t('wash.shipmentCount', { count: filteredLaundryGroups.length })}
           </Typography>
           <Tabs value={workFilter} onValueChange={setWorkFilter} className="min-w-0 max-w-full max-sm:w-full">
             <TabsList variant="pill" aria-label={t('wash.filterAria')} className={`${SEGMENTED_TRACK} ${SEGMENTED_ITEMS} max-w-full max-sm:flex max-sm:w-full max-sm:justify-start max-sm:overflow-x-auto max-sm:[scrollbar-width:none] max-sm:[&>*]:shrink-0 max-sm:[&>*]:px-2.5 max-sm:[&>*]:text-[13px]`}>
@@ -952,43 +1001,50 @@ export default function WashView() {
 
           {filteredLaundryGroups.map(group => {
             const route = routeBadge(group.routeId, routeMap);
-            const groupIssuedToDriver = group.issuedToDriver
-              || group.allCycles.some(cycle => isRealTrolley(cycle) && (cycle.status === 'released' || getCycleTransportState(cycle, entryById, t).isIssuedToDriver));
+            const multipleBatches = group.batches.length > 1;
             const canMarkWashed = hasWashRole && group.pendingIds.length > 0 && !group.hasInTransitLaundry;
-            const canUnmarkWashed = hasWashRole && !groupIssuedToDriver && group.readyIds.length === 0 && group.entries.some(entry => entry.washed);
-            const canPack = hasPackRole && !group.hasInTransitLaundry && isPackCandidate(group);
-            const canAddTrolleys = hasPackRole && group.stage === 'ready' && !groupIssuedToDriver && !group.hasInTransitLaundry;
-            const canRepackLoose = canAddTrolleys && group.looseCycleIds.length > 0;
+            const canPack = hasPackRole && isPackCandidate(group);
+            const canAddTrolleys = hasPackRole && getAppendableIds(group).length > 0;
+            const canRepackLoose = canAddTrolleys && getPackingSelection(group, 'repack').entryIds.length > 0;
             const busyWashed = busyKey === `washed:${group.key}`;
-            const busyUnwashed = busyKey === `unwashed:${group.key}`;
             const busyPack = busyKey === `pack:${group.key}`;
+            const hasPackingCycles = group.cycles.some(cycle => cycle.entry_ids?.some(id => group.packableIds.includes(id)));
             const cycleCorrections = group.cycles.map(getCycleCorrection).filter(Boolean);
-            const hasCorrections = canUnmarkWashed || cycleCorrections.length > 0;
-            const primaryAction = canMarkWashed
+            const canUnmarkWashed = batch => hasWashRole && !isGroupIssuedToDriver(batch)
+              && batch.readyIds.length === 0 && batch.entries.some(entry => entry.washed);
+            const hasSharedPacking = batch => {
+              const ids = new Set(batch.entries.map(entry => entry.id));
+              return batch.cycles.some(cycle => cycle.entry_ids?.some(id => !ids.has(id)));
+            };
+            const undoableBatches = multipleBatches && group.batches.some(hasSharedPacking) && !hasSharedPacking(group) && canUnmarkWashed(group)
+              ? [group]
+              : group.batches.filter(batch => canUnmarkWashed(batch) && !hasSharedPacking(batch));
+            const hasCorrections = undoableBatches.length > 0 || cycleCorrections.length > 0;
+            const washAction = !multipleBatches && canMarkWashed
               ? {
                 className: '',
                 Icon: CheckCircle2,
                 label: busyWashed ? t('wash.actions.savingShort') : t('wash.actions.washed'),
                 onClick: () => handleMarkWashed(group),
                 disabled: busyWashed,
-              }
-              : canPack
-                ? {
-                  className: '',
-                  Icon: Package,
-                  label: busyPack ? t('wash.actions.opening') : t(group.cycles.length > 0 ? 'wash.actions.packMore' : 'wash.actions.pack'),
-                  onClick: () => setPackingGroup(group),
-                  disabled: busyPack,
-                }
-                : canRepackLoose
-                  ? {
-                    className: '',
-                    Icon: Package,
-                    label: t('wash.actions.repackLoose'),
-                    onClick: () => setPackingGroup({ ...group, packingMode: 'repack' }),
-                    disabled: busyPack,
-                  }
-                  : null;
+              } : null;
+            const packAction = canPack
+              ? {
+                className: '',
+                Icon: Package,
+                label: busyPack ? t('wash.actions.opening') : t(hasPackingCycles ? 'wash.actions.packMore' : 'wash.actions.pack'),
+                onClick: () => openPacking(group),
+                disabled: busyPack,
+              } : null;
+            const repackAction = canRepackLoose
+              ? {
+                className: '',
+                Icon: Package,
+                label: t('wash.actions.repackLoose'),
+                onClick: () => openPacking(group, 'repack'),
+                disabled: busyPack,
+              } : null;
+            const primaryAction = packAction || washAction || repackAction;
             return (
               <article
                 key={group.key}
@@ -1017,25 +1073,63 @@ export default function WashView() {
                   </div>
 
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 max-sm:gap-x-3 max-sm:gap-y-1">
-                    {group.hasArrivalTrolleys && (
+                    {!multipleBatches && group.hasArrivalTrolleys && (
                       <Chip color={group.hasInTransitLaundry ? 'orange' : 'grey'} className="gap-1.5 text-[13px] font-semibold max-sm:text-12">
                         {group.hasInTransitLaundry ? <Truck size={14} aria-hidden="true" /> : <WashingMachine size={14} aria-hidden="true" />}
                         {t(group.hasInTransitLaundry ? 'wash.locationStatus.inVehicle' : 'wash.locationStatus.atLaundry')}
                       </Chip>
                     )}
-                    {group.washDate && (
-                      <MetaItem icon={Calendar}>{t('wash.plannedWashDate', { date: formatDate(group.washDate) })}</MetaItem>
+                    {!multipleBatches && group.batches[0].washDate && (
+                      <MetaItem icon={Calendar}>{t('wash.plannedWashDate', { date: formatDate(group.batches[0].washDate) })}</MetaItem>
                     )}
+                    {multipleBatches && <MetaItem icon={Calendar}>{t('wash.batchCount', { count: group.batches.length })}</MetaItem>}
                     {group.departureDate && (
                       <MetaItem icon={Truck}>{t('wash.plannedDepartureDate', { date: formatDate(group.departureDate) })}</MetaItem>
                     )}
-                    {group.washedAt && (
+                    {!multipleBatches && group.washedAt && (
                       <MetaItem icon={CheckCircle2}>{t('wash.washedAt', { time: fmtTimeForDay(group.washedAt, selectedDate) })}</MetaItem>
                     )}
-                    {group.packedAt && (
+                    {!multipleBatches && group.packedAt && (
                       <MetaItem icon={PackageCheck}>{t('wash.packedAt', { time: fmtTimeForDay(group.packedAt, selectedDate) })}</MetaItem>
                     )}
                   </div>
+
+                  {multipleBatches && (
+                    <div className="flex flex-col gap-1.5 rounded-12 bg-black-4 p-2.5">
+                      {group.batches.map(batch => {
+                        const canWashBatch = !isReadOnly && hasWashRole && batch.pendingIds.length > 0 && !batch.hasInTransitLaundry;
+                        const savingBatch = busyKey === `washed:${batch.key}`;
+                        return (
+                          <div key={batch.key} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                            <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-[13px] tabular-nums">
+                              <span className="text-text-secondary">{t('wash.plannedWashDate', { date: formatDate(batch.washDate) })}</span>
+                              <strong>{batch.hasKnownWeight ? t('wash.weightKg', { weight: batch.kg.toLocaleString(currentLocale()) }) : t('wash.unknownWeight')}</strong>
+                              <span className="text-text-secondary">{stageConfig(batch.stage, t).label}</span>
+                              {batch.washedAt && <span className="text-text-secondary">{t('wash.washedAt', { time: fmtTimeForDay(batch.washedAt, selectedDate) })}</span>}
+                              {batch.packedAt && <span className="text-text-secondary">{t('wash.packedAt', { time: fmtTimeForDay(batch.packedAt, selectedDate) })}</span>}
+                              {batch.hasArrivalTrolleys && (
+                                <span className="text-text-secondary">
+                                  {t(batch.hasInTransitLaundry ? 'wash.locationStatus.inVehicle' : 'wash.locationStatus.atLaundry')}
+                                </span>
+                              )}
+                            </div>
+                            {canWashBatch && (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className="font-semibold"
+                                onClick={() => handleMarkWashed(batch)}
+                                disabled={savingBatch}
+                                startContent={<CheckCircle2 size={14} aria-hidden="true" />}
+                              >
+                                {t(savingBatch ? 'wash.actions.savingShort' : 'wash.actions.washed')}
+                              </Button>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
 
                   {(group.trolleyCount > 0 || group.cycles.length > 0) && (
                     <div className="flex flex-wrap gap-1.5">
@@ -1080,11 +1174,23 @@ export default function WashView() {
                       >
                         {primaryAction.label}
                       </Button>
-                    ) : group.hasInTransitLaundry && (
+                    ) : !multipleBatches && group.hasInTransitLaundry && (
                       <Chip color="orange" big className="min-h-11 max-w-full gap-1.5 whitespace-normal font-semibold max-sm:min-h-10 max-sm:flex-1 max-sm:text-13">
                         <Truck size={14} aria-hidden="true" className="shrink-0" />
                         {t('wash.actions.waitingForUnload')}
                       </Chip>
+                    )}
+                    {canPack && washAction && (
+                      <Button
+                        variant="outline"
+                        size="md"
+                        className="h-11 font-semibold max-sm:h-10 max-sm:flex-1"
+                        onClick={washAction.onClick}
+                        disabled={washAction.disabled}
+                        startContent={<CheckCircle2 size={16} aria-hidden="true" />}
+                      >
+                        {washAction.label}
+                      </Button>
                     )}
 
                     {canEditEntryDetails && (
@@ -1124,23 +1230,31 @@ export default function WashView() {
                           {canAddTrolleys && (
                             <DropdownMenuItem
                               disabled={busyPack}
-                              onSelect={() => setPackingGroup({ ...group, packingMode: 'append' })}
+                              onSelect={() => openPacking(group, 'append')}
                             >
                               <Plus size={14} aria-hidden="true" />
                               {t('wash.actions.addTrolleys')}
                             </DropdownMenuItem>
                           )}
-                          {canUnmarkWashed && (
-                            <DropdownMenuItem
-                              className="text-red-text"
-                              disabled={busyUnwashed}
-                              title={t('wash.actions.undoWashedTitle')}
-                              onSelect={() => handleUnmarkWashed(group)}
-                            >
-                              <RotateCcw size={14} aria-hidden="true" />
-                              {busyUnwashed ? t('wash.actions.undoing') : t('wash.actions.undoWashed')}
+                          {repackAction && primaryAction !== repackAction && (
+                            <DropdownMenuItem disabled={busyPack} onSelect={() => openPacking(group, 'repack')}>
+                              <Package size={14} aria-hidden="true" />
+                              {t('wash.actions.repackLoose')}
                             </DropdownMenuItem>
                           )}
+                          {undoableBatches.map(batch => (
+                            <DropdownMenuItem
+                              key={batch.key}
+                              className="text-red-text"
+                              disabled={busyKey === `unwashed:${batch.key}`}
+                              title={t('wash.actions.undoWashedTitle')}
+                              onSelect={() => handleUnmarkWashed(batch)}
+                            >
+                              <RotateCcw size={14} aria-hidden="true" />
+                              {busyKey === `unwashed:${batch.key}` ? t('wash.actions.undoing') : t('wash.actions.undoWashed')}
+                              {multipleBatches && batch.washDate && ` · ${formatDate(batch.washDate)}`}
+                            </DropdownMenuItem>
+                          ))}
                           {cycleCorrections.map(action => (
                             <DropdownMenuItem
                               key={action.key}
@@ -1231,14 +1345,15 @@ export default function WashView() {
 
       {packingGroup && (
         <PackingModal
-          group={laundryGroups.find(g => g.key === packingGroup.key) || packingGroup}
+          group={livePackingGroup || packingGroup}
           onClose={() => setPackingGroup(null)}
           addingTrolleys={addingTrolleys}
           repackingLoose={repackingLoose}
           onPackMulti={handlePackMulti}
           onFinishPacking={handleFinishPacking}
-          workflowAvailable={Boolean(workflow) && !workflowError}
+          workflowAvailable={Boolean(livePackingGroup) && Boolean(workflow) && !workflowError}
           workflowError={workflowError}
+          batchChanged={!livePackingGroup}
           onRefreshAvailability={fetchWorkflow}
           sessionToken={sessionToken}
           trolleyNumbers={trolleyNumbers}

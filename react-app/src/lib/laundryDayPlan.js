@@ -18,6 +18,27 @@ export function laundryBatchKey({ clientName, routeId, washDate, departureDate }
   return [clientName || '—', routeId || 0, washDate || 'no-wash-date', departureDate || 'no-departure-date'].join('|');
 }
 
+// Wspólna wysyłka operacyjna. Oryginalne partie (w tym daty prania) pozostają dostępne.
+export function groupLaundryShipments(batches) {
+  const shipments = new Map();
+  for (const batch of batches) {
+    const { clientName, routeId, departureDate } = batch;
+    const key = departureDate && clientName && clientName !== '—'
+      ? JSON.stringify(['shipment', clientName, routeId, departureDate])
+      : JSON.stringify(['batch', batch.key]);
+    if (!shipments.has(key)) {
+      shipments.set(key, { key, clientName, routeId, departureDate, entries: [], batches: [] });
+    }
+    const shipment = shipments.get(key);
+    shipment.batches.push(batch);
+    shipment.entries.push(...batch.entries);
+  }
+  return [...shipments.values()].map(shipment => ({
+    ...shipment,
+    batches: shipment.batches.sort((a, b) => (a.washDate || '').localeCompare(b.washDate || '')),
+  }));
+}
+
 export function effectiveLaundryWashDate(entry, getDerivedWashDate) {
   return entry?.laundry_planned_date || getDerivedWashDate(entry);
 }
@@ -43,6 +64,44 @@ export function isReadyForDriver(entry) {
 
 export function isLaundryWashed(entry) {
   return isReadyForDriver(entry) || (entry.washed ?? Boolean(warsawCalendarDate(entry.washed_at)));
+}
+
+export function isEntryCollectedByDriver(entry) {
+  return Boolean(
+    entry?.picked_at
+    || entry?.delivered_at
+    || entry?.delivered
+    || entry?.done
+    || ['released', 'at_client', 'returned'].includes(entry?.laundry_status)
+  );
+}
+
+export function packableLaundryEntryIds(entries, inTransitIds) {
+  return entries.filter(entry => (
+    entry?.id && !entry.deleted_at && isLaundryWashed(entry) && !isReadyForDriver(entry)
+    && !isEntryCollectedByDriver(entry) && !inTransitIds.has(entry.id)
+  )).map(entry => entry.id);
+}
+
+// Dane okna pakowania obejmują tylko wpisy wybrane w chwili jego otwarcia.
+export function selectLaundryPackingGroup(group, entryIds) {
+  if (!group || !entryIds.length) return null;
+  const selectedIds = new Set(entryIds);
+  const entries = group.entries.filter(entry => selectedIds.has(entry.id));
+  if (entries.length !== selectedIds.size) return null;
+
+  const kg = Number(entries.reduce((sum, entry) => sum + numericWeight(entry), 0).toFixed(1));
+  return {
+    ...group,
+    entries,
+    selectionIds: entryIds,
+    kg,
+    hasKnownWeight: kg > 0,
+    washedIds: group.packableIds.filter(id => selectedIds.has(id)),
+    readyIds: group.readyIds.filter(id => selectedIds.has(id)),
+    cycles: group.cycles.filter(cycle => cycle.entry_ids?.some(id => selectedIds.has(id))),
+    hasRemainingLaundry: group.entries.some(entry => !selectedIds.has(entry.id) && !isReadyForDriver(entry)),
+  };
 }
 
 export function calculateLaundryDayMetrics(entries, selectedDate, getWashDate, getDepartureDate) {

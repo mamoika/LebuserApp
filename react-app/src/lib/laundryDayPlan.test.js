@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { calculateLaundryDayMetrics, effectiveLaundryWashDate, laundryBatchKey } from './laundryDayPlan.js';
+import {
+  calculateLaundryDayMetrics,
+  effectiveLaundryWashDate,
+  groupLaundryShipments,
+  laundryBatchKey,
+  packableLaundryEntryIds,
+  selectLaundryPackingGroup,
+} from './laundryDayPlan.js';
 import { departureDateOf, plannedWashDateOf } from './laundryWashDates.js';
 
 test('separates batches for one client by wash and departure dates', () => {
@@ -12,6 +19,72 @@ test('separates batches for one client by wash and departure dates', () => {
   });
 
   assert.notEqual(yesterdayBatch, todayBatch);
+});
+
+test('combines different wash dates for one hotel and departure without losing the source batches', () => {
+  const makeBatch = (id, washDate, weight, departureDate = '2026-12-23', clientName = 'Motel One', routeId = 2) => ({
+    key: laundryBatchKey({ clientName, routeId, washDate, departureDate }),
+    clientName,
+    routeId,
+    washDate,
+    departureDate,
+    entries: [{ id, weight, washed: true, laundry_status: 'washed' }],
+  });
+  const first = makeBatch('first', '2026-12-22', 365);
+  const second = makeBatch('second', '2026-12-23', 706);
+  const otherDeparture = makeBatch('later', '2026-12-23', 100, '2026-12-24');
+  const otherHotel = makeBatch('hotel', '2026-12-22', 30, '2026-12-23', 'Radisson');
+  const otherRoute = makeBatch('route', '2026-12-22', 20, '2026-12-23', 'Motel One', 3);
+  const unknownDeparture = makeBatch('unknown-a', '2026-12-22', 10, null);
+  const unknownDeparture2 = makeBatch('unknown-b', '2026-12-23', 15, null);
+  const shipments = groupLaundryShipments([
+    second, first, otherDeparture, otherHotel, otherRoute, unknownDeparture, unknownDeparture2,
+  ]);
+  assert.equal(shipments.length, 6);
+  const shipment = shipments[0];
+  assert.equal(shipment.key, groupLaundryShipments([first])[0].key);
+  assert.deepEqual(shipment.batches, [first, second]);
+  assert.deepEqual(shipment.entries.map(entry => entry.id).sort(), ['first', 'second']);
+  const selected = selectLaundryPackingGroup({
+    ...shipment,
+    packableIds: packableLaundryEntryIds(shipment.entries, new Set()),
+    readyIds: [],
+    cycles: [],
+  }, ['first', 'second']);
+  assert.equal(selected.kg, 1071);
+  assert.deepEqual(selected.washedIds.sort(), ['first', 'second']);
+  assert.equal(selected.hasRemainingLaundry, false);
+});
+
+test('packing a combined shipment targets only washed laundry at the laundry site', () => {
+  const entries = [
+    { id: 'washed', weight: 706, washed: true, laundry_status: 'washed' },
+    { id: 'pending', weight: 365, washed: false, laundry_status: 'pending' },
+    { id: 'packed', weight: 100, washed: true, laundry_status: 'packed' },
+    { id: 'in-vehicle', weight: 50, washed: true, laundry_status: 'washed' },
+    { id: 'issued', weight: 20, washed: true, picked_at: '2026-12-23T09:00:00Z' },
+  ];
+  const packableIds = packableLaundryEntryIds(entries, new Set(['in-vehicle']));
+  assert.deepEqual(packableIds, ['washed']);
+  const group = {
+    entries, packableIds, readyIds: ['packed'],
+    cycles: [{ id: 'existing', entry_ids: ['washed'] }, { id: 'other', entry_ids: ['packed'] }],
+  };
+  const selection = selectLaundryPackingGroup(group, packableIds);
+  assert.equal(selection.kg, 706);
+  assert.deepEqual(selection.washedIds, ['washed']);
+  assert.deepEqual(selection.readyIds, []);
+  assert.deepEqual(selection.cycles.map(cycle => cycle.id), ['existing']);
+  assert.equal(selection.hasRemainingLaundry, true);
+
+  // Partia, którą w międzyczasie wyprano, nie zostaje dopisana do otwartego okna.
+  const updated = {
+    ...group,
+    entries: entries.map(entry => entry.id === 'pending' ? { ...entry, washed: true, laundry_status: 'washed' } : entry),
+    packableIds: ['washed', 'pending'],
+  };
+  assert.deepEqual(selectLaundryPackingGroup(updated, selection.selectionIds).washedIds, ['washed']);
+  assert.equal(selectLaundryPackingGroup(updated, ['missing']), null);
 });
 
 test('keeps wash plan progress and clean departure as separate daily weights', () => {
