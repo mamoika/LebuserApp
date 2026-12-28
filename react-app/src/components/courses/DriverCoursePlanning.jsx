@@ -24,6 +24,15 @@ import { RouteChip, mapsUrlForStop } from './CourseUiBits';
 import PlannedPickupSheet from './sheets/PlannedPickupSheet';
 import '../mockups/mockups.css';
 
+function formatPlanningDate(value, language) {
+  return new Date(`${value}T00:00:00`).toLocaleDateString(language?.startsWith('de') ? 'de-DE' : 'pl-PL', {
+    weekday: 'long',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  });
+}
+
 function formatPackedAt(value, language) {
   if (!value) return '—';
   const date = new Date(value);
@@ -50,6 +59,14 @@ function ReadyCleanCard({ group, busy, readOnly, language, onPickup, onUndo, t }
           <strong>{group.client_name}</strong>
           {group.isUrgent && <span className="live-load-urgent">{t('course.driver.urgentShort')}</span>}
         </div>
+        {group.departureDates.length > 0 && (
+          <div className="live-load-departure">
+            <CalendarClock size={14} aria-hidden="true" />
+            <span>{t('course.planning.laundryDeparture', {
+              date: group.departureDates.map(date => formatPlanningDate(date, language)).join(' · '),
+            })}</span>
+          </div>
+        )}
         <div className="live-load-card-meta">
           <span><Package size={14} aria-hidden="true" /> {group.kg ? `${group.kg} kg` : t('entry.noWeight')}</span>
           <span>{trolleyLabel}</span>
@@ -59,6 +76,8 @@ function ReadyCleanCard({ group, busy, readOnly, language, onPickup, onUndo, t }
           <span><Clock3 size={13} aria-hidden="true" /> {formatPackedAt(group.packedAt, language)}</span>
         </div>
       </div>
+
+      {group.isUpcoming && <p className="live-load-upcoming">{t('course.planning.upcomingLaundry')}</p>}
 
       {hasLoaded && (
         <div className="live-load-loaded-row">
@@ -146,9 +165,10 @@ export default function DriverCoursePlanning({ trip, stops = [], adminMode = fal
     () => buildReadyCleanGroups({ entries, trip, scope: 'other' }),
     [entries, trip],
   );
+  const otherReadyClientCount = new Set(otherReady.map(group => group.client_name)).size;
 
   const cleanClients = useMemo(
-    () => [...ownReady, ...otherReady].map(group => ({
+    () => [...ownReady, ...otherReady].filter(group => !group.isUpcoming).map(group => ({
       client_name: group.client_name,
       route_id: group.route_id,
     })),
@@ -382,6 +402,12 @@ export default function DriverCoursePlanning({ trip, stops = [], adminMode = fal
             <span className="driver-status-pill is-planning">{t('course.planning.status')}</span>
           </div>
         </div>
+        {trip.trip_date && (
+          <p className="live-planning-date">
+            <CalendarClock size={15} aria-hidden="true" />
+            {t('course.planning.courseDate', { date: formatPlanningDate(trip.trip_date, i18n.language) })}
+          </p>
+        )}
         <p className="live-planning-count">
           {t('course.planning.stopCount', { count: plannedClientNames.size })}
         </p>
@@ -477,7 +503,7 @@ export default function DriverCoursePlanning({ trip, stops = [], adminMode = fal
           <div className="live-load-list">
             {ownReady.map(group => (
               <ReadyCleanCard
-                key={group.client_name}
+                key={group.key}
                 group={group}
                 busy={busy}
                 readOnly={readOnly}
@@ -605,11 +631,11 @@ export default function DriverCoursePlanning({ trip, stops = [], adminMode = fal
             <strong>{t('course.planning.otherReadyTitle')}</strong>
             <small>
               {otherReady.length > 0
-                ? t('course.planning.otherReadyCount', { count: otherReady.length })
+                ? t('course.planning.otherReadyCount', { count: otherReadyClientCount })
                 : t('course.planning.noOtherReady')}
             </small>
           </span>
-          <span className="live-other-ready-count">{otherReady.length}</span>
+          <span className="live-other-ready-count">{otherReadyClientCount}</span>
           <ChevronDown className="live-other-ready-chevron" size={18} aria-hidden="true" />
         </button>
 
@@ -619,10 +645,10 @@ export default function DriverCoursePlanning({ trip, stops = [], adminMode = fal
             <div className="live-load-list">
               {otherReady.map(group => (
                 <ReadyCleanCard
-                  key={group.client_name}
-                group={group}
-                busy={busy}
-                readOnly={readOnly}
+                  key={group.key}
+                  group={group}
+                  busy={busy}
+                  readOnly={readOnly}
                   language={i18n.language}
                   onPickup={item => setPickupPrompt({ group: item, addOtherRoute: item.loadedIds.length === 0 })}
                   onUndo={undoPickup}

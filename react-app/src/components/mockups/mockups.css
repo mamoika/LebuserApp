@@ -2705,11 +2705,25 @@
   padding-bottom: 24px;
 }
 .live-planning-summary { margin-bottom: 14px; }
+.live-planning-date,
+.live-load-departure {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+}
+.live-planning-date { margin: 10px 0 0; font-size: 13px; }
+.live-load-departure { margin-bottom: 6px; font-size: 13px; }
+.live-planning-date svg,
+.live-load-departure svg { flex-shrink: 0; align-self: flex-start; margin-top: 2px; }
 .live-planning-count {
   margin: 10px 0 0;
   font-size: 13px;
   font-weight: 700;
   color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
 }
 .live-planning-vehicle-status {
   margin: 6px 0 0;
@@ -2893,6 +2907,16 @@
 .live-load-packed-meta {
   margin-top: 5px;
   color: var(--text-tertiary);
+}
+.live-load-card-meta,
+.live-load-packed-meta { font-variant-numeric: tabular-nums; }
+.live-load-upcoming {
+  margin: 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 650;
 }
 .live-load-actions {
   display: grid;

@@ -203,22 +203,34 @@ export function buildReadyCleanGroups({ entries = [], trip, scope = 'own' }) {
     if (!entry || entry.deleted_at || entry.delivered) return;
     const isOwnRoute = routeIds.size === 0 || routeIds.has(entry.route_id);
     if (scope === 'own' ? !isOwnRoute : isOwnRoute) return;
-    if (pickupDateStr(entry) > trip.trip_date) return;
     if (!cleanLaundryPackedForPickup(entry)) return;
-    if (entry.done && !entryWasPickedByTripDriver(entry, trip)) return;
+    const departureDate = pickupDateStr(entry);
+    const upcomingDate = departureDate > trip.trip_date ? departureDate : null;
+    if (entry.done && (upcomingDate || !entryWasPickedByTripDriver(entry, trip))) return;
 
-    if (!groups.has(entry.client_name)) {
-      groups.set(entry.client_name, {
+    // Keep eligible entries together for pickup, even when their planned dates differ.
+    const key = upcomingDate
+      ? JSON.stringify([entry.client_name, entry.route_id, upcomingDate])
+      : JSON.stringify([entry.client_name]);
+    if (!groups.has(key)) {
+      groups.set(key, {
+        key,
         client_name: entry.client_name,
         route_id: entry.route_id,
+        upcomingDate,
+        departureDates: new Set(),
         entries: [],
       });
     }
-    groups.get(entry.client_name).entries.push(entry);
+    const group = groups.get(key);
+    group.entries.push(entry);
+    if (departureDate) group.departureDates.add(departureDate);
   });
 
-  return [...groups.values()].map(group => {
-    const pending = group.entries.filter(entry => !entry.done);
+  const sortedGroups = [...groups.values()].sort((a, b) => (a.upcomingDate || '').localeCompare(b.upcomingDate || ''));
+  return sortedGroups.map(group => {
+    const isUpcoming = Boolean(group.upcomingDate);
+    const pending = isUpcoming ? [] : group.entries.filter(entry => !entry.done);
     const loaded = group.entries.filter(entry => entryWasPickedByTripDriver(entry, trip));
     const packedBy = [...new Set(group.entries.map(entry => entry.laundry_packed_by).filter(Boolean))];
     const packedAt = group.entries
@@ -230,8 +242,11 @@ export function buildReadyCleanGroups({ entries = [], trip, scope = 'own' }) {
       .sort((a, b) => Number(a) - Number(b));
 
     return {
+      key: group.key,
       client_name: group.client_name,
       route_id: group.route_id,
+      departureDates: [...group.departureDates].sort(),
+      isUpcoming,
       entryIds: group.entries.map(entry => entry.id),
       pendingIds: pending.map(entry => entry.id),
       loadedIds: loaded.map(entry => entry.id),
