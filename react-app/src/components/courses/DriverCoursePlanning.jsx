@@ -16,6 +16,7 @@ import {
   buildDirtyOnlyCandidates, buildReadyCleanGroups, summarizeStopTasks,
 } from '../../lib/courseTaskHelpers';
 import { buildCourseStopComparator } from '../../lib/courseStopOrder';
+import { operationalYmd } from '../../lib/dateUtils';
 import { parseRouteIds, routeNamesForTrip } from '../../lib/tripUiHelpers';
 import { routeBadgeStyle } from '../../lib/visualSystem';
 import { toastError, toastSuccess } from '../../lib/toast';
@@ -111,6 +112,12 @@ export default function DriverCoursePlanning({ trip, stops = [], adminMode = fal
   const [pickupPrompt, setPickupPrompt] = useState(null);
   const [otherReadyOpen, setOtherReadyOpen] = useState(false);
   const [liveTrips, setLiveTrips] = useState([]);
+  const workDate = operationalYmd();
+  const tripDate = trip?.trip_date;
+  const isDifferentDay = !adminMode && Boolean(tripDate) && tripDate !== workDate;
+  const isEarlierPlan = isDifferentDay && tripDate < workDate;
+  const showEarlierPlanAction = isEarlierPlan && !readOnly;
+  const courseDateLabel = tripDate && t('course.planning.courseDate', { date: formatPlanningDate(tripDate, i18n.language) });
   const selectedVehicle = trip?.car?.trim().toLowerCase() || '';
   const vehiclesInUse = useMemo(() => activeTripsByVehicle(liveTrips, trip?.id), [liveTrips, trip?.id]);
   const occupiedVehicle = vehiclesInUse.get(selectedVehicle);
@@ -364,7 +371,8 @@ export default function DriverCoursePlanning({ trip, stops = [], adminMode = fal
   };
 
   const cancelPlanning = async () => {
-    if (!window.confirm(t('course.planning.cancelConfirm'))) return;
+    const confirmKey = showEarlierPlanAction ? 'course.planning.cancelEarlierPlanConfirm' : 'course.planning.cancelConfirm';
+    if (busy || readOnly || !window.confirm(t(confirmKey))) return;
     try {
       setBusy(true);
       await callExistingTripRpc(adminMode ? 'admin_cancel_planned_course' : 'driver_cancel_trip', sessionToken, { p_trip_id: trip.id });
@@ -383,8 +391,27 @@ export default function DriverCoursePlanning({ trip, stops = [], adminMode = fal
       <header className="live-start-header">
         <p className="live-start-kicker">{t('course.planning.kicker')}</p>
         <h1 id="driver-planning-title" className="live-start-title">{t('course.planning.prepareTitle')}</h1>
-        <p className="live-start-subtitle">{t('course.planning.prepareSubtitle')}</p>
+        {!isDifferentDay && <p className="live-start-subtitle">{t('course.planning.prepareSubtitle')}</p>}
       </header>
+
+      {isDifferentDay && (
+        <div className={`live-start-banner live-planning-day-banner${isEarlierPlan ? ' is-past' : ''}`}>
+          <CalendarClock size={20} aria-hidden="true" />
+          <div>
+            <h2>{t(isEarlierPlan ? 'course.planning.earlierPlanTitle' : 'course.planning.futurePlanTitle')}</h2>
+            <span>{courseDateLabel}</span>
+            <span>{t('course.planning.workDate', { date: formatPlanningDate(workDate, i18n.language) })}</span>
+            {showEarlierPlanAction && (
+              <div className="live-planning-day-action">
+                <p>{t('course.planning.earlierPlanHint')}</p>
+                <button type="button" className="driver-secondary-btn" onClick={cancelPlanning} disabled={busy}>
+                  {t('course.planning.cancelEarlierPlan')}
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       <div className="live-course-context-card live-planning-summary">
         <div className="driver-top-bar live-course-context-bar">
@@ -402,10 +429,10 @@ export default function DriverCoursePlanning({ trip, stops = [], adminMode = fal
             <span className="driver-status-pill is-planning">{t('course.planning.status')}</span>
           </div>
         </div>
-        {trip.trip_date && (
+        {!isDifferentDay && courseDateLabel && (
           <p className="live-planning-date">
             <CalendarClock size={15} aria-hidden="true" />
-            {t('course.planning.courseDate', { date: formatPlanningDate(trip.trip_date, i18n.language) })}
+            {courseDateLabel}
           </p>
         )}
         <p className="live-planning-count">
@@ -682,9 +709,11 @@ export default function DriverCoursePlanning({ trip, stops = [], adminMode = fal
               {t('course.planning.changeRoute')}
             </button>
           )}
-          <button type="button" className="driver-secondary-btn" onClick={cancelPlanning} disabled={busy}>
-            {t('course.planning.cancelPlanning')}
-          </button>
+          {!showEarlierPlanAction && (
+            <button type="button" className="driver-secondary-btn" onClick={cancelPlanning} disabled={busy}>
+              {t('course.planning.cancelPlanning')}
+            </button>
+          )}
         </div>
       )}
     </section>

@@ -2705,6 +2705,38 @@
   padding-bottom: 24px;
 }
 .live-planning-summary { margin-bottom: 14px; }
+.live-planning-day-banner { border-radius: 18px; }
+.live-planning-day-banner.is-past {
+  border-color: color-mix(in srgb, var(--color-orange) 30%, var(--border));
+  background: color-mix(in srgb, var(--color-orange) 10%, var(--bg-card-solid));
+  color: color-mix(in srgb, var(--color-orange) 55%, var(--text-primary));
+}
+.live-planning-day-banner > svg { flex-shrink: 0; }
+.live-planning-day-banner h2 {
+  margin: 0 0 3px;
+  color: var(--text-primary);
+  font-size: 15px;
+  font-weight: 800;
+}
+.live-planning-day-banner span { font-variant-numeric: tabular-nums; }
+.live-planning-day-action { margin-top: 6px; }
+.live-planning-day-action p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+.live-planning-day-action .driver-secondary-btn {
+  width: fit-content;
+  max-width: 100%;
+  margin-top: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-card-solid);
+  color: var(--text-primary);
+  font-size: 13px;
+}
+.live-planning-day-action .driver-secondary-btn:disabled { opacity: .5; cursor: not-allowed; }
 .live-planning-date,
 .live-load-departure {
   display: flex;
