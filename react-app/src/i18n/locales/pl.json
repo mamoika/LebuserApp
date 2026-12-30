@@ -1953,6 +1953,7 @@
       "unavailable": "Dane o ruchu wózków są niedostępne."
     },
     "km": {
+      "unit": "km",
       "title": "Zatwierdź kilometry",
       "sectionTitle": "Rozliczenie kilometrów",
       "noReading": "Brak końcowego odczytu licznika.",

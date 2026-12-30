@@ -737,24 +737,25 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 4px 12px;
   font-size: 12px;
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
   color: var(--text-secondary);
   margin-bottom: 8px;
 }
-.kurs-settlement-dot { opacity: 0.55; }
+.kurs-settlement-meta > :last-child { color: var(--text-tertiary); }
 .kurs-settlement-checks {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 112px), 1fr));
   gap: 8px;
 }
 .kurs-settlement-check {
   display: flex;
   align-items: center;
-  gap: 8px;
-  min-height: 48px;
-  padding: 8px 10px;
+  gap: 6px;
+  min-height: 44px;
+  padding: 6px 7px;
   border-radius: 10px;
   border: 1px solid var(--border);
   background: var(--bg-card-solid);
@@ -779,6 +780,7 @@
   background: var(--accent-green-light);
   border-color: rgba(52,199,89,0.35);
   color: #1A7A37;
+  opacity: 1;
 }
 .kurs-settlement-check.is-rejected {
   background: rgba(255,59,48,0.08);
@@ -791,8 +793,8 @@
   border-style: dashed;
 }
 .kurs-settlement-check-icon {
-  width: 28px;
-  height: 28px;
+  width: 22px;
+  height: 22px;
   border-radius: 8px;
   display: grid;
   place-items: center;
@@ -3364,6 +3366,7 @@
   --dispatch-status: #636366;
   --dispatch-status-soft: rgba(99, 99, 102, 0.08);
   min-width: 0;
+  width: auto;
   min-height: 0;
   display: flex;
   flex-direction: column;

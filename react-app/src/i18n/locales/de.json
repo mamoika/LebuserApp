@@ -1925,6 +1925,7 @@
       "unavailable": "Die Wagenbewegungen sind derzeit nicht verfügbar."
     },
     "km": {
+      "unit": "km",
       "title": "Kilometer bestätigen",
       "sectionTitle": "Kilometerabrechnung",
       "noReading": "Kein Endkilometerstand erfasst.",

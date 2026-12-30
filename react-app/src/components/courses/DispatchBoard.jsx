@@ -409,8 +409,10 @@ function CourseCard({ trip, index, isAdmin, onOpen, onApprove, onApproveHours, o
   const routeColor = getRouteColorByDisplay(trip.route_display || 1);
   const canAssign = isAdmin && !trip.driver_id && (trip.isVirtual || trip.board_status === 'planning');
   const isVirtual = !!trip.isVirtual;
+  const endKm = parseMeterReading(trip.end_km).value;
+  const hasEndKm = endKm !== null;
   const kmApproved = trip.km_approval_status === 'approved';
-  const kmState = kmApproved ? 'approved' : trip.end_km ? 'pending' : 'missing';
+  const kmState = kmApproved ? 'approved' : hasEndKm ? 'pending' : 'missing';
   const hoursState = courseHoursStatus(trip);
   const hoursHint = {
     approved: 'course.board.hoursApprovedLabel',
@@ -484,16 +486,15 @@ function CourseCard({ trip, index, isAdmin, onOpen, onApprove, onApproveHours, o
           {(trip.board_status === 'settlement' || trip.board_status === 'closed') && (
             <div className="kurs-settlement-panel">
               <div className="kurs-settlement-meta">
-                <span>{trip.end_km ?? '—'} km</span>
-                <span className="kurs-settlement-dot" aria-hidden="true">·</span>
+                <span>{hasEndKm ? new Intl.NumberFormat(locale, { style: 'unit', unit: 'kilometer' }).format(endKm) : '—'}</span>
                 <span>{trip.reported_hours || t('course.board.noReportedHours')}</span>
               </div>
               <div className="kurs-settlement-checks">
                 <SettlementCheck
                   icon={Gauge}
-                  label="km"
+                  label={t('course.km.unit')}
                   state={kmState}
-                  disabled={!isAdmin || !trip.end_km}
+                  disabled={!isAdmin || !hasEndKm}
                   onClick={() => onApprove(trip)}
                   hint={kmApproved ? t('course.board.kmApproved') : t('course.km.title')}
                 />
@@ -680,7 +681,7 @@ export default function DispatchBoard() {
 
   const openKmApproval = tripToApprove => {
     setKmTrip(tripToApprove);
-    setKmValue(String(tripToApprove.end_km || ''));
+    setKmValue(String(tripToApprove.end_km ?? ''));
   };
 
   const openHoursApproval = async tripToApprove => {
