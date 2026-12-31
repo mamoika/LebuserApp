@@ -5,7 +5,7 @@ import test from 'node:test';
 const source = await readFile(new URL('./DriverCourseStart.jsx', import.meta.url), 'utf8');
 const styles = await readFile(new URL('../mockups/mockups.css', import.meta.url), 'utf8');
 const driverCourse = await readFile(new URL('./DriverCourse.jsx', import.meta.url), 'utf8');
-const migration = await readFile(new URL('../../../db/migrations/20261231120000_driver_course_date_selection.sql', import.meta.url), 'utf8');
+const migration = await readFile(new URL('../../../db/migrations/20261231051057_driver_course_date_selection.sql', import.meta.url), 'utf8');
 
 test('selected day route-plan assignment is preselected and highlighted with route color', () => {
   assert.match(source, /<CourseDateControl id="driver-course-date" value=\{tripDate\} onChange=\{selectDate\}/);
