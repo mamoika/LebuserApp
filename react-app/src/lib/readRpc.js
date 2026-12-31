@@ -146,6 +146,13 @@ export function getDriverTripsData(sessionToken) {
   });
 }
 
+export function getMyDriverTripsOnDate(sessionToken, tripDate) {
+  return callReadRpc('get_my_driver_trips_on_date', {
+    p_session_token: sessionToken,
+    p_trip_date: tripDate,
+  });
+}
+
 export function getMyWorkTime(sessionToken, year, month) {
   return callReadRpc('get_my_work_time', {
     p_session_token: sessionToken,

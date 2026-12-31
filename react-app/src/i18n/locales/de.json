@@ -2053,6 +2053,11 @@
       }
     },
     "start": {
+      "courseDate": "Kursdatum",
+      "dateMismatch": "Der Kurs für den ausgewählten Tag konnte nicht geöffnet werden.",
+      "doneForDate": "An diesem Tag abgeschlossene Kurse: {{count}}",
+      "carForDate": "Fahrzeug",
+      "routesForDate": "Routen",
       "ready": "Kurs bereit",
       "dayStart": "Tagesstart",
       "beginCourse": "Kurs starten",
@@ -2088,6 +2093,7 @@
       "planned": "Kurs vorbereitet — Route planen und Fahrt starten"
     },
     "planning": {
+      "changeDay": "Kurstag auswählen",
       "changeRoute": "Andere Route wählen",
       "kicker": "Vor der Fahrt",
       "title": "Route planen",
@@ -2099,7 +2105,7 @@
       "workDate": "Aktueller Arbeitstag · {{date}}",
       "earlierPlanTitle": "Ein Plan von einem früheren Tag ist noch offen",
       "futurePlanTitle": "Du planst einen Kurs für einen späteren Tag",
-      "earlierPlanHint": "Nach dem Abbrechen kannst du einen Kurs für den aktuellen Tag vorbereiten.",
+      "earlierPlanHint": "Du kannst diesen Kurs abschließen oder einen anderen Tag auswählen.",
       "cancelEarlierPlan": "Früheren Plan abbrechen",
       "cancelEarlierPlanConfirm": "Diesen Plan abbrechen? Die geplanten Stopps werden aus dem Kurs entfernt.",
       "stopCount": "{{count}} Stopps im Plan",

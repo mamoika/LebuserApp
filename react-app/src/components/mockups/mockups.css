@@ -3254,7 +3254,7 @@
 }
 .live-date-control {
   width: 260px;
-  height: var(--dispatch-control-height);
+  height: var(--dispatch-control-height, 44px);
   display: grid;
   grid-template-columns: 42px minmax(0, 1fr) 42px;
   overflow: hidden;
@@ -3264,7 +3264,7 @@
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.045);
 }
 .live-date-step {
-  min-height: var(--dispatch-control-height);
+  min-height: var(--dispatch-control-height, 44px);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -3277,8 +3277,9 @@
   cursor: pointer;
   transition: color 150ms ease, background 150ms ease, transform 100ms ease;
 }
-.live-date-step:hover { color: var(--accent); background: var(--accent-light); }
-.live-date-step:active { transform: scale(0.92); }
+.live-date-step:hover:not(:disabled) { color: var(--accent); background: var(--accent-light); }
+.live-date-step:active:not(:disabled) { transform: scale(0.92); }
+.live-date-step:disabled { opacity: 0.45; cursor: default; }
 .live-date-picker {
   position: relative;
   min-width: 0;
@@ -3309,6 +3310,21 @@
   border: 0;
   opacity: 0;
   cursor: pointer;
+}
+.live-date-picker input::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  cursor: pointer;
+}
+.driver-start-date { flex: 0 1 260px; min-width: 0; order: 0; }
+.driver-start-date .live-date-control { width: 100%; }
+.driver-start-toolbar > .transport-page-actions { order: 1; }
+@media (max-width: 760px) {
+  .driver-start-date { flex-basis: 100%; order: 2; }
 }
 .live-date-step:focus-visible,
 .live-date-picker:focus-within {

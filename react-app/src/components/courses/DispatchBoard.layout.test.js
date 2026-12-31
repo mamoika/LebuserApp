@@ -7,6 +7,7 @@ const controlPanel = readFileSync(new URL('../ControlPanelView.jsx', import.meta
 const styles = readFileSync(new URL('../mockups/mockups.css', import.meta.url), 'utf8');
 const sharedStyles = readFileSync(new URL('../../index.css', import.meta.url), 'utf8');
 const mileage = readFileSync(new URL('./CourseMileagePanel.jsx', import.meta.url), 'utf8');
+const dateControl = readFileSync(new URL('./CourseDateControl.jsx', import.meta.url), 'utf8');
 
 test('dispatch controls and summary share one compact header surface', () => {
   assert.match(
@@ -23,10 +24,11 @@ test('dispatch controls and summary share one compact header surface', () => {
 
 test('daily toolbar aligns controls and offers one-click date navigation', () => {
   assert.match(
-    source,
-    /className="live-date-control"[\s\S]*?shiftYmd\(value, -1\)[\s\S]*?weekday: 'short'[\s\S]*?id="dispatch-date"[\s\S]*?shiftYmd\(value, 1\)/,
+    dateControl,
+    /className="live-date-control"[\s\S]*?shiftDate\(value, -1\)[\s\S]*?type="date"[\s\S]*?shiftDate\(value, 1\)/,
     'the date control should expose previous, direct-pick, and next navigation in one group',
   );
+  assert.match(source, /<CourseDateControl id="dispatch-date" value=\{tripDate\} onChange=\{setTripDate\}/);
   assert.doesNotMatch(source, /className="live-date-today"/, 'date navigation should stay within one compact control');
   assert.match(
     styles,

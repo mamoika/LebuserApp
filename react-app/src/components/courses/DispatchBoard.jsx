@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { DragDropContext, Draggable, Droppable } from '@hello-pangea/dnd';
 import { Button } from '@holakirr/snow-ui';
 import {
-  AlertTriangle, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, Clock3, Gauge, GripVertical,
+  AlertTriangle, CalendarDays, CheckCircle2, ChevronRight, Clock3, Gauge, GripVertical,
   History, LoaderCircle, MapPin, PlayCircle, Plus, RefreshCw, Truck, UserCheck, X, XCircle,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
@@ -29,6 +29,7 @@ import DispatchTripArchive from './DispatchTripArchive';
 import DriverCoursePlanning from './DriverCoursePlanning';
 import TripCourseStops from './TripCourseStops';
 import CourseMileagePanel from './CourseMileagePanel';
+import CourseDateControl from './CourseDateControl';
 import '../mockups/mockups.css';
 import './DispatchCoursePanel.css';
 
@@ -49,13 +50,6 @@ function sortTripsByStart(items) {
     tripStartSortKey(a) - tripStartSortKey(b)
     || (Number(a.route_display) || 0) - (Number(b.route_display) || 0)
   ));
-}
-
-function shiftYmd(value, days) {
-  const [year, month, day] = String(value).split('-').map(Number);
-  const date = new Date(year, month - 1, day);
-  date.setDate(date.getDate() + days);
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 }
 
 const EVENT_ICONS = {
@@ -560,8 +554,7 @@ export default function DispatchBoard() {
     : null;
   const selectedTrip = linkedTrip || openTrip;
 
-  const setTripDate = update => {
-    const nextDate = typeof update === 'function' ? update(tripDate) : update;
+  const setTripDate = nextDate => {
     setOpenTrip(null);
     setSearchParams(previous => {
       const next = new URLSearchParams(previous);
@@ -839,19 +832,7 @@ export default function DispatchBoard() {
               <button type="button" className={`seg-btn ${viewMode === 'archive' ? 'active' : ''}`} onClick={() => setViewMode('archive')}>{t('course.board.viewArchive')}</button>
             </div>
             {viewMode === 'day' && (
-              <div className="live-date-control">
-                <button type="button" className="live-date-step" aria-label={t('course.board.previousDay')} title={t('course.board.previousDay')} onClick={() => setTripDate(value => shiftYmd(value, -1))}>
-                  <ChevronLeft size={18} aria-hidden="true" />
-                </button>
-                <label className="live-date-picker" title={t('course.board.chooseDate')}>
-                  <CalendarDays size={16} aria-hidden="true" />
-                  <span>{capitalizeFirst(new Date(`${tripDate}T00:00:00`).toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short' }))}</span>
-                  <input id="dispatch-date" type="date" aria-label={t('course.board.courseDate')} value={tripDate} onChange={event => setTripDate(event.target.value || operationalYmd())} />
-                </label>
-                <button type="button" className="live-date-step" aria-label={t('course.board.nextDay')} title={t('course.board.nextDay')} onClick={() => setTripDate(value => shiftYmd(value, 1))}>
-                  <ChevronRight size={18} aria-hidden="true" />
-                </button>
-              </div>
+              <CourseDateControl id="dispatch-date" value={tripDate} onChange={setTripDate} label={t('course.board.courseDate')} />
             )}
             <button className="driver-tool-btn" onClick={loadBoard} disabled={loading || busy}><RefreshCw size={15} /> {t('course.board.refresh')}</button>
             {isAdmin && viewMode === 'day' && (

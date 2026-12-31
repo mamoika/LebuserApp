@@ -39,9 +39,11 @@ export default function DriverCourse() {
   const [data, setData] = useState({ trip: null, stops: [], employee: null });
   const [loading, setLoading] = useState(true);
   const courseRequest = useRef(0);
-  const reopenedPlanId = useRef(null);
+  const preferredPlanId = useRef(null);
   const [busy, setBusy] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
+  const [historyDate, setHistoryDate] = useState(null);
+  const [startDate, setStartDate] = useState(operationalYmd);
   const [problemOpen, setProblemOpen] = useState(false);
   const [changeCarOpen, setChangeCarOpen] = useState(false);
   const [handoffOpen, setHandoffOpen] = useState(false);
@@ -88,7 +90,7 @@ export default function DriverCourse() {
       let stops = next.stops || [];
 
       if (trip?.status !== 'active' && trip?.status !== 'handover') {
-        const preferredId = reopenedPlanId.current;
+        const preferredId = preferredPlanId.current;
         let plannedCourse = preferredId && (trip?.id === preferredId
           ? next
           : await getTripCourse(sessionToken, preferredId).catch(() => null));
@@ -110,6 +112,7 @@ export default function DriverCourse() {
         workTimeReport: next.work_time_report || null,
         canCancel: next.can_cancel === true,
       });
+      return true;
     } catch (error) {
       if (request === courseRequest.current) toastError(t('course.driver.loadCourseError', { message: error.message }));
     } finally {
@@ -344,7 +347,7 @@ export default function DriverCourse() {
       setBusy(true);
       const next = await returnDriverTripToPlanning(sessionToken, trip.id);
       courseRequest.current += 1;
-      reopenedPlanId.current = trip.id;
+      preferredPlanId.current = trip.id;
       setChooseOtherRoute(false);
       setViewStopId(null);
       setData(current => ({ ...current, trip: next.trip, stops: next.stops || [], canCancel: false }));
@@ -454,7 +457,13 @@ export default function DriverCourse() {
   if (loading) return <div className="live-board-loading"><LoaderCircle className="is-spinning" /> {t('course.driver.loadingCourse')}</div>;
 
   if (showHistory) {
-    return <DriverCourseHistory routeMap={routeMap} onBack={() => setShowHistory(false)} />;
+    return (
+      <DriverCourseHistory
+        routeMap={routeMap}
+        initialDate={historyDate}
+        onBack={() => { setShowHistory(false); setHistoryDate(null); }}
+      />
+    );
   }
 
   if (finished) {
@@ -489,12 +498,13 @@ export default function DriverCourse() {
   if (!trip || (trip.status === 'planned' && chooseOtherRoute)) {
     return (
       <DriverCourseStart
-        onStarted={async () => {
-          reopenedPlanId.current = null;
-          setChooseOtherRoute(false);
-          await loadCourse();
+        tripDate={startDate}
+        onDateChange={setStartDate}
+        onStarted={async (plannedId = null) => {
+          preferredPlanId.current = plannedId;
+          if (await loadCourse()) setChooseOtherRoute(false);
         }}
-        onHistory={() => setShowHistory(true)}
+        onHistory={date => { setHistoryDate(date); setShowHistory(true); }}
       />
     );
   }
@@ -510,7 +520,8 @@ export default function DriverCourse() {
           stops: upsertCourseStop(current.stops, stop),
         }))}
         onSwitchRoute={() => {
-          reopenedPlanId.current = null;
+          preferredPlanId.current = null;
+          setStartDate(trip.trip_date);
           setChooseOtherRoute(true);
         }}
       />

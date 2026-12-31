@@ -83,7 +83,7 @@ function WorkHoursBlock({ row, t, onResubmit }) {
   );
 }
 
-export default function DriverCourseHistory({ routeMap, onBack }) {
+export default function DriverCourseHistory({ routeMap, onBack, initialDate }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.language?.startsWith('de') ? 'de-DE' : 'pl-PL';
   const { sessionToken, user } = useAuth();
@@ -92,6 +92,10 @@ export default function DriverCourseHistory({ routeMap, onBack }) {
   const [dailyCosts, setDailyCosts] = useState([]);
   const [workTimeData, setWorkTimeData] = useState({ employee: null, reports: [], schedule_entries: [] });
   const [workPeriod, setWorkPeriod] = useState(() => {
+    if (initialDate) {
+      const [year, month] = initialDate.split('-').map(Number);
+      return { year, month };
+    }
     const now = new Date();
     return { year: now.getFullYear(), month: now.getMonth() + 1 };
   });
@@ -173,8 +177,8 @@ export default function DriverCourseHistory({ routeMap, onBack }) {
     .filter(row => row.kind === 'schedule')
     .reduce((sum, row) => sum + (Number(row.minutes) || 0), 0);
 
-  const isCurrentMonth = workPeriod.year === new Date().getFullYear()
-    && workPeriod.month === new Date().getMonth() + 1;
+  const now = new Date();
+  const atLatestMonth = workPeriod.year * 12 + workPeriod.month >= now.getFullYear() * 12 + now.getMonth() + 1;
 
   const changeMonth = delta => {
     setWorkPeriod(current => {
@@ -255,7 +259,7 @@ export default function DriverCourseHistory({ routeMap, onBack }) {
           type="button"
           className="live-history-month-btn"
           onClick={() => changeMonth(1)}
-          disabled={isCurrentMonth}
+          disabled={atLatestMonth}
           aria-label={t('course.history.nextMonth')}
         >
           <ChevronRight size={18} aria-hidden="true" />

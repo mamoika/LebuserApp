@@ -706,7 +706,7 @@ export default function DriverCoursePlanning({ trip, stops = [], adminMode = fal
           </button>
           {onSwitchRoute && (
             <button type="button" className="driver-secondary-btn" onClick={onSwitchRoute} disabled={busy}>
-              {t('course.planning.changeRoute')}
+              {t('course.planning.changeDay')}
             </button>
           )}
           {!showEarlierPlanAction && (
